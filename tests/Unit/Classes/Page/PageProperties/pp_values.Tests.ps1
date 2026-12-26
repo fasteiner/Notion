@@ -1,6 +1,7 @@
 BeforeDiscovery {
     Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
     Import-NotionTestModule
+    $manifest = Join-Path -Path @(Get-Module -Name Notion)[0].ModuleBase -ChildPath 'Notion.psd1'
 
     # Every example is a value as the API returns it:
     # https://developers.notion.com/reference/page-property-values
@@ -177,10 +178,12 @@ Describe 'A date that is none' {
 }
 
 Describe 'A day' {
-    It 'stays a day in <Zone>' -ForEach @(@{ Zone = 'Asia/Tokyo' }, @{ Zone = 'America/New_York' }) {
+    It 'stays a day in <Zone>' -ForEach @(
+        @{ Zone = 'Asia/Tokyo'; Manifest = $manifest }
+        @{ Zone = 'America/New_York'; Manifest = $manifest }
+    ) {
         # The time zone of a process is fixed, so this needs one of its own.
-        $manifest = Join-Path -Path (Get-Module -Name Notion).ModuleBase -ChildPath 'Notion.psd1'
-        $command = "Import-Module '$manifest'; [notion_date_page_property]::new('2026-09-15', `$null).date.start"
+        $command = "Import-Module '$Manifest'; [notion_date_page_property]::new('2026-09-15', `$null).date.start"
         $before = $env:TZ
         try
         {

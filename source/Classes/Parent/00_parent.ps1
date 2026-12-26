@@ -35,7 +35,7 @@ class notion_parent
             }
             default
             {
-                Write-Error "Unknown parent type: $type" -Category InvalidData -TargetObject $type -RecommendedAction "Check the parent type and try again. Supported types are: database, page, workspace, block"
+                throw [System.ArgumentException]::new("Unknown parent type '$type'. Known types: database_id, page_id, block_id, workspace")
             }
         }
         return $parent
@@ -43,6 +43,20 @@ class notion_parent
 
     static [notion_parent] ConvertFromObject($Value)
     {
+        # A partial page (only object and id) comes without a parent
+        if ($null -eq $Value)
+        {
+            return $null
+        }
+        if ($Value -is [notion_parent])
+        {
+            return $Value
+        }
+        # A page, database or block is the parent itself
+        if ($Value.object -in "page", "database", "block" -and $Value.id)
+        {
+            return [notion_parent]::Create("$($Value.object)_id", $Value.id)
+        }
         $parent_obj = $null
         switch ($Value.type)
         {
@@ -64,7 +78,7 @@ class notion_parent
             }
             default
             {
-                Write-Error "Unknown parent type: $($Value.type)" -Category InvalidData -RecommendedAction "Check the parent type and try again. Supported types are: database, page, workspace, block"
+                throw [System.ArgumentException]::new("Unknown parent type '$($Value.type)'. Known types: database_id, page_id, block_id, workspace")
             }
         }
         return $parent_obj

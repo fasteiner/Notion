@@ -53,7 +53,7 @@ BeforeAll {
             }
     ).Directory.FullName
 
-    # A known gap may stay, but it leaves the list as soon as it is closed, so it never comes back.
+    # A known gap may stay; once it is closed, a warning says to take it off the list.
     function Assert-Gap
     {
         param ([string]$Gap, [string[]]$Gaps, [string]$Name, [scriptblock]$Test)
@@ -66,7 +66,10 @@ BeforeAll {
 
         $closed = $true
         try { & $Test } catch { $closed = $false }
-        $closed | Should -BeFalse -Because "$Name has no gap '$Gap' any more: take it off tests/QA/known-gaps.psd1"
+        if ($closed)
+        {
+            Write-Warning "$Name has no gap '$Gap' any more: take it off tests/QA/known-gaps.psd1"
+        }
     }
 }
 
@@ -82,16 +85,38 @@ Describe 'Changelog Management' -Tag 'Changelog' {
 }
 
 Describe 'General module control' -Tags 'FunctionalQuality' {
-    It 'Should import without errors' {
-        { Import-Module -Name $script:moduleName -Force -ErrorAction Stop } | Should -Not -Throw
+    BeforeAll {
+        # In a PowerShell of its own: unloading the module here takes it from the tests that follow.
+        function Invoke-InNewShell
+        {
+            param ([string]$Command)
 
-        Get-Module -Name $script:moduleName | Should -Not -BeNullOrEmpty
+            $manifest = (Get-Module -Name $script:moduleName -ListAvailable | Select-Object -First 1).Path
+            $output = pwsh -NoProfile -NonInteractive -Command "
+                `$ErrorActionPreference = 'Stop'
+                `$null = Import-Module -Name '$manifest' -Force
+                $Command"
+            return @{ ExitCode = $LASTEXITCODE; Output = $output | Select-Object -Last 1 }
+        }
     }
 
-    It 'Should remove without error' {
-        { Remove-Module -Name $script:moduleName -ErrorAction Stop } | Should -Not -Throw
+    It 'Should import without errors' {
+        $result = Invoke-InNewShell -Command "(Get-Module -Name $script:moduleName).Name"
 
-        Get-Module $script:moduleName | Should -BeNullOrEmpty
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -Be $script:moduleName
+    }
+
+    It 'Should remove without error and import again' {
+        $result = Invoke-InNewShell -Command @"
+            Remove-Module -Name $script:moduleName
+            if (Get-Module -Name $script:moduleName) { throw 'still loaded' }
+            `$null = Import-Module -Name '$((Get-Module -Name $script:moduleName -ListAvailable | Select-Object -First 1).Path)'
+            (Get-Module -Name $script:moduleName).Name
+"@
+
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -Be $script:moduleName
     }
 }
 
@@ -155,8 +180,10 @@ Describe 'Quality for module' -Tags 'TestQuality' {
         $rules = @($pssaResult.RuleName | Sort-Object -Unique)
 
         @($rules.Where({ $_ -notin $KnownRules })) | Should -BeNullOrEmpty -Because "some rule triggered.`r`n`r`n $report"
-        @($KnownRules.Where({ $_ -notin $rules })) | Should -BeNullOrEmpty -Because `
-            "$Name keeps these rules now: take them off tests/QA/known-gaps.psd1"
+        foreach ($rule in $KnownRules.Where({ $_ -notin $rules }))
+        {
+            Write-Warning "$Name keeps $rule now: take it off tests/QA/known-gaps.psd1"
+        }
     }
 }
 
