@@ -16,7 +16,7 @@ $ExportableTypes = @(
     [notion_parent_type]
     [bot_owner_type]
     [notion_color]
-    [notion_icon_type]
+    [notion_icon_color]
     [rich_text_mention_type]
     
     [template_mention_date]
@@ -56,6 +56,8 @@ $ExportableTypes = @(
     [notion_numbered_list_item_block]
     [notion_page]
     [notion_icon]
+    [notion_native_icon]
+    [notion_unknown_icon]
     [notion_paragraph_block]
     [notion_parent]
     [notion_database_parent]
