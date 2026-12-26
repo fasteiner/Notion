@@ -255,4 +255,28 @@ function Remove-NotionTestPage
     if (Get-Module -Name Notion) { Set-NotionTestConnection }
 }
 
+function Assert-NotionGap
+{
+    # Runs a quality test, unless its gap is listed in tests/QA/known-gaps.psd1. A listed gap may stay;
+    # once it is closed, a warning says to take it off the list.
+    param (
+        [Parameter(Mandatory = $true)][string]$Gap,
+        [AllowEmptyCollection()][AllowNull()][string[]]$Gaps,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][scriptblock]$Test
+    )
+
+    if ($Gap -notin $Gaps)
+    {
+        & $Test
+        return
+    }
+    $closed = $true
+    try { $null = & $Test } catch { $closed = $false }
+    if ($closed)
+    {
+        Write-Warning "$Name has no gap '$Gap' any more: take it off tests/QA/known-gaps.psd1"
+    }
+}
+
 Export-ModuleMember -Function *-Notion*
