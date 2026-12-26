@@ -10,17 +10,17 @@ classDiagram
     }
 
     class notion_formula_boolean {
-        [bool] $boolean
+        [Nullable[bool]] $boolean
         ConvertFromObject()
     }
 
     class notion_formula_date {
-        [datetime] $date
+        [notion_date_page_property_structure] $date
         ConvertFromObject()
     }
 
     class notion_formula_number {
-        [double] $number
+        [Nullable[double]] $number
         ConvertFromObject()
     }
 
@@ -28,8 +28,14 @@ classDiagram
         [string] $string
         ConvertFromObject()
     }
+
+    class notion_formula_unsupported {
+        [object] $unsupported
+        ConvertFromObject()
+    }
     `notion_formula` --|> `notion_formula_boolean`:inherits
     `notion_formula` --|> `notion_formula_date`:inherits
     `notion_formula` --|> `notion_formula_number`:inherits
     `notion_formula` --|> `notion_formula_string`:inherits
+    `notion_formula` --|> `notion_formula_unsupported`:inherits
 ```

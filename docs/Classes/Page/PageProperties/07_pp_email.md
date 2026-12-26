@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_email_page_property {
-        [string] $email
+        $email
         ConvertFromObject()
     }
     `PagePropertiesBase` --|> `notion_email_page_property`:inherits
