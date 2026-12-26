@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The page commands take pages and IDs from the pipeline.
 - `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
   cover (`$null`). `notion_page` has `is_locked`.
+- `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
+  has `-WhatIf` and `-Confirm`. The old parameter names `parent_obj` and `parent_database` still work.
+- **Breaking:** `Add-NotionPageToDatabase` is an alias of `New-NotionPage` now and needs a parent.
+- **Breaking:** `New-NotionPage` writes the error `InvalidPage` instead of sending an incomplete page.
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 - **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
@@ -50,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
 - A partial page no longer gets the current time as `created_time` and `last_edited_time`.
+- `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
+  used, it creates nothing. More than 100 blocks are added in several requests.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
 - People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
 - Columns of a page named `Count` or `Keys` are no longer lost.
@@ -63,6 +69,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+### Added
+
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+
+### Changed
+
+- The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
+- `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
+- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+
+### Fixed
+
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning.
+- Table cells with several texts and empty table cells are sent correctly.
 
 ## [0.13.0] - 2025-09-25
 

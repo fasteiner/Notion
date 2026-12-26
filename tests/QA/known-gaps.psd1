@@ -10,7 +10,6 @@
         'Add-NotionDatabaseToParent'
         'Add-NotionHeaderToBlock'
         'Add-NotionLogToFile'
-        'Add-NotionPageToDatabase'
         'Disconnect-Notion'
         'Get-NotionBlock'
         'Get-NotionBlockChildren'
@@ -20,7 +19,6 @@
         'Move-NotionDatabaseToArchive'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
-        'New-NotionPage'
         'New-NotionParent'
         'Remove-NotionBlock'
         'Remove-NotionDatabase'
@@ -61,7 +59,6 @@
         'New-NotionFile'
         'New-NotionFileBlock'
         'New-NotionImageBlock'
-        'New-NotionPage'
         'New-NotionRichText'
         'New-NotionTableBlock'
         'New-NotionToDoBlock'
@@ -78,7 +75,6 @@
             'Add-NotionDatabaseProperty'
             'Add-NotionDatabaseToParent'
             'Add-NotionHeaderToBlock'
-            'Add-NotionPageToDatabase'
             'Connect-Notion'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
@@ -99,7 +95,6 @@
             'New-NotionEmoji'
             'New-NotionFile'
             'New-NotionHeadingBlock'
-            'New-NotionPage'
             'New-NotionParagraphBlock'
             'New-NotionPdfBlock'
             'New-NotionRichTextAnnotation'
@@ -117,7 +112,6 @@
             'Connect-Notion'
             'Disconnect-Notion'
             'New-NotionBlock'
-            'New-NotionPage'
             'Remove-NullValuesFromObject'
         )
         PSPossibleIncorrectComparisonWithNull = @(
@@ -126,7 +120,6 @@
         PSUseBOMForUnicodeEncodedFile = @(
             'ConvertTo-NotionObject'
             'New-NotionEmoji'
-            'New-NotionPage'
         )
         PSUseOutputTypeCorrectly = @(
             'New-NotionBookmarkBlock'
@@ -173,7 +166,6 @@
             'New-NotionImageBlock'
             'New-NotionLinkPreviewBlock'
             'New-NotionNumberedListItemBlock'
-            'New-NotionPage'
             'New-NotionParagraphBlock'
             'New-NotionParent'
             'New-NotionPdfBlock'
