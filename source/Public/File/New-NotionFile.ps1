@@ -57,7 +57,7 @@ function New-NotionFile
         [Parameter(ParameterSetName = 'WithUrl', Position = 1)]
         [string]$Name,
 
-        [Parameter(ParameterSetName = 'TypeNameCaption', Mandatory, Position = 2)]
+        [Parameter(ParameterSetName = 'TypeNameCaption', Mandatory)]
         [Parameter(ParameterSetName = 'WithUrl')]
         [object]$Caption,
 

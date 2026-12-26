@@ -57,6 +57,7 @@ Describe "New-NotionFile" {
             $file = New-NotionFile "external" "a.txt" "https://example.com/a.txt"
             $file.name | Should -Be "a.txt"
             $file.external.url | Should -Be "https://example.com/a.txt"
+            $file.caption | Should -BeNullOrEmpty
         }
 
         It "Should create an object without an address: <title>" -ForEach @(
