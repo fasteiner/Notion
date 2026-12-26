@@ -90,7 +90,7 @@ Describe "ConvertTo-NotionBlockRequest" {
 
             $result.callout.rich_text[0].text.content | Should -Be "a"
             $result.callout.PSObject.Properties.Name | Should -Not -Contain "icon"
-            "$warning" | Should -BeLike "1 callout(s) are sent without their icon*"
+            "$warning" | Should -BeLike "1 block(s) are sent without their icon*"
         }
 
         It "Should send an empty paragraph in a column whose blocks were all left out" {

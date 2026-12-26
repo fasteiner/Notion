@@ -7,7 +7,7 @@ function ConvertTo-NotionBlockRequest
     .DESCRIPTION
         Calls ToRequest() of every block. Blocks the API cannot create (child pages, child databases, link previews
         and unknown types) are left out, on every level, and a warning names their types.
-        The same goes for files stored by Notion: the API returns their address, but does not accept it. A callout with
+        The same goes for files stored by Notion: the API returns their address, but does not accept it. A block with
         such an icon is sent without the icon, and a column that would be empty gets an empty paragraph.
         Another warning names blocks that have children in Notion which were not read.
 
@@ -76,7 +76,7 @@ function ConvertTo-NotionBlockRequest
     }
     if ($icons -gt 0)
     {
-        Write-Warning "$icons callout(s) are sent without their icon, because it is hosted by Notion and the Notion API does not accept its address."
+        Write-Warning "$icons block(s) are sent without their icon, because it is hosted by Notion and the Notion API does not accept its address."
     }
     if ($notLoaded.Count -gt 0)
     {
