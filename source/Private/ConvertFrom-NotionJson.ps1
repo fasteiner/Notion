@@ -9,6 +9,9 @@ function ConvertFrom-NotionJson
         becomes a point in time, and a sentence that is only a time stamp is changed. PowerShell can switch that off since
         version 7.5 only.
 
+        Names that differ in upper and lower case only cannot live in one PowerShell object: the first one stays, with a
+        warning.
+
     .PARAMETER Json
         The JSON text as Notion sent it.
 
@@ -30,12 +33,55 @@ function ConvertFrom-NotionJson
     $reader = [Newtonsoft.Json.JsonTextReader]::new([System.IO.StringReader]::new($Json))
     $reader.DateParseHandling = [Newtonsoft.Json.DateParseHandling]::None
     $reader.MaxDepth = 1024
-    try
+
+    # One loop instead of a call for each value: an answer has tens of thousands of them.
+    # $current is what is being filled: a dictionary for an object, a list for an array and for the result.
+    $parents = [System.Collections.Generic.Stack[object]]::new()
+    $names = [System.Collections.Generic.Stack[string]]::new()
+    $result = [System.Collections.Generic.List[object]]::new()
+    $current = $result
+    $name = $null
+    while ($reader.Read())
     {
-        return ConvertFrom-NotionJsonToken -Token ([Newtonsoft.Json.Linq.JToken]::Load($reader))
+        $token = $reader.TokenType
+        if ($token -eq [Newtonsoft.Json.JsonToken]::PropertyName)
+        {
+            $name = $reader.Value
+            continue
+        }
+        $isObjectStart = $token -eq [Newtonsoft.Json.JsonToken]::StartObject
+        if ($isObjectStart -or $token -eq [Newtonsoft.Json.JsonToken]::StartArray)
+        {
+            $parents.Push($current)
+            $names.Push($name)
+            $current = $isObjectStart ? [ordered]@{} : [System.Collections.Generic.List[object]]::new()
+            continue
+        }
+
+        $value = $reader.Value
+        $isObjectEnd = $token -eq [Newtonsoft.Json.JsonToken]::EndObject
+        if ($isObjectEnd -or $token -eq [Newtonsoft.Json.JsonToken]::EndArray)
+        {
+            $value = $isObjectEnd ? [pscustomobject]$current : $current.ToArray()
+            $current = $parents.Pop()
+            $name = $names.Pop()
+        }
+        if ($current -is [System.Collections.Generic.List[object]])
+        {
+            $current.Add($value)
+        }
+        elseif ($current.Contains($name))
+        {
+            Write-Warning "'$name' is there twice in the answer of Notion, with other upper and lower case. Only the first one can be read."
+        }
+        else
+        {
+            $current[$name] = $value
+        }
     }
-    finally
+    if ($parents.Count -or $result.Count -ne 1)
     {
-        $reader.Close()
+        throw [System.FormatException]::new("The JSON text is not complete.")
     }
+    return $result[0]
 }

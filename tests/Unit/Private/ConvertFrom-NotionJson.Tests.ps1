@@ -32,7 +32,21 @@ Describe "ConvertFrom-NotionJson" {
         $value.PSObject.Properties["Keys"].Value | Should -Be "k"
     }
 
-    It "Throws when the text is no JSON" {
-        { InModuleScope Notion { ConvertFrom-NotionJson -Json "<html>" } } | Should -Throw
+    It "Warns when two names differ in upper and lower case only, and keeps the first" {
+        $value = InModuleScope Notion {
+            ConvertFrom-NotionJson -Json '{"Name":1,"name":2}' -WarningVariable said -WarningAction SilentlyContinue
+            $script:said = $said
+        }
+        $value.Name | Should -Be 1
+        InModuleScope Notion { $script:said } | Should -Match "'name'"
+    }
+
+    It "Throws when the text is no complete JSON: <text>" -ForEach @(
+        @{ text = "<html>" }
+        @{ text = '{"a":[1,2' }
+        @{ text = '{"a":1' }
+        @{ text = " " }
+    ) {
+        { InModuleScope Notion -Parameters $_ { ConvertFrom-NotionJson -Json $text } } | Should -Throw
     }
 }
