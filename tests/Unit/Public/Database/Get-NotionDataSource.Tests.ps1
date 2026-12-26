@@ -93,7 +93,7 @@ Describe 'Data sources' {
 
             $global:_ = [notion_data_source]::ConvertFromObject((New-Source 'ds9' 'Other'))
             try { $null = Get-NotionDataSource -DataSourceId 'ds1' }
-            finally { Remove-Variable -Name _ -Scope Global }
+            finally { $global:_ = $null }
 
             (Get-NotionTestRequest).Path | Should -Be '/v1/data_sources/ds1'
         }
