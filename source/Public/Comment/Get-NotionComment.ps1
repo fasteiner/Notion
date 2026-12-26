@@ -59,7 +59,7 @@ function Get-NotionComment
     [CmdletBinding(DefaultParameterSetName = "PageId")]
     [OutputType([notion_comment])]
     param (
-        [Parameter(Mandatory = $true, ParameterSetName = "PageId", HelpMessage = "The ID of the page whose comments are listed")]
+        [Parameter(Mandatory = $true, ParameterSetName = "PageId", ValueFromPipeline = $true, HelpMessage = "The ID of the page whose comments are listed")]
         [ValidateNotNullOrEmpty()]
         [string]$PageId,
 

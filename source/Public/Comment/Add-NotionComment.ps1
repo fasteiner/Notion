@@ -76,7 +76,7 @@ function Add-NotionComment
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = "Low", DefaultParameterSetName = "PageId")]
     [OutputType([notion_comment])]
     param (
-        [Parameter(Mandatory = $true, ParameterSetName = "PageId", HelpMessage = "The ID of the page to comment on")]
+        [Parameter(Mandatory = $true, ParameterSetName = "PageId", ValueFromPipeline = $true, HelpMessage = "The ID of the page to comment on")]
         [ValidateNotNullOrEmpty()]
         [Alias("page_id")]
         [string]$PageId,

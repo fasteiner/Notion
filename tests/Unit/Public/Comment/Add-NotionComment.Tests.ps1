@@ -51,6 +51,14 @@ Describe "Add-NotionComment" {
             }
         }
 
+        It "Should take a page id from the pipeline as it is" {
+            $null = "page-1" | Add-NotionComment -RichText "From pipeline"
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $Body.parent.page_id -eq "page-1"
+            }
+        }
+
         It "Should take a page object from the pipeline" {
             $page = [notion_page]::new()
             $page.id = "page-2"
