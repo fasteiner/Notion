@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
 - Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
   type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
+- Page content as Markdown: `Get-NotionPageMarkdown` reads it (also into a file), `Add-NotionPageMarkdown` inserts,
+  `Update-NotionPageMarkdown` replaces a text and `Set-NotionPageMarkdown` replaces the whole content (#84)
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - Database properties have a `description`, and so do the options of select, multi-select and status properties.
 - Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
