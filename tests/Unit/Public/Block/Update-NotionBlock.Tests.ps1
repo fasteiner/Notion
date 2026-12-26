@@ -113,6 +113,17 @@ Describe "Update-NotionBlock" {
             Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter { $body.image.caption[0].text.content -eq "Caption" }
         }
 
+        It "Should send that a synced block is the original: <name>" -ForEach @(
+            @{ name = "as Notion returns it"; content = @{ synced_from = $null } }
+            @{ name = "without the field"; content = @{} }
+        ) {
+            [notion_block]::ConvertFromObject(@{ id = "b1"; type = "synced_block"; synced_block = $content }) | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $field = $body.synced_block.PSObject.Properties["synced_from"]
+                $field -and $null -eq $field.Value
+            }
+        }
+
         It "Should send the content of a <type> in its short form" -ForEach @(
             @{ type = "bookmark"; content = "https://new.example"; expected = "https://new.example" }
             @{ type = "embed"; content = "https://new.example"; expected = "https://new.example" }

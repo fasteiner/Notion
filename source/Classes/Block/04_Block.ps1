@@ -108,7 +108,8 @@ class notion_block
         $defaults = @{}
         foreach ($property in $content.PSObject.Properties)
         {
-            if ($null -eq $Value.($property.Name))
+            # Without a default there is nothing to leave out. $null can be the content: synced_from of an original.
+            if ($null -eq $Value.($property.Name) -and $null -ne $property.Value)
             {
                 $defaults[$property.Name] = "$($property.Value)"
             }
