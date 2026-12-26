@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Database properties `button`, `place` and `verification`, page properties `button` and `place`.
 - `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `New-NotionRichTextMention` mentions a person, a page, a database or a date in a text.
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -39,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionTableBlock` creates a table from any objects, for example `Get-Process | Select-Object Name, Id | New-NotionTableBlock`.
 - `New-NotionSyncedBlock` creates an original with `-Children` or a copy with `-SyncedFrom`.
 - `New-NotionColumnBlock` has the parameter `-WidthRatio`, `New-NotionNumberedListItemBlock` the parameter `-Color`. The icon of a callout can be the URL of an image.
+- Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
+- `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
+- `ToRequest()` of all rich text classes returns what the API accepts in a request. Mentions the API only returns (`link_preview`, `link_mention`, unknown types) are sent as text with their link.
 
 ### Changed
 
@@ -182,10 +186,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
+- Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
-- Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
 - `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text. The text does not depend on the language of the computer: `1.5`, `2026-12-26`, `2026-12-26 17:05`.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
