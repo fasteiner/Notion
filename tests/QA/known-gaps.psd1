@@ -89,7 +89,6 @@
         'Add-NotionHeaderToBlock #2'
         'Add-NotionPageToDatabase #1'
         'Connect-Notion #1'
-        'ConvertTo-NotionObject #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
