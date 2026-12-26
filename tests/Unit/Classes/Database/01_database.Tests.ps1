@@ -167,6 +167,41 @@ Describe "notion_database Tests" {
         }
     }
 
+    Context "From JSON to the class and back" {
+        It "Should keep everything and build a request from it" {
+            # https://developers.notion.com/reference/database, shortened
+            $json = '{"object":"database","id":"bc1211ca-e3f1-4939-ae34-5260b16f627c","created_time":"2021-07-08T23:50:00.000Z",
+                "last_edited_time":"2021-07-08T23:51:00.000Z","icon":{"type":"emoji","emoji":"x"},"cover":null,
+                "title":[{"type":"text","text":{"content":"Grocery List","link":null},"plain_text":"Grocery List","href":null}],
+                "description":[{"type":"text","text":{"content":"What to buy","link":null},"plain_text":"What to buy","href":null}],
+                "properties":{"Name":{"id":"title","name":"Name","type":"title","title":{}},
+                    "Price":{"id":"evWq","name":"Price","type":"number","number":{"format":"dollar"}}},
+                "parent":{"type":"page_id","page_id":"98ad959b-2b6a-4774-80ee-00246fb0ea9b"},"is_inline":true,"archived":false,"in_trash":false}'
+
+            $first = [notion_database]::ConvertFromObject(($json | ConvertFrom-Json))
+            $db = [notion_database]::ConvertFromObject(($first | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json))
+
+            $db.id | Should -Be "bc1211ca-e3f1-4939-ae34-5260b16f627c"
+            $db.created_time | Should -Be "2021-07-08T23:50:00.000Z"
+            $db.last_edited_time | Should -Be "2021-07-08T23:51:00.000Z"
+            $db.is_inline | Should -BeTrue
+            $db.icon.emoji | Should -Be "x"
+            $db.properties["Price"].number.format | Should -Be "dollar"
+
+            $request = $db.ToRequest() | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json
+            $request.PSObject.Properties.Name | Sort-Object | Should -Be "description", "icon", "is_inline", "parent", "properties", "title"
+            $request.title[0].text.content | Should -Be "Grocery List"
+            $request.description[0].text.content | Should -Be "What to buy"
+            $request.properties.Price.number.format | Should -Be "dollar"
+        }
+
+        It "Should leave out of the request what is empty" {
+            $db = [notion_database]::new(@{ type = "page_id"; page_id = "p1" }, $null, @{ Name = @{ type = "title"; title = @{} } })
+
+            $db.ToRequest().Keys | Sort-Object | Should -Be "parent", "properties"
+        }
+    }
+
     Context "Edge cases" {
         It "Should handle empty properties and null icon/cover gracefully" {
             # Arrange

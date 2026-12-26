@@ -1,20 +1,17 @@
 class notion_people_page_property : PagePropertiesBase
 # https://developers.notion.com/reference/page-property-values#people
 {
-    [notion_people_user[]] $people
+    # People, bots and groups; the API may tell only the id
+    [notion_user[]] $people = @()
 
     notion_people_page_property([object[]]$people) : base("people")
     {
-        foreach($person in $people)
-        {
-            if($person -is [notion_people_user])
-            {
-                $this.people += $person
-            }
-            else{
-                $this.people += [notion_people_user]::ConvertFromObject($person)
-            }
-        }
+        $this.people = @(foreach ($person in $people) { [notion_user]::ConvertFromObject($person) })
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ people = @(foreach ($person in $this.people) { @{ object = $person.object; id = $person.id } }) }
     }
 
     static [notion_people_page_property] ConvertFromObject($Value)

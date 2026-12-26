@@ -82,10 +82,14 @@ function Add-NotionBlockToPage
     {
         Write-Debug "Adding block(s) to page $($Page.id)"
         $pageID ??= $Page.id
-        $body = @{
-            children = @($Block)
+        $children = @(ConvertTo-NotionBlockRequest -Block $Block)
+        if ($children.Count -eq 0)
+        {
+            return
         }
-        $body = $body | Remove-NullValuesFromObject
+        $body = @{
+            children = $children
+        }
         $response =  Invoke-NotionApiCall -Uri "/blocks/$($pageID)/children" -Method PATCH -body $body
         return [notion_block[]]@($response.foreach({ [notion_block]::ConvertFromObject($_) }))
     }

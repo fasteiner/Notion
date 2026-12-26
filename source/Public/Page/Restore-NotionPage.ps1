@@ -2,68 +2,55 @@ function Restore-NotionPage
 {
     <#
     .SYNOPSIS
-    Restores a Notion page by removing it from the trash or archive.
+        Brings a Notion page back from the trash.
 
     .DESCRIPTION
-    The `Restore-NotionPage` function restores a Notion page by setting the `in_trash` and `archived` properties to `$false`. 
-    This function uses the Notion API to perform the restore operation and returns the restored page object.
+        The Restore-NotionPage function takes a page out of the trash.
+        Notion does not allow this for pages at the top level of a workspace; restore them in the Notion app.
 
     .PARAMETER PageId
-    The unique identifier of the Notion page to be restored. This parameter is mandatory.
+        The ID of the page to restore. Pages can be piped in.
+
+    .INPUTS
+        [notion_page], [string]
 
     .OUTPUTS
-    [notion_page]
-    Returns a `notion_page` object representing the restored Notion page.
-
-    .NOTES
-    - The function supports `ShouldProcess` for confirmation and safety.
-    - Use this function cautiously, as it interacts with the Notion API to modify page properties.
+        [notion_page]
+        The restored page. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-    Restore-NotionPage -PageId "12345abcde"
+        Restore-NotionPage -PageId "12345678-90ab-cdef-1234-567890abcdef"
 
-    Restores the Notion page with the ID `12345abcde` by removing it from the trash.
-
-    .EXAMPLE
-    Restore-NotionPage -PageId "67890fghij" -WhatIf
-
-    Simulates the restore operation for the Notion page with the ID `67890fghij` without making any changes.
+        Brings the page back.
 
     .EXAMPLE
-    Restore-NotionPage -PageId "67890fghij" -Confirm:$false
+        $page = Remove-NotionPage -PageId "12345678-90ab-cdef-1234-567890abcdef"
+        $page | Restore-NotionPage
 
-    Restores the Notion page with the ID `67890fghij` without prompting for confirmation.
+        Brings a page back that was just removed.
 
     .LINK
-    https://developers.notion.com/reference/patch-page
-    https://developers.notion.com/reference/archive-a-page#example-request-restore-a-notion-page
-
+        https://developers.notion.com/reference/trash-page
     #>
-    
-    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [OutputType([notion_page])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "The ID of the page to remove")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to restore")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$PageId
     )
 
-    if (-not (Test-NotionApiSettings $MyInvocation.MyCommand.Name))
+    process
     {
-        return
-    }
-    
-    $body = @{
-        in_trash = $false
-        archived = $false
-    }
-    $body = $body | Remove-NullValuesFromObject
-    if ($PSCmdlet.ShouldProcess($PageId))
-    {
-        $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body $body
-        return [notion_page]::ConvertFromObject($response)
-    }
-    else
-    {
-        return $null
+        if (-not $PSCmdlet.ShouldProcess("Page $PageId", "Restore from trash"))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body @{ in_trash = $false }
+        if ($null -ne $response)
+        {
+            [notion_page]::ConvertFromObject($response)
+        }
     }
 }

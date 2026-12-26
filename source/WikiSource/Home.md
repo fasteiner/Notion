@@ -114,13 +114,11 @@ Each of the objects have got individual CmdLets to deal with.
 
   <table>
   <tr><th>Object: Database</th></tr>
-  <tr><td>Add-NotionPageToDatabase</td></tr>
-  <tr><td>Edit-NotionDatabase</td></tr>
   <tr><td>Get-NotionDatabase</td></tr>
-  <tr><td>Move-NotionDatabaseToArchive</td></tr>
   <tr><td>New-NotionDatabase</td></tr>
   <tr><td>Remove-NotionDatabase</td></tr>
   <tr><td>Restore-NotionDatabase</td></tr>
+  <tr><td>Update-NotionDatabase</td></tr>
   </table>
 
   <table>
@@ -138,16 +136,15 @@ Each of the objects have got individual CmdLets to deal with.
   <tr><th>Object: Page</th></tr>
   <tr><td>Get-NotionPage</td></tr>
   <tr><td>Get-NotionPageChildren</td></tr>
-  <tr><td>Move-NotionPageToArchive</td></tr>
   <tr><td>New-NotionPage</td></tr>
   <tr><td>Remove-NotionPage</td></tr>
   <tr><td>Restore-NotionPage</td></tr>
+  <tr><td>Update-NotionPage</td></tr>
   </table>
 
   <table>
   <tr><th>Object: PageProperties</th></tr>
   <tr><td>Get-NotionPageProperty</td></tr>
-  <tr><td>Update-NotionPageProperty</td></tr>
   </table>
 </div>
 

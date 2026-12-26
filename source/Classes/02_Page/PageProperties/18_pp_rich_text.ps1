@@ -5,23 +5,23 @@ class notion_rich_text_page_property : PagePropertiesBase
     
     notion_rich_text_page_property([object[]]$text) : base("rich_text")
     {
-        $this.rich_text = @()
-        foreach ($t in $text)
-        {
-            if($t -is [rich_text])
-            {
-                $this.rich_text += $t
-            }
-            else
-            {
-                $this.rich_text += [rich_text]::ConvertFromObject($t)
-            }
-        }
+        $this.rich_text = $text ? [rich_text]::ConvertFromObjects($text) : @()
     }
 
     add($text)
     {
-        $this.rich_text += [rich_text]::new($text)
+        $this.rich_text += [rich_text_text]::new($text)
+    }
+
+    # $false when a piece could not be read, such as an unknown kind of mention
+    [bool] CanWrite()
+    {
+        return -not ($this.rich_text | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ rich_text = [PagePropertiesBase]::GetTextRequest($this.rich_text) }
     }
 
     static [notion_rich_text_page_property] ConvertFromObject($Value)

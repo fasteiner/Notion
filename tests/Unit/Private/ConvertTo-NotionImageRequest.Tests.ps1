@@ -1,0 +1,32 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+}
+
+Describe 'ConvertTo-NotionImageRequest' {
+    It 'Should convert <Name>' -ForEach @(
+        @{ Name = 'an emoji'; Arguments = @{ Value = 'x' }; Json = '{"type":"emoji","emoji":"x"}' }
+        @{ Name = 'the URL of an icon'; Arguments = @{ Value = 'https://e.com/a.png' }; Json = '{"type":"external","external":{"url":"https://e.com/a.png"}}' }
+        @{ Name = 'the URL of a cover'; Arguments = @{ Value = 'https://e.com/a.png'; Cover = $true }; Json = '{"type":"external","external":{"url":"https://e.com/a.png"}}' }
+    ) {
+        InModuleScope Notion -Parameters @{ Arguments = $Arguments; Json = $Json } {
+            $request = ConvertTo-NotionImageRequest @Arguments | ConvertTo-Json -Depth 5 -EnumsAsStrings | ConvertFrom-Json -AsHashtable
+            $expected = $Json | ConvertFrom-Json -AsHashtable
+            $request.Keys | Sort-Object | Should -Be ($expected.Keys | Sort-Object)
+            $request.type | Should -Be $expected.type
+            $request.emoji | Should -Be $expected.emoji
+            $request.external.url | Should -Be $expected.external.url
+        }
+    }
+
+    It 'Should keep null, which removes the image' {
+        InModuleScope Notion { ConvertTo-NotionImageRequest -Value $null | Should -BeNullOrEmpty }
+    }
+
+    It 'Should throw for what is no image' {
+        InModuleScope Notion {
+            { ConvertTo-NotionImageRequest -Value @{ type = 'not_known_yet' } 2>$null } | Should -Throw
+            { ConvertTo-NotionImageRequest -Value @{ type = 'not_known_yet' } -Cover 2>$null } | Should -Throw
+        }
+    }
+}

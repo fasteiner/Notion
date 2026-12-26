@@ -5,35 +5,31 @@ class notion_relation_page_property : PagePropertiesBase
     [notion_page_reference[]] $relation
 
 
-    #TODO Stimmt das so?
+    # The pages to relate to, as ids or as objects with an id
     notion_relation_page_property($relation) : base("relation")
     {
-        $this.relation = @()
-        $this.has_more = $false
-        $counter = 0
-        foreach ($relation_item in $relation)
-        {
-            $this.relation += [notion_relation_page_property]::ConvertFromObject($relation_item)
-            $counter++
-            if ($counter -gt 25 )
-            {
-                $this.has_more = $true
-            }
-        }     
+        $this.relation = @(foreach ($item in $relation) { [notion_page_reference]::ConvertFromObject($item) })
     }
 
     notion_relation_page_property($relation, $has_more) : base("relation")
     {
-        $this.relation = @()
         $this.has_more = $has_more
-        foreach ($relation_item in $relation)
-        {
-            $this.relation += [notion_page_reference]::ConvertFromObject($relation_item)
-        }     
+        $this.relation = @(foreach ($item in $relation) { [notion_page_reference]::ConvertFromObject($item) })
     }
 
     #TODO: Limit to max 100 releations
     # https://developers.notion.com/reference/request-limits#limits-for-property-values
+
+    # The API returns at most 25 pages here. Sending an incomplete list would remove the others.
+    [bool] CanWrite()
+    {
+        return -not $this.has_more
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ relation = @(foreach ($page in $this.relation) { @{ id = $page.id } }) }
+    }
 
     static [notion_relation_page_property] ConvertFromObject($Value)
     {

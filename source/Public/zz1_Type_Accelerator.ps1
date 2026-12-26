@@ -64,6 +64,7 @@ $ExportableTypes = @(
     [notion_workspace_parent]
     [notion_PDF_block]
     [notion_people_user]
+    [notion_person]
     [notion_quote_block]
     [notion_rollup]
     [notion_select]
@@ -77,7 +78,9 @@ $ExportableTypes = @(
     [notion_table_block]
     [notion_to_do_block]
     [notion_toggle_block]
+    [notion_text_block_structure]
     [notion_unique_id]
+    [notion_unsupported_block]
     [notion_user]
     [notion_verification]
     [notion_video_block]
@@ -133,6 +136,8 @@ $ExportableTypes = @(
     [notion_status_group]
     [notion_title_database_property]
     [notion_unique_id_database_property]
+    [notion_unsupported_database_property]
+    [notion_rollup_database_property_structure]
     [notion_url_database_property]
 
     # PageProperties
@@ -160,4 +165,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )

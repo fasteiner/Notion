@@ -1,0 +1,186 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+    $manifest = Join-Path -Path @(Get-Module -Name Notion)[0].ModuleBase -ChildPath 'Notion.psd1'
+
+    # Value: as the API returns it, Request: what is sent back.
+    # https://developers.notion.com/reference/page-property-values
+    $option = '{"id":"ff8e9269-9579-47f7-8f6e-83a84716863c","name":"High","color":"red"}'
+    $text = '{"type":"text","text":{"content":"Launch","link":null},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"default"},"plain_text":"Launch","href":null}'
+    $sentText = '{"type":"text","text":{"content":"Launch","link":null},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"default"}}'
+    $requests = @(
+        @{ Type = 'checkbox'; Value = 'true'; Request = 'true' }
+        @{ Type = 'checkbox'; Value = 'false'; Request = 'false' }
+        @{ Type = 'date'; Value = '{"start":"2026-09-15","end":null,"time_zone":null}'; Request = '{"start":"2026-09-15","end":null,"time_zone":null}' }
+        @{ Type = 'date'; Value = 'null'; Request = 'null' }
+        @{ Type = 'email'; Value = '"alex@example.com"'; Request = '"alex@example.com"' }
+        @{ Type = 'email'; Value = 'null'; Request = 'null' }
+        @{ Type = 'files'; Value = '[{"name":"Brief.pdf","type":"external","external":{"url":"https://example.com/brief.pdf"}}]'; Request = '[{"name":"Brief.pdf","type":"external","external":{"url":"https://example.com/brief.pdf"}}]' }
+        @{ Type = 'files'; Value = '[]'; Request = '[]' }
+        @{ Type = 'multi_select'; Value = "[$option]"; Request = '[{"name":"High"}]' }
+        @{ Type = 'multi_select'; Value = '[]'; Request = '[]' }
+        @{ Type = 'number'; Value = '3.7'; Request = '3.7' }
+        @{ Type = 'number'; Value = '0'; Request = '0' }
+        @{ Type = 'number'; Value = 'null'; Request = 'null' }
+        @{ Type = 'people'; Value = '[{"object":"user","id":"u1","type":"person","name":"Alex","person":{"email":"alex@example.com"}},{"object":"group","id":"g1","name":"Team"}]'; Request = '[{"object":"user","id":"u1"},{"object":"group","id":"g1"}]' }
+        @{ Type = 'people'; Value = '[]'; Request = '[]' }
+        @{ Type = 'phone_number'; Value = '"+1 555 0100"'; Request = '"+1 555 0100"' }
+        @{ Type = 'phone_number'; Value = 'null'; Request = 'null' }
+        @{ Type = 'relation'; Value = '[{"id":"p1"}]'; Request = '[{"id":"p1"}]' }
+        @{ Type = 'relation'; Value = '[]'; Request = '[]' }
+        @{ Type = 'rich_text'; Value = "[$text]"; Request = "[$sentText]" }
+        @{ Type = 'rich_text'; Value = '[]'; Request = '[]' }
+        @{ Type = 'select'; Value = $option; Request = '{"name":"High"}' }
+        @{ Type = 'select'; Value = 'null'; Request = 'null' }
+        @{ Type = 'status'; Value = $option; Request = '{"name":"High"}' }
+        @{ Type = 'status'; Value = 'null'; Request = 'null' }
+        @{ Type = 'title'; Value = "[$text,$text]"; Request = "[$sentText,$sentText]" }
+        @{ Type = 'title'; Value = '[]'; Request = '[]' }
+        @{ Type = 'url'; Value = '"https://example.com"'; Request = '"https://example.com"' }
+        @{ Type = 'url'; Value = 'null'; Request = 'null' }
+        @{ Type = 'verification'; Value = '{"state":"unverified","date":null,"verified_by":null}'; Request = '{"state":"unverified"}' }
+    )
+    $knownTypes = [Enum]::GetNames([notion_page_property_type]) | Where-Object { $_ -ne 'unsupported' }
+}
+
+BeforeAll {
+    function Read-Properties([string]$Json) { [notion_pageproperties]::ConvertFromObject(($Json | ConvertFrom-Json)) }
+
+    # Sorted, so that two texts can be compared.
+    function ConvertTo-SortedJson($Value)
+    {
+        function Sort-Key($Item)
+        {
+            if ($Item -is [System.Collections.IDictionary])
+            {
+                $sorted = [ordered]@{}
+                foreach ($key in ($Item.Keys | Sort-Object)) { $sorted[$key] = Sort-Key $Item[$key] }
+                return $sorted
+            }
+            if ($Item -is [array]) { return , @($Item | ForEach-Object { Sort-Key $_ }) }
+            if ($Item -is [long]) { return [double]$Item }
+            return $Item
+        }
+        Sort-Key ($Value | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 20 -Compress
+    }
+}
+
+Describe 'A <Type> of <Value>' -ForEach $requests {
+    It 'is sent as <Request>' {
+        $properties = Read-Properties "{`"Column`":{`"id`":`"a`",`"type`":`"$Type`",`"$Type`":$Value}}"
+        $expected = "{`"Column`":{`"$Type`":$Request}}" | ConvertFrom-Json -AsHashtable
+        ConvertTo-SortedJson $properties.ToRequest() | Should -BeExactly (ConvertTo-SortedJson $expected)
+        $properties.GetSkipped() | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'What cannot be sent' {
+    It 'leaves out <Type>, which only Notion sets' -ForEach @(
+        @{ Type = 'created_by'; Value = '{"object":"user","id":"u1"}' }
+        @{ Type = 'created_time'; Value = '"2026-09-01T09:00:00.000Z"' }
+        @{ Type = 'formula'; Value = '{"type":"number","number":16}' }
+        @{ Type = 'last_edited_by'; Value = '{"object":"user","id":"u1"}' }
+        @{ Type = 'last_edited_time'; Value = '"2026-09-04T14:30:00.000Z"' }
+        @{ Type = 'rollup'; Value = '{"type":"number","number":8,"function":"sum"}' }
+        @{ Type = 'unique_id'; Value = '{"number":42,"prefix":"TASK"}' }
+    ) {
+        $properties = Read-Properties "{`"Column`":{`"id`":`"a`",`"type`":`"$Type`",`"$Type`":$Value}}"
+        $properties.ToRequest().Count | Should -Be 0
+        $properties.GetSkipped() | Should -BeNullOrEmpty
+    }
+
+    It 'leaves out and names <Case>' -ForEach @(
+        @{ Case = 'an unknown type'; Json = '{"id":"a","type":"new_type","new_type":{"value":5}}' }
+        # The API returned only the first 25 pages; sending them would remove the others.
+        @{ Case = 'an incomplete relation'; Json = '{"id":"a","type":"relation","relation":[{"id":"p1"}],"has_more":true}' }
+        # Sending it would make this integration the one who verified the page.
+        @{ Case = 'a verification by somebody'; Json = '{"id":"a","type":"verification","verification":{"state":"verified","date":null,"verified_by":{"object":"user","id":"u1"}}}' }
+    ) {
+        $properties = Read-Properties "{`"Bad`":$Json,`"Count`":{`"id`":`"b`",`"type`":`"number`",`"number`":null}}"
+        $properties.ToRequest().Keys | Should -Be 'Count'
+        $properties.GetSkipped() | Should -Be 'Bad'
+    }
+}
+
+Describe 'Changed values' {
+    It 'sends the new option when only the name is changed' {
+        $properties = Read-Properties '{"State":{"id":"a","type":"select","select":{"id":"o1","name":"Open","color":"red"}}}'
+        $properties['State'].select.name = 'Done'
+        $properties.ToRequest()['State'].select.name | Should -Be 'Done'
+        $properties.ToRequest()['State'].select.id | Should -BeNullOrEmpty
+    }
+
+    It 'sends a time that was set as [datetime]' {
+        $property = [notion_date_page_property]::new('2026-09-15', $null)
+        $property.date.start = [datetime]::new(2026, 9, 15, 9, 0, 0, [DateTimeKind]::Utc)
+        $property.ToRequest().date.start | Should -BeExactly '2026-09-15T09:00:00.000Z'
+    }
+
+    It 'sends a new verification' {
+        $property = [notion_verification_page_property]::new('verified', $null, @{ start = '2026-09-01T09:00:00Z'; end = '2026-10-01T09:00:00Z' })
+        $request = $property.ToRequest().verification
+        $request.state | Should -Be 'verified'
+        $request.date.end | Should -Be '2026-10-01T09:00:00.000Z'
+        $request.Contains('verified_by') | Should -BeFalse
+    }
+
+    It 'clears a text that was set to an empty string' {
+        $null -eq [notion_url_page_property]::new('').ToRequest().url | Should -BeTrue
+    }
+
+    It 'sends a column named <_>' -ForEach 'Count', 'Keys' {
+        $properties = Read-Properties "{`"$_`":{`"id`":`"a`",`"type`":`"number`",`"number`":5}}"
+        $body = @{ properties = $properties.ToRequest() } | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable
+        $body['properties'][$_]['number'] | Should -Be 5
+    }
+
+    It 'takes a value without a class' {
+        $properties = [notion_pageproperties]::new()
+        $properties['Amount'] = @{ type = 'number'; number = 5 }
+        $properties.ToRequest()['Amount'].number | Should -Be 5
+    }
+}
+
+Describe 'Finding the class' {
+    It 'finds the class of <_> by its name' -ForEach $knownTypes {
+        "notion_$($_)_page_property" -as [type] | Should -Not -BeNullOrEmpty
+        [PagePropertiesBase]::GetPropertyClass($_).Name | Should -Be "notion_$($_)_page_property"
+    }
+
+    It 'works in a new session outside of the module' -ForEach @(@{ Manifest = $manifest }) {
+        $command = "Import-Module '$Manifest'; `$value = [pscustomobject]@{ id = 'a'; type = 'number'; number = 5 }; (@{ object = 'page'; id = 'p'; properties = @{ A = `$value }; parent = @{ type = 'workspace' } } | ConvertTo-NotionObject).properties['A'].GetType().Name"
+        & (Get-Process -Id $PID).Path -NoProfile -Command $command | Should -Be 'notion_number_page_property'
+    }
+
+    It 'keeps the unknown type <Type> with id, name and raw data' -ForEach @(@{ Type = 'new_type' }, @{ Type = 'Number]' }) {
+        $value = [pscustomobject]@{ id = 'a'; type = $Type; $Type = @{ value = 5 } }
+        $property = [PagePropertiesBase]::ConvertFromObject($value)
+        $property | Should -BeOfType [notion_unsupported_page_property]
+        $property.type | Should -Be 'unsupported'
+        $property.original_type | Should -Be $Type
+        $property.id | Should -Be 'a'
+        [object]::ReferenceEquals($property.raw, $value) | Should -BeTrue
+    }
+
+    It 'keeps the page when one value cannot be read' {
+        $properties = Read-Properties '{"Bad":{"id":"a","type":"select","select":{"id":"o","name":"X","color":"no_color"}},"Good":{"id":"b","type":"number","number":1}}'
+        $properties['Good'].number | Should -Be 1
+        $properties['Bad'] | Should -BeOfType [notion_unsupported_page_property]
+        $properties['Bad'].original_type | Should -Be 'select'
+        $properties['Bad'].raw.select.name | Should -Be 'X'
+    }
+
+    It 'refuses <Case>' -ForEach @(
+        @{ Case = 'a wrong value of the caller'; Value = @{ type = 'number'; number = 'many' } }
+        @{ Case = 'a value without a type'; Value = @{ number = 5 } }
+        @{ Case = 'no value'; Value = $null }
+    ) {
+        { [notion_pageproperties]::ConvertFromObject(@{ Column = $Value }) } | Should -Throw
+    }
+
+    It 'takes a property that is one already' {
+        $number = [notion_number_page_property]::new(4)
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Amount = $number })
+        [object]::ReferenceEquals($properties['Amount'], $number) | Should -BeTrue
+    }
+}

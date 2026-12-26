@@ -22,4 +22,5 @@ enum notion_database_property_type
     title
     url
     unique_id
+    unsupported
 }

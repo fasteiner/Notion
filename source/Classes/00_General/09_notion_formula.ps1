@@ -10,39 +10,28 @@ class notion_formula
 
     static [notion_formula] ConvertFromObject($Value)
     {
-        $notion_fomula_obj = $null
+        if ($null -eq $Value -or $Value -is [notion_formula])
+        {
+            return $Value
+        }
         switch ($Value.type)
         {
-            "boolean"
-            {
-                $notion_fomula_obj = [notion_formula_boolean]::ConvertFromObject($Value) 
-            }
-            "date"
-            {
-                $notion_fomula_obj = [notion_formula_date]::ConvertFromObject($Value) 
-            }
-            "number"
-            {
-                $notion_fomula_obj = [notion_formula_number]::ConvertFromObject($Value) 
-            }
-            "string"
-            {
-                $notion_fomula_obj = [notion_formula_string]::ConvertFromObject($Value) 
-            }
-            default
-            { 
-                Write-Error "Unknown formula type: $($Value.type)" -Category InvalidData -RecommendedAction "Check the formula type and try again. Supported types are boolean, date, number, and string."
-            }
+            "boolean" { return [notion_formula_boolean]::ConvertFromObject($Value) }
+            "date" { return [notion_formula_date]::ConvertFromObject($Value) }
+            "number" { return [notion_formula_number]::ConvertFromObject($Value) }
+            "string" { return [notion_formula_string]::ConvertFromObject($Value) }
+            "unsupported" { return [notion_formula_unsupported]::ConvertFromObject($Value) }
         }
-        return $notion_fomula_obj
+        throw [System.ArgumentException]::new("Unknown formula type: '$($Value.type)'")
     }
 }
 
+# A formula without a result is $null in each of the classes.
 class notion_formula_boolean : notion_formula
 {
-    [bool] $boolean
+    [Nullable[bool]] $boolean
 
-    notion_formula_boolean([bool]$value) : base([notion_formula_type]::boolean)
+    notion_formula_boolean($value) : base([notion_formula_type]::boolean)
     {
         $this.boolean = $value
     }
@@ -55,22 +44,11 @@ class notion_formula_boolean : notion_formula
 
 class notion_formula_date : notion_formula
 {
-    [datetime] $date
+    [notion_date_page_property_structure] $date
 
     notion_formula_date($value) : base([notion_formula_type]::date)
     {
-        if (!$value)
-        {
-            $this.date = $null; return 
-        }
-        if ($value -is [datetime])
-        {
-            $this.date = $value.ToUniversalTime()
-        }
-        else
-        {
-            $this.date = [datetime]::Parse($value).ToUniversalTime()
-        }
+        $this.date = [notion_date_page_property_structure]::ConvertFromObject($value)
     }
 
     static [notion_formula_date] ConvertFromObject($Value)
@@ -81,9 +59,9 @@ class notion_formula_date : notion_formula
 
 class notion_formula_number : notion_formula
 {
-    [double] $number
+    [Nullable[double]] $number
 
-    notion_formula_number([double]$value) : base([notion_formula_type]::number)
+    notion_formula_number($value) : base([notion_formula_type]::number)
     {
         $this.number = $value
     }
@@ -98,13 +76,28 @@ class notion_formula_string : notion_formula
 {
     [string] $string
 
-    notion_formula_string([string]$value) : base([notion_formula_type]::string)
+    notion_formula_string($value) : base([notion_formula_type]::string)
     {
-        $this.string = $value
+        $this.string = $value ?? [NullString]::Value
     }
 
     static [notion_formula_string] ConvertFromObject($Value)
     {
         return [notion_formula_string]::new($Value.string)
+    }
+}
+
+# Notion could not calculate the formula, it depends on too many pages.
+class notion_formula_unsupported : notion_formula
+{
+    [object] $unsupported = @{}
+
+    notion_formula_unsupported() : base([notion_formula_type]::unsupported)
+    {
+    }
+
+    static [notion_formula_unsupported] ConvertFromObject($Value)
+    {
+        return [notion_formula_unsupported]::new()
     }
 }

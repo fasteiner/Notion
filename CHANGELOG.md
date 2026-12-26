@@ -5,6 +5,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
+- The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
+  `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
+
+### Changed
+
+- **Breaking:** `New-NotionDatabase` creates the database in Notion; before, it only returned an object.
+  `Add-NotionDatabaseToParent` is an alias of it. New: `-Description`, `-Icon`, `-Cover`, `-IsInline`.
+- **Breaking:** `Edit-NotionDatabase` is now `Update-NotionDatabase`, `Move-NotionDatabaseToArchive` is now
+  `Remove-NotionDatabase`; the old names are aliases. New in `Update-NotionDatabase`: `-Icon`, `-Cover`
+  (`$null` removes them), `-IsInline` and `-InTrash`.
+- The database commands take databases and IDs from the pipeline.
+- **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
+- **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
+- **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
+- **Breaking:** `Update-NotionPageProperty` is now `Update-NotionPage`, `Move-NotionPageToArchive` is now
+  `Remove-NotionPage`; the old names are aliases. `in_trash` and `archived` are aliases of `-InTrash`.
+- **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
+  ask any more.
+- The page commands take pages and IDs from the pipeline.
+- `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
+  cover (`$null`). `notion_page` has `is_locked`.
+- `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
+  has `-WhatIf` and `-Confirm`. The old parameter names `parent_obj` and `parent_database` still work.
+- **Breaking:** `Add-NotionPageToDatabase` is an alias of `New-NotionPage` now and needs a parent.
+- **Breaking:** `New-NotionPage` writes the error `InvalidPage` instead of sending an incomplete page.
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+- **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
+  Linux, Windows and macOS, and exactly the package that was built is published. The job with the
+  Gallery key installs nothing.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
+
+### Fixed
+
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
+- `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
+- `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
+- A partial page no longer gets the current time as `created_time` and `last_edited_time`.
+- `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
+  used, it creates nothing. More than 100 blocks are added in several requests.
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
+- The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+### Added
+
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+
+### Changed
+
+- The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
+- `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
+- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+
+### Fixed
+
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning.
+- Table cells with several texts and empty table cells are sent correctly.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
