@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
+
 - `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
   the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`
   and `-Properties`, or a block from `Get-NotionBlock`. (#164)
