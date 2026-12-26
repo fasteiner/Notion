@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Page content as Markdown: `Get-NotionPageMarkdown` reads it (also into a file), `Add-NotionPageMarkdown` inserts,
+  `Update-NotionPageMarkdown` replaces a text and `Set-NotionPageMarkdown` replaces the whole content (#84)
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

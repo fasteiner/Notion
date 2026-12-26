@@ -55,6 +55,7 @@ $ExportableTypes = @(
     [notion_multi_select_item]
     [notion_numbered_list_item_block]
     [notion_page]
+    [notion_page_markdown]
     [notion_icon]
     [notion_paragraph_block]
     [notion_parent]
