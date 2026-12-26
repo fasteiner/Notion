@@ -63,7 +63,8 @@ Describe "notion_comment Tests" {
             $comment.rich_text.Count | Should -Be 1
             $comment.rich_text[0] | Should -BeOfType "rich_text_text"
             $comment.rich_text[0].plain_text | Should -Be $richTextInput
-            $comment.last_edited_time | Should -Be $comment.created_time
+            $comment.created_time | Should -Be $createdTime
+            $comment.last_edited_time | Should -Be $lastEditedTime
         }
 
         It "Should create a notion_comment with explicit values" {
@@ -119,12 +120,14 @@ Describe "notion_comment Tests" {
 
             $comment = [notion_comment]::ConvertfromObject($inputObject)
 
-            $expectedCreatedTime = InModuleScope $global:moduleName {
-                ConvertTo-NotionFormattedDateTime -InputDate $using:createdTimeString -fieldName "created_time"
+            $expectedCreatedTime = InModuleScope $global:moduleName -Parameters @{ InputDate = $createdTimeString } {
+                param ($InputDate)
+                ConvertTo-NotionFormattedDateTime -InputDate $InputDate -fieldName "created_time"
             }
 
-            $expectedLastEditedTime = InModuleScope $global:moduleName {
-                ConvertTo-NotionFormattedDateTime -InputDate $using:lastEditedTimeString -fieldName "last_edited_time"
+            $expectedLastEditedTime = InModuleScope $global:moduleName -Parameters @{ InputDate = $lastEditedTimeString } {
+                param ($InputDate)
+                ConvertTo-NotionFormattedDateTime -InputDate $InputDate -fieldName "last_edited_time"
             }
 
             $comment | Should -BeOfType "notion_comment"
@@ -137,6 +140,105 @@ Describe "notion_comment Tests" {
             $comment.rich_text.Count | Should -Be $richTextObjects.Count
             $comment.rich_text[0] | Should -BeOfType "rich_text_text"
             $comment.rich_text[0].plain_text | Should -Be $richTextObjects[0].plain_text
+        }
+
+        It "Should convert an API response with a block parent, a display name and attachments" {
+            $json = @'
+{
+    "object": "comment",
+    "id": "c0000000-0000-4000-8000-000000000001",
+    "parent": { "type": "block_id", "block_id": "b0000000-0000-4000-8000-000000000001" },
+    "discussion_id": "d0000000-0000-4000-8000-000000000001",
+    "created_time": "2025-01-02T03:04:00.000Z",
+    "last_edited_time": "2025-01-02T03:05:00.000Z",
+    "created_by": { "object": "user", "id": "u0000000-0000-4000-8000-000000000001" },
+    "rich_text": [
+        { "type": "text", "text": { "content": "Hello ", "link": null }, "annotations": { "bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" }, "plain_text": "Hello ", "href": null },
+        { "type": "text", "text": { "content": "World", "link": null }, "annotations": { "bold": true, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default" }, "plain_text": "World", "href": null }
+    ],
+    "display_name": { "type": "integration", "resolved_name": "Test integration" },
+    "attachments": [ { "category": "image", "file": { "url": "https://example.com/a.png", "expiry_time": "2025-01-02T04:04:00.000Z" } } ]
+}
+'@
+            $comment = [notion_comment]::ConvertFromObject(($json | ConvertFrom-Json))
+
+            $comment.parent | Should -BeOfType "notion_block_parent"
+            $comment.parent.block_id | Should -Be "b0000000-0000-4000-8000-000000000001"
+            $comment.created_by | Should -BeOfType "notion_user"
+            $comment.created_by.id | Should -Be "u0000000-0000-4000-8000-000000000001"
+            $comment.rich_text.Count | Should -Be 2
+            $comment.rich_text[1].annotations.bold | Should -BeTrue
+            -join $comment.rich_text.plain_text | Should -Be "Hello World"
+            $comment.display_name.type | Should -Be "integration"
+            $comment.display_name.resolved_name | Should -Be "Test integration"
+            $comment.attachments.Count | Should -Be 1
+            $comment.attachments[0].category | Should -Be "image"
+        }
+
+        It "Should convert a response without rich text, display name or attachments" {
+            $comment = [notion_comment]::ConvertFromObject([PSCustomObject]@{
+                    object           = "comment"
+                    id               = "c2"
+                    parent           = [PSCustomObject]@{ type = "page_id"; page_id = "p2" }
+                    discussion_id    = "d2"
+                    created_time     = "2025-01-02T03:04:00.000Z"
+                    last_edited_time = "2025-01-02T03:04:00.000Z"
+                    created_by       = [PSCustomObject]@{ object = "user"; id = "u2" }
+                    rich_text        = @()
+                })
+
+            $comment.id | Should -Be "c2"
+            $comment.parent | Should -BeOfType "notion_page_parent"
+            $comment.rich_text.Count | Should -Be 0
+            $comment.display_name | Should -BeNullOrEmpty
+            $comment.attachments.Count | Should -Be 0
+        }
+
+        It "Should return null for null input" {
+            [notion_comment]::ConvertFromObject($null) | Should -BeNullOrEmpty
+        }
+    }
+
+    Context "Constructor input handling" {
+        It "Should create a reply to a discussion without a parent" {
+            $comment = [notion_comment]::new($null, "discussion-1", $null, $null, $null, "Reply")
+
+            $comment.parent | Should -BeNullOrEmpty
+            $comment.discussion_id | Should -Be "discussion-1"
+            $comment.rich_text[0].plain_text | Should -Be "Reply"
+        }
+
+        It "Should accept a parent as hashtable without type" {
+            $page = [notion_comment]::new(@{ page_id = "page-1" }, $null, $null, $null, $null, "x")
+            $block = [notion_comment]::new(@{ block_id = "block-1" }, $null, $null, $null, $null, "x")
+
+            $page.parent | Should -BeOfType "notion_page_parent"
+            $page.parent.page_id | Should -Be "page-1"
+            $block.parent | Should -BeOfType "notion_block_parent"
+            $block.parent.block_id | Should -Be "block-1"
+        }
+
+        It "Should keep given created and last edited times" {
+            $comment = [notion_comment]::new($null, "d", "2024-01-01T12:00:00.000Z", "2024-01-02T12:00:00.000Z", $null, "x")
+
+            $comment.created_time | Should -Be "2024-01-01T12:00:00.000Z"
+            $comment.last_edited_time | Should -Be "2024-01-02T12:00:00.000Z"
+        }
+
+        It "Should accept an array of strings and rich text objects" {
+            $richText = @("Plain ", [rich_text_text]::new("object"))
+
+            $comment = [notion_comment]::new([notion_page_parent]::new("p"), $null, $null, $null, $null, $richText)
+
+            $comment.rich_text.Count | Should -Be 2
+            $comment.rich_text | Should -BeOfType "rich_text"
+            -join $comment.rich_text.plain_text | Should -Be "Plain object"
+        }
+
+        It "Should accept a single rich text object in the full constructor" {
+            $comment = [notion_comment]::new("id", [notion_page_parent]::new("p"), $null, $null, $null, $null, @([rich_text_text]::new("a"), [rich_text_text]::new("b")))
+
+            $comment.rich_text.Count | Should -Be 2
         }
     }
 }
