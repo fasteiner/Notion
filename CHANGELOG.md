@@ -5,7 +5,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
+
 ### Changed
+
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
@@ -15,9 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
 
 ### Fixed
 
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 
