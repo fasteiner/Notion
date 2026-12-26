@@ -2,37 +2,34 @@ function New-NotionEquationBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion equation block object.
+        Creates an equation block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_equation_block class.
-        You can create an empty equation block or provide an expression for the equation.
+        Creates the object of an equation block. Add-NotionBlock or New-NotionPage sends it to Notion.
 
     .PARAMETER Expression
-        The LaTeX expression to be displayed in the equation block.
+        A KaTeX compatible string.
 
     .EXAMPLE
-        New-NotionEquationBlock -Expression "\frac{a}{b}"
+        New-NotionEquationBlock -Expression "e = mc^2"
 
-    .EXAMPLE
-        New-NotionEquationBlock
+        Creates a block with an equation.
 
     .OUTPUTS
         notion_equation_block
+
+    .LINK
+        https://developers.notion.com/reference/block#equation
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
+    [OutputType([notion_equation_block])]
     param (
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'A KaTeX compatible string.')]
+        [Parameter(Position = 0, ValueFromPipeline)]
         [string]$Expression
     )
 
-    if ($PSCmdlet.ParameterSetName -eq 'Default')
+    process
     {
-        $obj = [notion_equation_block]::new($Expression)
+        [notion_equation_block]::new($Expression)
     }
-    else
-    {
-        $obj = [notion_equation_block]::new()
-    }
-    return $obj
 }

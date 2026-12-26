@@ -1,63 +1,61 @@
-function New-NotionVideoBlock {
+function New-NotionVideoBlock
+{
     <#
     .SYNOPSIS
-        Creates a new Notion Video block.
+        Creates a video block.
 
     .DESCRIPTION
-        The New-NotionVideoBlock function creates a new instance of a Notion Video block. 
-        Users can either provide an InputObject or specify the caption, name, and URL to create the block.
+        Creates the object of a video block, from a URL or from a file object.
+        Add-NotionBlock or New-NotionPage sends it to Notion.
 
-    .PARAMETER InputObject
-        The file object to be used for creating the Video block. This should be an object that can be converted 
-        into a notion_video_block using the ConvertFromObject method.
+    .PARAMETER Url
+        The public address of the file.
 
-    .PARAMETER caption
-        The caption for the Video block.
+    .PARAMETER Caption
+        The caption: a string or rich text objects.
 
-    .PARAMETER url
-        The URL of the Video file.
+    .PARAMETER File
+        A file object (see New-NotionFile), a hashtable of the same form, or an object with the file in its property "video".
+
+    .EXAMPLE
+        New-NotionVideoBlock -Url "https://example.com/example.mp4" -Caption "Example"
+
+        Creates a block with a caption.
+
+    .EXAMPLE
+        $file = New-NotionFile -Type external -Url "https://example.com/example.mp4"
+        New-NotionVideoBlock -File $file
+
+        Creates a block from a file object.
 
     .OUTPUTS
-        [notion_video_block]
-        Returns an instance of the notion_video_block class.
+        notion_video_block
 
-    .EXAMPLE
-        $videoBlock = New-NotionVideoBlock -InputObject $fileObject
-
-        Creates a new Notion Video block using the specified file object.
-
-    .EXAMPLE
-        $videoBlock = New-NotionVideoBlock -caption "My Video" -url "https://example.com/example.mp4"
-
-        Creates a new Notion Video block using the specified caption and URL.
-
-    .NOTES
-        This function requires the notion_video_block class to be defined in the project.
+    .LINK
+        https://developers.notion.com/reference/block#video
     #>
-    [CmdletBinding(DefaultParameterSetName = "InputObjectSet")]
+    [CmdletBinding(DefaultParameterSetName = 'Url')]
     [OutputType([notion_video_block])]
-    param(
-        [Parameter(Mandatory = $True, ParameterSetName = "InputObjectSet")]
-        [Alias("File")]
-        [object] $InputObject,
+    param (
+        [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
+        [ValidateNotNullOrEmpty()]
+        [string]$Url,
 
-        [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        [object] $caption,
+        [Parameter(ParameterSetName = 'Url')]
+        [object]$Caption,
 
-        # Not supported at the moment
-        # [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        # [string] $name,
-
-        [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        [string] $url
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [ValidateNotNull()]
+        [Alias('InputObject')]
+        [object]$File
     )
 
-    if ($PSCmdlet.ParameterSetName -eq "InputObjectSet") {
-        # Create a new instance of notion_video_block using the provided InputObject
-        return [notion_video_block]::ConvertFromObject($InputObject)
-    } elseif ($PSCmdlet.ParameterSetName -eq "CaptionSet") {
-        # Create a new instance of notion_video_block using the caption, name, and URL
-        return [notion_video_block]::new("external", $null ,$caption, $url, $null)
+    process
+    {
+        if ($PSCmdlet.ParameterSetName -eq 'Url')
+        {
+            $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
+        }
+        [notion_video_block]::ConvertFromObject(@{ video = ($File.video ?? $File) })
     }
-    return $null
 }

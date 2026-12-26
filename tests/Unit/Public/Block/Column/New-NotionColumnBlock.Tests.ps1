@@ -25,5 +25,11 @@ Describe "New-NotionColumnBlock" {
             $result | Should -BeOfType "notion_column_block"
             $result.type | Should -Be ([notion_blocktype]::column)
         }
+
+        It "Should keep its children" {
+            $result = New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "a"), (New-NotionDividerBlock)
+            $result.column.children.Count | Should -Be 2
+            $result.column.children[0].paragraph.rich_text[0].plain_text | Should -Be "a"
+        }
     }
 }

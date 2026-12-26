@@ -16,6 +16,7 @@ function Get-NotionBlock()
 
     .PARAMETER maxDepth
         The maximum depth of children to retrieve. The default value is 5.
+        0 returns the block without its children. Every block with children costs one request.
 
     .EXAMPLE
         
@@ -27,7 +28,8 @@ function Get-NotionBlock()
         $block = Get-NotionBlock -Block $someBlockObject -maxDepth 2
     .OUTPUTS
         [notion_block]
-        Returns a notion_block object representing the specified block and its children.
+        Returns a notion_block object representing the specified block, its children are in the property "children".
+        The content of child pages inside the block is not retrieved.
 
     .NOTES
         This function requires the Invoke-NotionApiCall and Get-NotionBlockChildren functions to be defined.
@@ -42,7 +44,7 @@ function Get-NotionBlock()
         [Parameter(Mandatory = $true, HelpMessage = "The block Id to get the children from", ParameterSetName = "ID")]
         [alias("Id")]
         [string] $BlockId,
-        $maxDepth = 5
+        [int] $maxDepth = 5
     )
 
     process {
@@ -51,13 +53,15 @@ function Get-NotionBlock()
             $BlockId = $Block.id
         }
         $response = Invoke-NotionApiCall -Uri "/blocks/$BlockId" -Method GET
-        $block = [notion_block]::ConvertFromObject($response)
-        if ($block.has_children -and $maxDepth -gt 0)
+        if ($null -eq $response)
         {
-            $objects = Get-NotionBlockChildren -Block $block
-            $children = $objects | Get-NotionBlock -maxDepth ($maxDepth - 1)
-            $block.addChildren($children)
+            return
         }
-        return $block
+        $result = [notion_block]::ConvertFromObject($response)
+        if ($null -ne $result)
+        {
+            Expand-NotionBlock -Block $result -Depth $maxDepth
+        }
+        return $result
     }
 }

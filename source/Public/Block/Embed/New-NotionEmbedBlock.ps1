@@ -2,54 +2,41 @@ function New-NotionEmbedBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion embed block object.
+        Creates an embed block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_embed_block class.
-        You can create an empty embed block, provide a URL, or provide both a URL and a caption.
+        Creates the object of an embed block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
     .PARAMETER Url
-        The URL to be embedded in the block.
+        The address the block shows.
 
     .PARAMETER Caption
-        The caption (rich_text[] or object) to be displayed for the embed block.
+        The caption: a string or rich text objects.
 
     .EXAMPLE
-        New-NotionEmbedBlock -Url "https://example.com"
+        New-NotionEmbedBlock -Url "https://example.com" -Caption "Example"
 
-    .EXAMPLE
-        New-NotionEmbedBlock -Url "https://example.com" -Caption "Example caption"
-
-    .EXAMPLE
-        New-NotionEmbedBlock
+        Creates a block with a caption.
 
     .OUTPUTS
         notion_embed_block
+
+    .LINK
+        https://developers.notion.com/reference/block#embed
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding()]
+    [OutputType([notion_embed_block])]
     param (
-        [Parameter(ParameterSetName = 'BothParams', Mandatory = $true, HelpMessage = 'URL to be embedded in the block.')]
+        [Parameter(Position = 0, ValueFromPipeline)]
         [string]$Url,
 
-        [Parameter(ParameterSetName = 'BothParams', Mandatory = $false, HelpMessage = 'Caption for the embed block.')]
+        [Parameter()]
         [object]$Caption
     )
 
-    if ($PSBoundParameters.ContainsKey('Url') -and $PSBoundParameters.ContainsKey('Caption'))
+    process
     {
-        $obj = [notion_embed_block]::ConvertFromObject(
-            @{
-                embed = $PSBoundParameters
-            }
-        )
+        [notion_embed_block]::new($Url, $Caption)
     }
-    elseif ($PSBoundParameters.ContainsKey('Url'))
-    {
-        $obj = [notion_embed_block]::new($Url)
-    }
-    else
-    {
-        $obj = [notion_embed_block]::new()
-    }
-    return $obj
 }
