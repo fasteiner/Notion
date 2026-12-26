@@ -43,6 +43,11 @@ class notion_parent
 
     static [notion_parent] ConvertFromObject($Value)
     {
+        # A partial page (only object and id) comes without a parent
+        if ($null -eq $Value)
+        {
+            return $null
+        }
         if ($Value -is [notion_parent])
         {
             return $Value
