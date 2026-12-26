@@ -87,7 +87,7 @@ class notion_date_page_property_structure
         {
             return $Value
         }
-        if ($Value -is [string] -or $Value -is [datetime])
+        if ($Value -is [string] -or $Value -is [datetime] -or $Value -is [System.DateTimeOffset])
         {
             return [notion_date_page_property_structure]::new($Value, $null)
         }

@@ -82,8 +82,6 @@
         'ConvertTo-NotionObject #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
-        'Get-NotionPageProperty #1'
-        'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
         'Invoke-NotionApiCall #1'
         'Move-NotionDatabaseToArchive #1'
