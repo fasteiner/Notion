@@ -1,0 +1,149 @@
+# Architecture and conventions (1.0)
+
+This page describes how the module is built and what every change has to follow.
+
+## Layers
+
+| Layer | Folder | Responsibility |
+|---|---|---|
+| Commands | `source/Public` | Parameters, confirmation, **one** API call, return a class. No manual conversion. |
+| Classes | `source/Classes` | Data, reading JSON (`ConvertFromObject`), building requests (`ToRequest`), validation. **No network, no console output.** |
+| API call | `Invoke-NotionApiCall` | The only place that uses `Invoke-RestMethod`. |
+
+## Classes
+
+- **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. Exceptions (`synced_block`, `heading_1` to `heading_4`) are listed in a small table next to the lookup. A test makes sure that the lookup also works after a fresh `Import-Module`.
+- **Unknown types are kept.** `notion_unknown_block`, `notion_unknown_page_property` and `notion_unknown_database_property` have `type`, `id` and `raw` (the unchanged answer). `type` is a string everywhere and holds what Notion says, so `$block.type -eq 'quote'` keeps working.
+- Reading one value never makes a whole page unreadable, and never returns `$null` for something that exists.
+- **Writing leaves unknown parts out**, and the command writes a warning. An unknown database column must never become `null` in a request: `null` deletes the column and its data.
+- Empty stays empty: `null` from Notion is `$null`, not `0` and not `""`.
+- Use `throw` for invalid input. Do not use `Write-Error` in class methods, it does not reach the caller reliably.
+- PowerShell constructors have **no default values**. Write one constructor per number of arguments.
+- The text blocks (paragraph, list items, quote, to-do, toggle, callout) share the base class `notion_text_block_structure`.
+
+### Blocks in requests
+
+`notion_block.ToRequest()` returns only `object`, `type` and the field of the type. Children belong into that field (`paragraph.children`), even if they are stored in `children` of the object. Every command that sends blocks uses this method.
+
+Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top level `children`. It also rejects a link that is a plain string, a top level `title` of a page and an empty string as the end of a date.
+
+### Example
+
+```powershell
+class Quote_structure : notion_text_block_structure
+{
+    Quote_structure() : base() { }
+    Quote_structure($RichText, $Color) : base($RichText, $Color) { }
+}
+
+class notion_quote_block : notion_block
+# https://developers.notion.com/reference/block#quote
+{
+    [string] $type = 'quote'
+    [Quote_structure] $quote = [Quote_structure]::new()
+
+    notion_quote_block() { }
+    notion_quote_block($RichText, $Color)
+    {
+        $this.quote = [Quote_structure]::new($RichText, $Color)
+    }
+
+    static [notion_quote_block] ConvertFromObject($Value)
+    {
+        $block = [notion_quote_block]::new()
+        $block.quote.Read($Value.quote)   # shared by all text blocks
+        return $block
+    }
+}
+```
+
+## Commands
+
+```powershell
+function Remove-NotionPage
+{
+    <#
+    .SYNOPSIS
+        Moves a Notion page to the trash.
+    .DESCRIPTION
+        Moves a page to the trash. Restore-NotionPage brings it back.
+    .PARAMETER PageId
+        The id of the page.
+    .EXAMPLE
+        Get-NotionPage -PageId $id | Remove-NotionPage
+    .OUTPUTS
+        notion_page
+    .LINK
+        https://developers.notion.com/reference/trash-page
+    #>
+    [Alias('Move-NotionPageToArchive')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    [OutputType([notion_page])]
+    param (
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
+        [Alias('Id')]
+        [ValidateNotNullOrEmpty()]
+        [string]$PageId
+    )
+
+    process
+    {
+        if (-not $PSCmdlet.ShouldProcess($PageId, 'Move page to trash'))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -Uri "/pages/$PageId" -Method PATCH -Body @{ in_trash = $true }
+        if ($null -eq $response)
+        {
+            return   # Invoke-NotionApiCall already wrote the error
+        }
+        [notion_page]::ConvertFromObject($response)
+    }
+}
+```
+
+- Approved verbs, singular nouns with the prefix `Notion`, parameters in PascalCase. An old name stays as an alias.
+- `-WhatIf` and `-Confirm` for everything that changes something in Notion. `ConfirmImpact` is `High` for deleting and replacing, `Medium` for changing. Commands that only build an object (`New-Notion…Block`) do not need it.
+- Every parameter has an effect. If a value is missing, content is never dropped silently.
+- `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
+- Complete help with an example that runs.
+
+## What commands can rely on: `Invoke-NotionApiCall`
+
+| Promise | Meaning |
+|---|---|
+| All pages | Without `-First` all entries, with `-First n` exactly the first n. |
+| Lists are recognised by `object = list` | A new endpoint needs no change in this file. |
+| Empty list | Returns nothing. |
+| `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
+| `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
+| Incomplete result (`request_status`) | Writes a warning. |
+| Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
+| Body | The object of the caller is never changed. |
+
+## API version
+
+The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, views, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. Only the data source endpoints need `2025-09-03` or newer.
+
+- Moving a page: the target is a `page_id`. Notion rejects a `database_id`.
+- Markdown: always send `markdown_version = 'v2'`. Do not use `after`, `replace_content_range` or `v1`, they are deprecated.
+- Inserting blocks: use `position` (`start`, `end`, `after_block`), not `after`.
+
+## Tests
+
+- **Command:** mock `Invoke-NotionApiCall` and check the address, the method and the **body**. Also test `-WhatIf` (no call), the answer `$null` (no output) and the pipeline.
+- **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
+- Unit tests need no token and no network.
+
+```powershell
+It 'sends in_trash and returns the page' {
+    InModuleScope Notion {
+        Mock Invoke-NotionApiCall { $pageFromFixture }
+        $page = Remove-NotionPage -PageId 'abc' -Confirm:$false
+        $page | Should -BeOfType 'notion_page'
+        Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+            $Uri -eq '/pages/abc' -and $Method -eq 'PATCH' -and $Body.in_trash -eq $true
+        }
+    }
+}
+```
