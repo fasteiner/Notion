@@ -1,58 +1,42 @@
-
 function New-NotionBookmarkBlock
 {
     <#
-        .SYNOPSIS
-            Creates a new Notion bookmark block object.
-        
-        .DESCRIPTION
-            The New-NotionBookmarkBlock function instantiates a new notion_bookmark_block object.
-            You can optionally provide a URL and/or a caption for the bookmark block.
-        
-        .PARAMETER Url
-            The URL to associate with the bookmark block.
-        
-        .PARAMETER Caption
-            The caption to display for the bookmark block.
-        
-        .EXAMPLE
-            New-NotionBookmarkBlock -Url "https://example.com" -Caption "Example Site"
-        
-            Creates a new bookmark block with the specified URL and caption.
-        
-        .EXAMPLE
-            New-NotionBookmarkBlock -Url "https://example.com"
-        
-            Creates a new bookmark block with only the specified URL.
+    .SYNOPSIS
+        Creates a bookmark block.
 
-        .OUTPUTS
-            [notion_bookmark_block]
-            Returns a new instance of the notion_bookmark_block object.
-        
-        .NOTES
-            
-        #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
-    [OutputType([void])]
+    .DESCRIPTION
+        Creates the object of a bookmark block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
+
+    .PARAMETER Url
+        The address the block shows.
+
+    .PARAMETER Caption
+        The caption: a string or rich text objects.
+
+    .EXAMPLE
+        New-NotionBookmarkBlock -Url "https://example.com" -Caption "Example"
+
+        Creates a block with a caption.
+
+    .OUTPUTS
+        notion_bookmark_block
+
+    .LINK
+        https://developers.notion.com/reference/block#bookmark
+    #>
+    [CmdletBinding()]
+    [OutputType([notion_bookmark_block])]
     param (
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'The URL for the bookmark block.')]
+        [Parameter(Position = 0, ValueFromPipeline)]
         [string]$Url,
-    
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'The caption for the bookmark.')]
+
+        [Parameter()]
         [object]$Caption
     )
-    
-    if ($PSBoundParameters.ContainsKey('Caption') -and $PSBoundParameters.ContainsKey('Url'))
+
+    process
     {
-        $obj = [notion_bookmark_block]::new($Caption, $Url)
+        [notion_bookmark_block]::new($Caption, $Url)
     }
-    elseif ($PSBoundParameters.ContainsKey('Url'))
-    {
-        $obj = [notion_bookmark_block]::new($Url)
-    }
-    else
-    {
-        $obj = [notion_bookmark_block]::new()
-    }
-    return $obj
 }

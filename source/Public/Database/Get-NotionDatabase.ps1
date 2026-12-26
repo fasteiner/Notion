@@ -2,34 +2,45 @@ function Get-NotionDatabase
 {
     <#
     .SYNOPSIS
-    Retrieves a Notion database structure (not the data) by its ID.
-    
-    .DESCRIPTION
-    The Get-NotionDatabase function calls the Notion API to retrieve a database using the provided DatabaseId. 
-    It sends a GET request to the Notion API and converts the response to a notion_database object.
-    
-    .PARAMETER DatabaseId
-    The unique identifier of the Notion database to retrieve.
-    
-    .OUTPUTS
-    notion_database
-    
-    .EXAMPLE
-    PS C:\> Get-NotionDatabase -DatabaseId "your-database-id"
-    PS C:\> Get-NotionDatabase -id "your-database-id"
-    PS C:\> Get-NotionDatabase "your-database-id"
-    
-    This command retrieves the Notion database structure with the specified ID.
+        Reads the structure of a Notion database.
 
+    .DESCRIPTION
+        The Get-NotionDatabase function reads a database: its title, description, properties (columns), parent,
+        icon and cover. It does not read the entries of the database.
+
+    .PARAMETER DatabaseId
+        The ID of the database to read. IDs and databases can be piped in.
+
+    .INPUTS
+        [string], [notion_database]
+
+    .OUTPUTS
+        [notion_database]
+        The database. Nothing if the request failed.
+
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId "668d797c-76fa-4934-9b05-ad288df2d136"
+
+        Reads the database with this ID.
+
+    .LINK
+        https://developers.notion.com/reference/retrieve-a-database
     #>
     [CmdletBinding()]
     [OutputType([notion_database])]
     param (
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to read")]
         [Alias("Id")]
-        [Parameter(Mandatory = $true, Position = 0)]
+        [ValidateNotNullOrEmpty()]
         [string]$DatabaseId
     )
-    
-    $response = Invoke-NotionAPICall -Method GET -uri "/databases/$DatabaseId"
-    return [notion_database]::ConvertFromObject($response)
+
+    process
+    {
+        $response = Invoke-NotionApiCall -method GET -uri "/databases/$DatabaseId"
+        if ($null -ne $response)
+        {
+            [notion_database]::ConvertFromObject($response)
+        }
+    }
 }

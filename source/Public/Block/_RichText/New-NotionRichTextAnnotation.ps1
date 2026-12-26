@@ -37,7 +37,7 @@ function New-NotionRichTextAnnotation
 
     .EXAMPLE
         New-NotionRichTextAnnotation
-        
+
         Creates an empty annotation object.
     .EXAMPLE
         New-NotionRichTextAnnotation -Annotations @{ bold = $true; color = "red" }
@@ -58,6 +58,7 @@ function New-NotionRichTextAnnotation
         [notion_annotation]
     #>
     [CmdletBinding(DefaultParameterSetName = 'None')]
+    [OutputType([notion_annotation])]
     param (
         [Parameter(ParameterSetName = 'WithObject', Mandatory = $true)]
         [object]$Annotations,

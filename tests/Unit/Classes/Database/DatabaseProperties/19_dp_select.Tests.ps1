@@ -59,7 +59,7 @@ InModuleScope -ModuleName $global:moduleName {
                 # Verify the select property contains the added option
                 $selectProperty.select | Should -Not -BeNullOrEmpty
                 $selectProperty.select.options.Count | Should -Be 1
-                $selectProperty.select.options[0].GetType().Name | Should -Be "notion_select"
+                $selectProperty.select.options[0] | Should -BeOfType [notion_select]
             }
         }
         
@@ -84,7 +84,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the option was added successfully
                 $selectProperty.select.options.Count | Should -Be 1
-                $selectProperty.select.options[0].GetType().Name | Should -Be "notion_select"
+                $selectProperty.select.options[0] | Should -BeOfType [notion_select]
             }
             
             It "Should allow multiple options to be added" {
@@ -98,9 +98,9 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify all options were added
                 $selectProperty.select.options.Count | Should -Be 3
-                $selectProperty.select.options[0].GetType().Name | Should -Be "notion_select"
-                $selectProperty.select.options[1].GetType().Name | Should -Be "notion_select"
-                $selectProperty.select.options[2].GetType().Name | Should -Be "notion_select"
+                $selectProperty.select.options[0] | Should -BeOfType [notion_select]
+                $selectProperty.select.options[1] | Should -BeOfType [notion_select]
+                $selectProperty.select.options[2] | Should -BeOfType [notion_select]
             }
         }
         
@@ -137,8 +137,8 @@ InModuleScope -ModuleName $global:moduleName {
                 # Verify the select options were converted
                 $convertedProperty.select | Should -Not -BeNullOrEmpty
                 $convertedProperty.select.options.Count | Should -Be 2
-                $convertedProperty.select.options[0].GetType().Name | Should -Be "notion_select"
-                $convertedProperty.select.options[1].GetType().Name | Should -Be "notion_select"
+                $convertedProperty.select.options[0] | Should -BeOfType [notion_select]
+                $convertedProperty.select.options[1] | Should -BeOfType [notion_select]
             }
             
             It "Should convert from object with empty select structure" {
@@ -189,7 +189,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the option was converted
                 $convertedProperty.select.options.Count | Should -Be 1
-                $convertedProperty.select.options[0].GetType().Name | Should -Be "notion_select"
+                $convertedProperty.select.options[0] | Should -BeOfType [notion_select]
             }
         }
         
@@ -208,7 +208,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the type property exists and is set correctly by base constructor
                 $selectProperty.type | Should -Be "select"
-                $selectProperty.type.GetType().Name | Should -Be "notion_database_property_type"
+                $selectProperty.type.GetType().Name | Should -Be "String"
             }
         }
     }

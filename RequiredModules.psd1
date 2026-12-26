@@ -26,4 +26,13 @@
     xDscResourceDesigner        = '1.13.0.0'
     'DscResource.DocGenerator'  = '0.13.0'
     'PlatyPS'                   = '0.14.2'
+
+    # What the modules above need, and the build script itself. Nothing is fetched that is not named here
+    # (tests/QA/build.tests.ps1): these modules run in the same process as the key of the Gallery.
+    'PowerShell-Yaml'           = '0.4.12'
+    PSDepend                    = '0.6.0'
+    Configuration               = '1.6.0'
+    Metadata                    = '1.5.7'
+    Plaster                     = '2.1.5'
+    PowerShellForGitHub         = '0.17.0'
 }

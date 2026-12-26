@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_select {
-        [notion_color] $color
+        [Nullable[notion_color]] $color
         [string] $id
         [string] $name
         ConvertFromObject()

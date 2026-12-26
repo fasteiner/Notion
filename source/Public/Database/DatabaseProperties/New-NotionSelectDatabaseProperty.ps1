@@ -1,0 +1,90 @@
+function New-NotionSelectDatabaseProperty
+{
+    <#
+    .SYNOPSIS
+        Makes a database property for one of several options.
+
+    .DESCRIPTION
+        The New-NotionSelectDatabaseProperty function makes the definition of a property (column) of the type "select"
+        with its options. Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
+
+    .PARAMETER Name
+        The options: names, or objects with name, color and id. All of them, also from the pipeline, become the
+        options of one property. The options of a property that was read can be given as they are.
+
+    .PARAMETER Color
+        The color of the options: default, gray, brown, orange, yellow, green, blue, purple, pink or red.
+        An object with a color keeps its own. Without a color, Notion chooses.
+
+    .PARAMETER Id
+        The ID of an option that already exists in Notion. Only with a single name.
+
+    .INPUTS
+        [string], or objects with name, color and id
+
+    .OUTPUTS
+        [notion_select_database_property]
+
+    .EXAMPLE
+        New-NotionSelectDatabaseProperty -Name "Open", "Closed"
+
+        Makes a property with two options.
+
+    .EXAMPLE
+        @{ name = "Low"; color = "green" }, @{ name = "High"; color = "red" } | New-NotionSelectDatabaseProperty
+
+        Makes a property with two options in different colors.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [CmdletBinding()]
+    [OutputType([notion_select_database_property])]
+    param (
+        [Parameter(Position = 0, ValueFromPipeline = $true)]
+        [object[]]$Name,
+
+        [Parameter()]
+        [ValidateSet('default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red')]
+        [string]$Color,
+
+        [Parameter()]
+        [string]$Id
+    )
+
+    begin
+    {
+        $property = [notion_select_database_property]::new()
+        $options = [System.Collections.Generic.List[object]]::new()
+        $given = @{}
+        foreach ($parameter in 'Color', 'Id')
+        {
+            if ($PSBoundParameters.ContainsKey($parameter))
+            {
+                $given[$parameter] = $PSBoundParameters[$parameter]
+            }
+        }
+    }
+    process
+    {
+        foreach ($item in $Name)
+        {
+            $options.Add([notion_select_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+        }
+    }
+    end
+    {
+        if ($Id -and $options.Count -ne 1)
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
+                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
+        }
+        if ($options.Count -gt 0)
+        {
+            $property.select.options = $options.ToArray()
+        }
+        $property
+    }
+}

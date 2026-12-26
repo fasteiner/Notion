@@ -1,0 +1,57 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+}
+
+Describe 'New-NotionDatabaseProperty' {
+    It 'Should make a property of the type <Type>' -ForEach @(
+        @{ Type = 'checkbox'; Arguments = @{  } }
+        @{ Type = 'created_by'; Arguments = @{  } }
+        @{ Type = 'created_time'; Arguments = @{  } }
+        @{ Type = 'date'; Arguments = @{  } }
+        @{ Type = 'email'; Arguments = @{  } }
+        @{ Type = 'files'; Arguments = @{  } }
+        @{ Type = 'formula'; Arguments = @{ Expression = 'now()' } }
+        @{ Type = 'last_edited_by'; Arguments = @{  } }
+        @{ Type = 'last_edited_time'; Arguments = @{  } }
+        @{ Type = 'multi_select'; Arguments = @{  } }
+        @{ Type = 'number'; Arguments = @{  } }
+        @{ Type = 'people'; Arguments = @{  } }
+        @{ Type = 'phone_number'; Arguments = @{  } }
+        @{ Type = 'relation'; Arguments = @{ DatabaseId = 'd1' } }
+        @{ Type = 'rich_text'; Arguments = @{  } }
+        @{ Type = 'rollup'; Arguments = @{ RelationPropertyName = 'R'; RollupPropertyName = 'P'; Function = 'sum' } }
+        @{ Type = 'select'; Arguments = @{  } }
+        @{ Type = 'status'; Arguments = @{  } }
+        @{ Type = 'title'; Arguments = @{  } }
+        @{ Type = 'unique_id'; Arguments = @{  } }
+        @{ Type = 'url'; Arguments = @{  } }
+    ) {
+        $property = New-NotionDatabaseProperty -Type $Type @Arguments
+
+        $property | Should -BeOfType "notion_$($Type)_database_property"
+        $property.type | Should -Be $Type
+    }
+
+    It 'Should pass the parameters on' {
+        (New-NotionDatabaseProperty -Type number -Format euro).number.format | Should -Be 'euro'
+        (New-NotionDatabaseProperty -Type select -Name 'A', 'B' -Color red).select.options.name | Should -Be 'A', 'B'
+        (New-NotionDatabaseProperty -Type unique_id -Prefix 'TASK').unique_id.prefix | Should -Be 'TASK'
+    }
+
+    It 'Should refuse a parameter that does not fit the type' {
+        { New-NotionDatabaseProperty -Type checkbox -Format euro } | Should -Throw -ErrorId 'ParameterDoesNotFitType,New-NotionDatabaseProperty'
+    }
+
+    It 'Should say which parameter is missing instead of asking for it' {
+        { New-NotionDatabaseProperty -Type formula } | Should -Throw -ErrorId 'ParameterMissing,New-NotionDatabaseProperty'
+    }
+
+    It 'Should have a command for every type that can be made' {
+        InModuleScope Notion {
+            $types = [enum]::GetNames([notion_database_property_type]).Where({ $_ -notin 'unsupported', 'button', 'verification', 'location', 'last_visited_time', 'place' })
+            $known = (Get-Command -Name New-NotionDatabaseProperty).Parameters['Type'].Attributes.ValidValues
+            $known | Sort-Object | Should -Be ($types | Sort-Object)
+        }
+    }
+}

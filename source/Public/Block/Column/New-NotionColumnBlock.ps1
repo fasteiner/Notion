@@ -2,37 +2,59 @@ function New-NotionColumnBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion column block object.
+        Creates a column block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_column_block class.
-        You can create an empty column block or provide child blocks for the column.
+        Creates the object of a column block. Add-NotionBlock or New-NotionPage sends it to Notion.
 
     .PARAMETER Children
-        The child blocks to include in the column.
+        The blocks inside the column. The API needs at least one.
+        All blocks from the pipeline belong to the same column.
+
+    .PARAMETER WidthRatio
+        The share of the width, between 0 and 1. Without it, all columns have the same width.
 
     .EXAMPLE
-        New-NotionColumnBlock -Children $childBlocks
+        New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "left")
 
-    .EXAMPLE
-        New-NotionColumnBlock
+        Creates a column with a paragraph.
 
     .OUTPUTS
         notion_column_block
+
+    .LINK
+        https://developers.notion.com/reference/block#column-list-and-column
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
+    [OutputType([notion_column_block])]
     param (
-        [Parameter(ParameterSetName = 'Default')]
-        [object[]]$Children
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [notion_block[]]$Children,
+
+        [Parameter()]
+        [ValidateRange(0.0, 1.0)]
+        [double]$WidthRatio
     )
 
-    if ($PSBoundParameters.ContainsKey('Children'))
+    begin
     {
-        $obj = [notion_column_block]::new($Children)
+        $block = [notion_column_block]::new()
+        if ($PSBoundParameters.ContainsKey('WidthRatio'))
+        {
+            $block.column.width_ratio = $WidthRatio
+        }
     }
-    else
+
+    process
     {
-        $obj = [notion_column_block]::new()
+        foreach ($child in $Children)
+        {
+            $block.addChild($child)
+        }
     }
-    return $obj
+
+    end
+    {
+        $block
+    }
 }

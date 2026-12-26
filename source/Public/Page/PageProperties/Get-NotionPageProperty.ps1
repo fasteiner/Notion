@@ -2,66 +2,63 @@ function Get-NotionPageProperty
 {
     <#
     .SYNOPSIS
-    Retrieves the properties of a specified Notion page.
+        Retrieves one property of a Notion page, complete.
 
     .DESCRIPTION
-    The `Get-NotionPageProperty` function fetches the properties of a Notion page
-    by making a GET request to the Notion API. The properties are returned as a 
-    `notion_pageproperties` object for further use.
+        Retrieves the value of one property of a page. Get-NotionPage returns at most 25 pages of a relation and may
+        leave out people and mentions. This command returns all of them, as one property.
 
     .PARAMETER PageId
-    The unique identifier of the Notion page whose properties are to be retrieved. This parameter is mandatory.
+        The ID of the page. A page from Get-NotionPage can be piped in.
 
-    .PARAMETER PropertyID
+    .PARAMETER PropertyId
+        The ID of the property as Notion returns it, such as "f%5C%3Ap", or its name. The title always has the ID "title".
 
-    The unique identifier of the Notion page property to retrieve.
+    .EXAMPLE
+        Get-NotionPageProperty -PageId "b55c9c91-384d-452b-81db-d1ef79372b75" -PropertyId "title"
+
+        Returns the title of the page.
+
+    .EXAMPLE
+        $page = Get-NotionPage -PageId "b55c9c91-384d-452b-81db-d1ef79372b75"
+        $page | Get-NotionPageProperty -PropertyId $page.properties["Name"].id
+
+        Returns the property "Name" of the page.
 
     .OUTPUTS
-    [notion_pageproperties]
-    Returns a `notion_pageproperties` object containing the properties of the specified Notion page.
-
-    .EXAMPLE
-    Get-NotionPageProperty -PageId "12345678-abcd-1234-efgh-56789ijklmn0"
-
-    This example retrieves the properties of the Notion page with the specified ID.
-
-    .EXAMPLE
-    Get-NotionPageProperty -PageId "12345678-abcd-1234-efgh-56789ijklmn0" -PropertyID "6757567-98568907657-4435235"
-
-    This example retrieves the specified property of the Notion page with the specified ID.
-
-    .NOTES
-    Requires the `Invoke-NotionApiCall` function and appropriate API authentication to be configured.
-    Ensure you have access permissions for the specified page in Notion.
+        The class of the property, such as notion_relation_page_property.
 
     .LINK
-    https://developers.notion.com/reference/retrieve-a-page-property#rollup-properties
+        https://developers.notion.com/reference/retrieve-a-page-property
     #>
-
     [CmdletBinding()]
     [OutputType([PagePropertiesBase])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "The ID of the Notion page to retrieve properties for.")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$PageId,
-        [Parameter(Mandatory = $true, Position = 1, HelpMessage = "The ID of the Notion page property to retrieve.")]
-        [string]$PropertyID
+
+        [Parameter(Mandatory = $true, Position = 1, HelpMessage = "The ID of the property")]
+        [ValidateNotNullOrEmpty()]
+        [string]$PropertyId
     )
 
-    $PropertiesRaw = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$PropertyID" -Method GET
-    if($PropertiesRaw.object -eq "property_item")
+    process
     {
-        $converted = [PagePropertiesBase]::ConvertFromObject($PropertiesRaw)
-        return $converted
+        # The whole answer: the result of a rollup and the type of an empty property are next to the results.
+        # A name can have characters that end the path. An ID is encoded already: %XX stays as it is.
+        $property = [regex]::Replace($PropertyId, '[?#/\\]|%(?![0-9A-Fa-f]{2})', { [uri]::EscapeDataString($args[0].Value) })
+        $response = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$property" -Method GET -Raw
+        if ($null -eq $response)
+        {
+            return
+        }
+        $result = [PagePropertiesBase]::ConvertFromPropertyItem($response)
+        if ($result.type -eq "rollup" -and $result.rollup.type -eq "unsupported")
+        {
+            Write-Warning "Notion does not calculate the rollup '$PropertyId' ($($result.rollup.function)). The values of the related pages are in rollup.array."
+        }
+        $result
     }
-    elseif($PropertiesRaw.object -eq "lists")
-    {
-        $converted = $PropertiesRaw.results.foreach({[PagePropertiesBase]::ConvertFromObject($_)})
-        #TODO: implement pagination
-        return $converted
-    }
-    else{
-        Write-Error "Unknown object type: $($PropertiesRaw.object)" -Category InvalidData -RecommendedAction "Check the object type"
-    }
-    return $null
 }

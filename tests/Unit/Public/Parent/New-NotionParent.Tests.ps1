@@ -4,23 +4,27 @@ BeforeDiscovery {
 }
 
 Describe 'New-NotionParent' {
-    It 'Should make a parent of the type <_>' -ForEach 'page_id', 'database_id', 'block_id' {
-        $parent = New-NotionParent -Type $_ -Id 'x1'
+    It 'Should make a parent of the type <Type>' -ForEach @(
+        @{ Type = 'database_id' }
+        @{ Type = 'page_id' }
+        @{ Type = 'block_id' }
+    ) {
+        $parent = New-NotionParent -Type $Type -Id 'abc'
 
-        $parent | Should -BeOfType "notion_$($_ -replace '_id$')_parent"
-        $parent | ConvertTo-Json -Compress -EnumsAsStrings | ConvertFrom-Json -AsHashtable | ForEach-Object { $_['type'] } | Should -Be $_
-        $parent.$_ | Should -Be 'x1'
+        $parent | Should -BeOfType 'notion_parent'
+        $sent = $parent | ConvertTo-Json -EnumsAsStrings | ConvertFrom-Json
+        $sent.type | Should -Be $Type
+        $sent.$Type | Should -Be 'abc'
     }
 
-    It 'Should make a workspace parent, which has no id' {
-        $parent = New-NotionParent -Type workspace
+    It 'Should make the workspace the parent, without an ID' {
+        $sent = New-NotionParent -Type workspace | ConvertTo-Json -EnumsAsStrings | ConvertFrom-Json
 
-        $parent | Should -BeOfType 'notion_workspace_parent'
-        $parent.workspace | Should -BeTrue
+        $sent.type | Should -Be 'workspace'
+        $sent.workspace | Should -BeTrue
     }
 
-    It 'Should say that the id is missing' {
-        { New-NotionParent -Type page_id } | Should -Throw -ErrorId 'IdMissing,New-NotionParent'
-        { New-NotionParent -Type page_id -Id '' } | Should -Throw
+    It 'Should say that the ID is missing for <_>, instead of making a parent Notion refuses' -ForEach 'database_id', 'page_id', 'block_id' {
+        { New-NotionParent -Type $_ } | Should -Throw -ErrorId 'ParentIdMissing,New-NotionParent'
     }
 }

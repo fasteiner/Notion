@@ -164,6 +164,8 @@ The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown
 - **Command:** mock `Invoke-NotionApiCall` and check the address, the method and the **body**. Also test `-WhatIf` (no call), the answer `$null` (no output) and the pipeline.
 - **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
 - Unit tests need no token and no network.
+- Shared helper: `tests/Helpers/NotionTest.psm1`. `Import-NotionTestModule` in `BeforeDiscovery` loads the built module; `Start-NotionTestServer` answers for Notion on this machine, so `Get-NotionTestRequest` shows what was really sent. Examples are at the top of the file. JSON from the Notion documentation stands in the test itself, as text for `Add-NotionTestResponse -Body`.
+- `tests/QA/conventions.tests.ps1` checks the rules above for every public command: `[OutputType()]`, `-WhatIf` for what changes something, parameters in PascalCase, no `Write-Host`. What is still missing is listed in `tests/QA/known-gaps.psd1`.
 
 ```pwsh
 It 'sends in_trash and returns the page' {

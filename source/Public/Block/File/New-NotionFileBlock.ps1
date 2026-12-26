@@ -2,80 +2,70 @@ function New-NotionFileBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion file block object.
+        Creates a file block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_file_block class.
-        You can create an empty file block, provide a hosted file (with name, caption, url, and expiry time),
-        provide an external file (with name, caption, and url), or directly assign a file object.
-
-    .PARAMETER Name
-        The name of the file.
-
-    .PARAMETER Caption
-        The caption (rich_text[] or object) to be displayed for the file.
+        Creates the object of a file block, from a URL or from a file object.
+        Add-NotionBlock or New-NotionPage sends it to Notion. Without parameters the block is empty.
 
     .PARAMETER Url
-        The URL of the file.
+        The address of the file.
+
+    .PARAMETER Name
+        The name Notion shows for the file.
+
+    .PARAMETER Caption
+        The caption: a string or rich text objects.
 
     .PARAMETER ExpiryTime
-        The expiry time for hosted files.
+        The date and time when the URL of a file hosted by Notion expires.
 
     .PARAMETER File
-        A notion_hosted_file or notion_external_file object to assign directly.
+        A file object (see New-NotionFile) or a hashtable of the same form.
 
     .EXAMPLE
-        New-NotionFileBlock -Name "example.pdf" -Caption "Example" -Url "https://example.com/file.pdf" -ExpiryTime "2025-12-31T23:59:59Z"
+        New-NotionFileBlock -Url "https://example.com/report.xlsx" -Name "report.xlsx" -Caption "Numbers of May"
 
-    .EXAMPLE
-        New-NotionFileBlock -Name "example.pdf" -Caption "Example" -Url "https://example.com/file.pdf"
-
-    .EXAMPLE
-        New-NotionFileBlock -File $notionFileObject
-
-    .EXAMPLE
-        New-NotionFileBlock
+        Creates a block with a name and a caption.
 
     .OUTPUTS
         notion_file_block
+
+    .LINK
+        https://developers.notion.com/reference/block#file
     #>
     [CmdletBinding(DefaultParameterSetName = 'None')]
+    [OutputType([notion_file_block])]
     param (
-        [Parameter(ParameterSetName = 'Hosted', Mandatory = $true)]
-        [Parameter(ParameterSetName = 'External', Mandatory = $true)]
-        [string]$Name,
-
-        [Parameter(ParameterSetName = 'Hosted', Mandatory = $true, HelpMessage = 'The caption of the file block.')]
-        [Parameter(ParameterSetName = 'External', Mandatory = $true, HelpMessage = 'The caption of the file block.')]
-        $Caption,
-
-        [Parameter(ParameterSetName = 'Hosted', Mandatory = $true, HelpMessage = 'An authenticated HTTP GET URL to the file.')]
-        [Parameter(ParameterSetName = 'External', Mandatory = $true)]
+        [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
+        [ValidateNotNullOrEmpty()]
         [string]$Url,
 
-        [Parameter(ParameterSetName = 'Hosted', HelpMessage = 'The date and time when the link expires.', Mandatory = $true)]
+        [Parameter(ParameterSetName = 'Url')]
+        [string]$Name,
+
+        [Parameter(ParameterSetName = 'Url')]
+        [object]$Caption,
+
+        [Parameter(ParameterSetName = 'Url')]
         [object]$ExpiryTime,
 
-        [Parameter(ParameterSetName = 'File', Mandatory = $true)]
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [ValidateNotNull()]
         [object]$File
     )
 
-    Write-Verbose "ParameterSetName: $($PSCmdlet.ParameterSetName)"
-    if ($PSCmdlet.ParameterSetName -eq 'Hosted')
+    process
     {
-        $obj = [notion_file_block]::new($Name, $Caption, $Url, $ExpiryTime)
+        if ($PSCmdlet.ParameterSetName -eq 'Url')
+        {
+            $type = $ExpiryTime ? 'file' : 'external'
+            $File = [notion_file]::Create($type, $Name, $Caption, $Url, $ExpiryTime)
+        }
+        if ($null -eq $File)
+        {
+            return [notion_file_block]::new()
+        }
+        [notion_file_block]::new($File)
     }
-    elseif ($PSCmdlet.ParameterSetName -eq 'External')
-    {
-        $obj = [notion_file_block]::new($Name, $Caption, $Url)
-    }
-    elseif ($PSCmdlet.ParameterSetName -eq 'File')
-    {
-        $obj = [notion_file_block]::new($File)
-    }
-    else
-    {
-        $obj = [notion_file_block]::new()
-    }
-    return $obj
 }

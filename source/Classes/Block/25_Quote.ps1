@@ -1,23 +1,26 @@
-class Quote_structure
+class Quote_structure : notion_text_block_structure
 {
-    [rich_text[]] $rich_text
-    [notion_color] $color = "default"
-    [notion_block[]] $children = @()
-
-    #TODO: Implement addchildren
-    Quote_structure()
+    Quote_structure() : base()
     {
     }
 
-    Quote_structure($rich_text, $color = "default")
+    Quote_structure($rich_text) : base($rich_text)
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
-        $this.color = [Enum]::Parse([notion_color], $color)
+    }
+
+    Quote_structure($rich_text, $color) : base($rich_text, $color)
+    {
     }
 
     static [Quote_structure] ConvertFromObject($Value)
     {
-        return [Quote_structure]::new( $Value.rich_text, $Value.color ?? "default" )
+        if ($Value -is [Quote_structure])
+        {
+            return $Value
+        }
+        $structure = [Quote_structure]::new()
+        $structure.SetTextProperties($Value)
+        return $structure
     }
 }
 
@@ -29,6 +32,12 @@ class notion_quote_block : notion_block
 
     notion_quote_block()
     {
+        $this.quote = [Quote_structure]::new()
+    }
+
+    notion_quote_block($rich_text)
+    {
+        $this.quote = [Quote_structure]::new($rich_text)
     }
 
     notion_quote_block( $rich_text, $color)

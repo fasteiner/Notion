@@ -2,59 +2,48 @@ class rich_text_mention_database_structure
 {
     [string] $id = ""
 
-    rich_text_mention_database_structure() 
+    rich_text_mention_database_structure()
     {
     }
-    rich_text_mention_database_structure($id)
+
+    rich_text_mention_database_structure([string] $id)
     {
         $this.id = $id
     }
 
-    static [rich_text_mention_database_structure] ConvertFromObject($value)
+    static [rich_text_mention_database_structure] ConvertFromObject($Value)
     {
-        [rich_text_mention_database_structure] $struct = [rich_text_mention_database_structure]::new()
-        $struct.id = $value.id
-        return $struct
+        return [rich_text_mention_database_structure]::new($Value.id)
     }
 }
-
 
 class rich_text_mention_database : rich_text_mention_base
 # https://developers.notion.com/reference/rich-text#mention
 {
     [rich_text_mention_database_structure] $database
-    
 
-    rich_text_mention_database():base("database")
+    rich_text_mention_database() : base("database")
     {
     }
 
-    rich_text_mention_database([rich_text_mention_database_structure] $database) :base("database")
+    rich_text_mention_database([rich_text_mention_database_structure] $database) : base("database")
     {
         $this.database = $database
     }
 
-    rich_text_mention_database([string] $id) :base("database")
+    rich_text_mention_database([string] $id) : base("database")
     {
         $this.database = [rich_text_mention_database_structure]::new($id)
     }
 
-    [string] ToJson([bool]$compress = $false)
+    # Expects the content of the mention: { "id": "..." }
+    static [rich_text_mention_database] ConvertFromObject($Value)
     {
-        $json = @{
-            type = $this.type
-            database = @{
-                id = $this.database.id
-            }
-            annotations = $this.annotations.ToJson()
-            plain_text = $this.plain_text
-            href = $this.href
-        }
-        return $json | ConvertTo-Json -Compress:$compress
+        return [rich_text_mention_database]::new([rich_text_mention_database_structure]::ConvertFromObject($Value))
     }
 
-    static [rich_text_mention_database] ConvertFromObject($value)
+    hidden [PSCustomObject] GetRequestContent()
     {
-        return [rich_text_mention_database]::new($value.database)
+        return [PSCustomObject]@{ id = $this.database.id }
     }
 }

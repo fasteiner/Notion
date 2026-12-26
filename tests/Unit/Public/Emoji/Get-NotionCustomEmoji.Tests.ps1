@@ -1,0 +1,80 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+}
+
+Describe 'Get-NotionCustomEmoji' {
+    BeforeAll {
+        Start-NotionTestServer
+        $bufo = @{ id = '45ce454c-d427-4f53-9489-e5d0f3d1db6b'; name = 'bufo'; url = 'https://example.com/bufo.png' }
+        $party = @{ id = '55ce454c-d427-4f53-9489-e5d0f3d1db6b'; name = 'party'; url = 'https://example.com/party.png' }
+    }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach { Clear-NotionTestServer }
+
+    It 'Should list all custom emojis' {
+        Add-NotionTestList -Results $bufo, $party
+
+        $result = Get-NotionCustomEmoji
+
+        $result.Count | Should -Be 2
+        $result | Should -BeOfType [notion_custom_emoji]
+        $result.custom_emoji.name | Should -Be @('bufo', 'party')
+        $request = Get-NotionTestRequest
+        $request.Method | Should -Be 'GET'
+        $request.Path | Should -Be '/v1/custom_emojis'
+        $request.Query | Should -Not -Match 'name='
+    }
+
+    It 'Should ask Notion for the name' {
+        Add-NotionTestList -Results $bufo
+
+        $result = Get-NotionCustomEmoji -Name 'bufo & co'
+
+        $result.custom_emoji.id | Should -Be '45ce454c-d427-4f53-9489-e5d0f3d1db6b'
+        (Get-NotionTestRequest).Query | Should -Match '[?&]name=bufo(%20|\+)%26(%20|\+)co(&|$)'
+    }
+
+    It 'Should look up every name from the pipeline' {
+        Add-NotionTestList -Results $bufo
+        Add-NotionTestList -Results $party
+
+        $result = 'bufo', 'party' | Get-NotionCustomEmoji
+
+        $result.custom_emoji.name | Should -Be @('bufo', 'party')
+        @(Get-NotionTestRequest).Count | Should -Be 2
+    }
+
+    It 'Should return nothing when the workspace has no custom emojis' {
+        Mock -ModuleName Notion -CommandName Invoke-NotionApiCall -MockWith { }
+
+        Get-NotionCustomEmoji | Should -BeNullOrEmpty
+    }
+
+    It 'Should return nothing but the error when Notion refuses the request' {
+        Add-NotionTestError -Status 400 -Message 'body failed validation'
+
+        $result = Get-NotionCustomEmoji -ErrorVariable problem -ErrorAction SilentlyContinue 6>$null
+
+        $result | Should -BeNullOrEmpty
+        "$problem" | Should -Match 'body failed validation'
+    }
+
+    It 'Should return an icon that New-NotionPage sends' {
+        Add-NotionTestList -Results $bufo
+        $icon = Get-NotionCustomEmoji -Name 'bufo'
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body @{
+            object = 'page'
+            id     = 'p1'
+            parent = @{ type = 'page_id'; page_id = 'p0' }
+            icon   = @{ type = 'custom_emoji'; custom_emoji = $bufo }
+        }
+
+        $page = New-NotionPage -parent_obj @{ type = 'page_id'; page_id = 'p0' } -Title 'Bufo' -Icon $icon
+
+        (Get-NotionTestRequest).Body.icon.type | Should -Be 'custom_emoji'
+        (Get-NotionTestRequest).Body.icon.custom_emoji.id | Should -Be '45ce454c-d427-4f53-9489-e5d0f3d1db6b'
+        $page.icon.custom_emoji.name | Should -Be 'bufo'
+    }
+}
