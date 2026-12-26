@@ -77,6 +77,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `Get-NotionPageProperty` returns a title, text, relation or people as one complete property, not one object
   for each part, and the result of a rollup, not the related pages.
 - **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -161,6 +164,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.

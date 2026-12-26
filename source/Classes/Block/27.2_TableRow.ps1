@@ -1,79 +1,58 @@
 class TableRow_structure
+# https://developers.notion.com/reference/block#table-rows
 {
-    [rich_text[][]]$cells = @()
+    # One entry for each cell, each cell is an array of rich text objects
+    [rich_text[][]] $cells = @()
 
-    #OverloadDefinitions
-    #new row with 1 cell
-    # [tablerow]::new()
     TableRow_structure()
     {
-
     }
-    #new row with array of cells
-    # [tablerow]::new( @( [tablecell]::new("a") , [tablecell]::new("b") ) )|convertto-json -EnumsAsStrings -Depth 5
 
-    TableRow_structure ([object] $object)
+    # Row from an array with one value for each cell, or from an object with the property cells
+    # [TableRow_structure]::new(@("a", "b"))
+    TableRow_structure([object] $object)
     {
-        # for each property add a cell
-        # if not a list
-        if ($object -is [TableRow_structure] -and $object.cells)
+        $values = $object
+        if ($object -isnot [array] -and $null -ne $object.cells)
         {
-            $this.cells = $object.cells
+            $values = $object.cells
         }
-        if ($object -isnot [System.Array] -and $object.cells)
+        foreach ($value in $values)
         {
-            $object.cells.foreach({
-                    $this.AddCell($_)
-                })
+            $this.AddCell($value)
         }
-        else
-        {
-            Write-Debug "TableData $($object |Out-String )"
-            foreach ($item in $object)
+    }
+
+    # Adds one cell. An array becomes one cell with several rich text objects, $null and "" an empty cell.
+    [void] AddCell([object] $cellcontent)
+    {
+        [rich_text[]] $cell = @(
+            foreach ($item in $cellcontent)
             {
-                $this.AddCell($item)
-                Write-Debug "Added cell $($this.cells.count) content: $($item)"
+                if ($null -eq $item -or ($item -is [string] -and $item -eq ""))
+                {
+                    continue
+                }
+                if ($item -is [string] -or $item -is [valuetype])
+                {
+                    [rich_text_text]::new($item.ToString())
+                    continue
+                }
+                $richText = $item -is [rich_text] ? $item : [rich_text]::ConvertFromObject($item)
+                if ($null -eq $richText)
+                {
+                    throw [System.ArgumentException]::new("The content of the cell cannot be read: a cell needs text or rich text objects.")
+                }
+                $richText
             }
-        }
-    }
-    # Overloaded AddCell methods
-
-    AddCell([object]$cellcontent)
-    {
-        [rich_text[]] $cell = @()
-        if ($cellcontent -is [string] -or $cellcontent -is [int] -or $cellcontent -is [double] -or $cellcontent -is [bool] -or $cellcontent -is [datetime])
-        {
-            $cell += [rich_text_text]::new($cellcontent.ToString())
-        }
-        elseif ($cellcontent -is [rich_text])
-        {
-            $cell += $cellcontent
-        }
-        elseif ($cellcontent -is [array])
-        {
-            $cellcontent.foreach({
-                    $cell += [rich_text]::ConvertFromObject($_)
-                })
-        }
-        else
-        {
-            $cell += [rich_text]::ConvertFromObject($cellcontent)
-        }
-        $this.cells += $cell
+        )
+        # The comma keeps the cell together, otherwise each rich text object becomes a cell of its own
+        $this.cells += , $cell
     }
 
     static [TableRow_structure] ConvertFromObject($Value)
     {
-        $table_row_Obj = [TableRow_structure]::new()
-        if($Value -is [TableRow_structure])
-        {
-            $table_row_Obj.cells = $Value.cells
-            return $table_row_Obj
-        }
-        $Value.cells.foreach({
-                $table_row_Obj.AddCell($_)
-            })
-        return $table_row_Obj
+        return [TableRow_structure]::new($Value)
     }
 }
 
@@ -101,7 +80,7 @@ class notion_table_row_block : notion_block
         }
     }
 
-    
+
 
     [PSCustomObject] ToRequest()
     {
@@ -135,7 +114,7 @@ class notion_table_row_block : notion_block
     static [notion_table_row_block] ConvertFromObject($Value)
     {
         $table_row_Obj = [notion_table_row_block]::new()
-        $table_row_Obj.table_row = [TableRow_structure]::new($Value.cells)
+        $table_row_Obj.table_row = [TableRow_structure]::ConvertFromObject($Value.table_row)
         return $table_row_Obj
     }
 }
