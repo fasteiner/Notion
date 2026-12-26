@@ -167,6 +167,27 @@ Describe 'New-NotionPage' {
         { New-NotionPage @given -ErrorAction Stop } | Should -Throw
     }
 
+    It 'Should send the template and its time zone' {
+        $null = New-NotionPage -Parent $parent -Title 'A' -Template 'a5da15f6-b853-455d-8827-f906fb52db2b' -TemplateTimeZone 'Europe/Vienna'
+
+        $sent = (Get-NotionTestRequest).Body
+        $sent.template.type | Should -Be 'template_id'
+        $sent.template.template_id | Should -Be 'a5da15f6-b853-455d-8827-f906fb52db2b'
+        $sent.template.timezone | Should -Be 'Europe/Vienna'
+        $sent.PSObject.Properties.Name | Should -Not -Contain 'children'
+    }
+
+    It 'Should send nothing for <Case>' -ForEach @(
+        @{ Case = 'a template together with blocks'; Arguments = @{ Template = 'default'; Children = @(@{ type = 'divider'; divider = @{} }) }; Message = '*-Children*-Template*' }
+        @{ Case = 'a time zone without a template'; Arguments = @{ TemplateTimeZone = 'Europe/Vienna' }; Message = '*-TemplateTimeZone*-Template*' }
+        @{ Case = 'a template that was not found'; Arguments = @{ Template = $null }; Message = '*Get-NotionTemplate*' }
+    ) {
+        New-NotionPage -Parent $parent -Title 'A' @Arguments -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+        $problem[-1].Exception.Message | Should -BeLike "The page was not created. $Message"
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It 'Should send nothing with -WhatIf' {
         New-NotionPage -Parent $parent -Title 'A' -WhatIf | Should -BeNullOrEmpty
 

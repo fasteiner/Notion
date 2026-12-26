@@ -240,6 +240,30 @@ Describe "Invoke-NotionApiCall" {
             $answer.results.Count | Should -Be 0
         }
 
+        It "Reads all pages of a list that has another name than results" {
+            Set-Answer (New-Answer ([pscustomobject]@{ templates = New-Item100 1; has_more = $true; next_cursor = "c1" })),
+            (New-Answer ([pscustomobject]@{ templates = New-Item100 101 20; has_more = $false; next_cursor = $null }))
+            @(Invoke-NotionApiCall "/data_sources/1/templates").Count | Should -Be 120
+            $sent[1].Uri | Should -Match "start_cursor=c1"
+        }
+
+        It "Keeps the name of such a list with -Raw" {
+            Set-Answer (New-Answer ([pscustomobject]@{ templates = New-Item100 1; has_more = $true; next_cursor = "c1" })),
+            (New-Answer ([pscustomobject]@{ templates = New-Item100 101 20; has_more = $false; next_cursor = $null }))
+            $answer = Invoke-NotionApiCall "/data_sources/1/templates" -Raw
+            $answer.templates.Count | Should -Be 120
+            $answer.PSObject.Properties.Name | Should -Not -Contain "results"
+        }
+
+        It "Returns <Case> as it is" -ForEach @(
+            @{ Case = "an object with has_more"; Answer = [pscustomobject]@{ object = "page"; items = @(1, 2); has_more = $false; next_cursor = $null } }
+            @{ Case = "an answer with two lists"; Answer = [pscustomobject]@{ a = @(1); b = @(2); has_more = $false; next_cursor = $null } }
+            @{ Case = "an answer with a list, but without pages"; Answer = [pscustomobject]@{ a = @(1, 2) } }
+        ) {
+            Set-Answer (New-Answer $Answer)
+            (Invoke-NotionApiCall "/something" | ConvertTo-Json -Compress) | Should -Be ($Answer | ConvertTo-Json -Compress)
+        }
+
         It "Returns nothing for an empty list" {
             Set-Answer (New-ListAnswer)
             @(Invoke-NotionApiCall "/users").Count | Should -Be 0

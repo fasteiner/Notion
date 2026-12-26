@@ -56,7 +56,7 @@ function Invoke-NotionApiCall
         The number of items to return at most. Default: all.
 
     .PARAMETER Raw
-        Returns the whole answer instead of the items of a list. "results" holds the items of all answers.
+        Returns the whole answer instead of the items of a list. "results" (or the name Notion uses) holds the items of all answers.
 
     .EXAMPLE
         Invoke-NotionApiCall -Uri "/users"
@@ -236,7 +236,19 @@ function Invoke-NotionApiCall
             }
 
             $content = $response.Content
-            if ($content.object -ne "list" -or $content.PSObject.Properties.Name -notcontains "results")
+            $names = @($content.PSObject.Properties.Name)
+            $field = "results"
+            if ("object" -notin $names -and "has_more" -in $names -and "next_cursor" -in $names)
+            {
+                # A list without "object" names its items, for example "templates"
+                $lists = @($content.PSObject.Properties.Where({ $_.Value -is [array] }).Name)
+                $field = $lists.Count -eq 1 ? $lists[0] : $null
+            }
+            elseif ($content.object -ne "list" -or "results" -notin $names)
+            {
+                $field = $null
+            }
+            if (-not $field)
             {
                 return $content
             }
@@ -244,7 +256,7 @@ function Invoke-NotionApiCall
             {
                 $incomplete = $content.request_status.incomplete_reason
             }
-            foreach ($item in $content.results)
+            foreach ($item in $content.$field)
             {
                 $items.Add($item)
             }
@@ -276,7 +288,7 @@ function Invoke-NotionApiCall
         }
         if ($Raw)
         {
-            $content.results = $items.ToArray()
+            $content.$field = $items.ToArray()
             return $content
         }
         return $items.ToArray()

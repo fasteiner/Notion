@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of an unsupported object (#81)
 - `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
   pages in a data source, `New-NotionParent` takes the type `data_source_id` (#81)
+- **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
+  page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
+- `Invoke-NotionApiCall` also reads all pages of lists whose items are not in `results`, such as `templates`.
 
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
