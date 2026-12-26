@@ -67,6 +67,17 @@ Describe 'Get-NotionPageMarkdown' {
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly
     }
 
+    It 'Should write the next page when the one before could not be read' {
+        $file = Join-Path $TestDrive 'second.md'
+        Mock Invoke-NotionApiCall -ModuleName Notion {
+            if ($uri -like '/pages/b/*') { [pscustomobject]@{ id = 'b'; markdown = 'second' } }
+        }
+
+        'a', 'b' | Get-NotionPageMarkdown -OutFile $file -ErrorAction Stop
+
+        Get-Content -LiteralPath $file | Should -Be 'second'
+    }
+
     It 'Should write each page into its own file' {
         [pscustomobject]@{ id = 'a' }, [pscustomobject]@{ id = 'b' } |
             Get-NotionPageMarkdown -OutFile { Join-Path $TestDrive "own-$($_.id).md" }

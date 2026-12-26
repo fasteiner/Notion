@@ -58,6 +58,14 @@ Describe 'Add-NotionPageMarkdown' {
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
     }
 
+    It 'Should refuse an empty file' {
+        $file = Join-Path $TestDrive 'empty.md'
+        [System.IO.File]::WriteAllText($file, '')
+
+        { Add-NotionPageMarkdown -PageId 'p1' -Path $file } | Should -Throw -ErrorId 'MarkdownFileEmpty,Read-NotionMarkdownFile'
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
     It 'Should return nothing when the call failed' {
         Mock Invoke-NotionApiCall -ModuleName Notion { $null }
 

@@ -12,10 +12,10 @@ function Add-NotionPageMarkdown
         The id of the page. Accepts ids and pages from the pipeline.
 
     .PARAMETER Markdown
-        The Markdown to insert.
+        The Markdown to insert, not empty.
 
     .PARAMETER Path
-        A Markdown file (UTF-8) to insert. The path is taken literally.
+        A Markdown file (UTF-8) to insert, not empty. The path is taken literally.
 
     .PARAMETER Position
         Where to insert: End (default), Start, or After or Before the content given with Anchor.

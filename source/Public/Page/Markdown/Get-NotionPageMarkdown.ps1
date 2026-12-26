@@ -33,9 +33,9 @@ function Get-NotionPageMarkdown
         Writes the content of the page to a file.
 
     .EXAMPLE
-        $pages | Get-NotionPageMarkdown -OutFile { "./backup/$($_.id).md" }
+        Get-NotionPage -PageId $pageId | Get-NotionPageMarkdown -OutFile { "./$($_.id).md" }
 
-        Writes each page to a file of its own.
+        Writes each page from the pipeline to a file of its own.
 
     .OUTPUTS
         notion_page_markdown
@@ -82,7 +82,6 @@ function Get-NotionPageMarkdown
                     ))
                 return
             }
-            $written[$target] = $PageId
         }
         $uri = "/pages/$PageId/markdown?markdown_version=v2"
         if ($IncludeTranscript)
@@ -98,6 +97,7 @@ function Get-NotionPageMarkdown
         if ($OutFile)
         {
             Set-Content -LiteralPath $OutFile -Value $result.markdown -Encoding utf8NoBOM -NoNewline
+            $written[$target] = $PageId
         }
         if (-not $OutFile -or $PassThru)
         {

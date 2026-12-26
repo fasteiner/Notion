@@ -9,13 +9,13 @@ function Invoke-NotionPageMarkdownUpdate
         given operation, sends it and returns the page as Markdown after the update.
 
     .PARAMETER PageId
-        The id of the page.
+        The id of the page that is changed.
 
     .PARAMETER Operation
         The operation of the endpoint: insert_content, update_content or replace_content.
 
     .PARAMETER Argument
-        The fields of that operation.
+        The fields of that operation as the endpoint expects them.
 
     .OUTPUTS
         [notion_page_markdown], nothing if the call failed.
