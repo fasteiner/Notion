@@ -159,6 +159,35 @@ Describe 'Update-NotionPage' {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
+    It 'Should apply a template, and replace the content with -EraseContent' {
+        $null = Update-NotionPage -PageId 'p1' -Template 'default' -EraseContent -Confirm:$false
+
+        $sent = (Get-NotionTestRequest).Body
+        $sent.template.type | Should -Be 'default'
+        $sent.erase_content | Should -BeTrue
+    }
+
+    It 'Should apply a template together with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -Template 'default' -Silent
+        $sent = (Get-NotionTestRequest).Body
+        $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'notifications', 'template'
+        $sent.notifications.mode | Should -Be 'silent'
+    }
+
+    It 'Should not erase the content when the template was not found' {
+        Update-NotionPage -PageId 'p1' -Template $null -EraseContent -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+        $problem[-1].Exception.Message | Should -BeLike '*was not changed*Get-NotionTemplate*'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should refuse a time zone without a template' {
+        Update-NotionPage -PageId 'p1' -Title 'A' -TemplateTimeZone 'Europe/Vienna' -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+        $problem[-1].Exception.Message | Should -BeLike '*-TemplateTimeZone*-Template*'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It 'Should ask for no notifications with -Silent' {
         $null = Update-NotionPage -PageId 'p1' -IsLocked $true -Silent
         $body = (Get-NotionTestRequest).Body

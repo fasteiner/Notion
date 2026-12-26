@@ -9,7 +9,9 @@ function New-NotionPage
         Content, icon and cover can be given right away. If one of the values cannot be used, the function
         writes an error and creates nothing.
 
-        Notion takes at most 100 blocks with a new page. Further blocks are added right after it.
+        Notion takes at most 100 blocks with a new page, and as many inside each of them. What is beyond that, for
+        example more rows of a table, is added right after it. If that fails, the page is returned, and an error says
+        what is missing.
 
     .PARAMETER Parent
         The parent of the page: a page, a database, a data source or a parent object (see New-NotionParent).
@@ -31,6 +33,17 @@ function New-NotionPage
     .PARAMETER Title
         The title of the page: a text or rich text objects. Other plain values, such as a number, become a text.
         It replaces a title given in the properties.
+
+    .PARAMETER Template
+        Creates the page from a template: "default" for the default template of the database, the id of a template, or
+        a template from Get-NotionTemplate. It cannot be used together with -Children.
+        Notion fills in the page in the background: the returned page does not have the content of the template yet.
+        Notion does not report when this fails. If the content is missing, look with Get-NotionBlockChildren before you apply
+        the template again: content that was already copied would be there twice.
+
+    .PARAMETER TemplateTimeZone
+        The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time
+        zone of the user of the token, or UTC for an internal integration.
 
     .PARAMETER Silent
         Nobody gets a notification about the new page, not even people who are mentioned or added to a people property.
@@ -60,6 +73,11 @@ function New-NotionPage
 
         Shows what would be created and creates nothing.
 
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId $databaseId | New-NotionPage -Title "Weekly report" -Template "default" -TemplateTimeZone "Europe/Vienna"
+
+        Creates an entry from the default template of the database.
+
     .LINK
         https://developers.notion.com/reference/post-page
     #>
@@ -87,12 +105,21 @@ function New-NotionPage
         [AllowEmptyString()]
         [object[]]$Title,
 
+        [Parameter(HelpMessage = "The template: default, an id or a template object")]
+        [AllowNull()]
+        [object]$Template,
+
+        [Parameter(HelpMessage = "The time zone for dates in the template")]
+        [ValidateNotNullOrEmpty()]
+        [string]$TemplateTimeZone,
+
         [Parameter(HelpMessage = "Nobody gets a notification about the new page")]
         [switch]$Silent
     )
 
     process
     {
+        $parts = @()
         try
         {
             $parentObject = [notion_parent]::ConvertFromObject($Parent)
@@ -129,7 +156,24 @@ function New-NotionPage
             }
             if ($blocks)
             {
-                $body.children = @(ConvertTo-NotionBlockRequest -Block ($blocks | Select-Object -First 100))
+                $requests = @(ConvertTo-NotionBlockRequest -Block $blocks)
+                if ($requests)
+                {
+                    $parts = @(Group-NotionBlockRequest -Block $requests)
+                    $body.children = $parts[0].Blocks.ToArray()
+                }
+            }
+            if ($PSBoundParameters.ContainsKey('Template'))
+            {
+                if ($blocks)
+                {
+                    throw "-Children cannot be used together with -Template, the content comes from the template."
+                }
+                $body.template = ConvertTo-NotionTemplateRequest -Value $Template -TimeZone $TemplateTimeZone
+            }
+            elseif ($TemplateTimeZone)
+            {
+                throw "-TemplateTimeZone needs -Template."
             }
         }
         catch
@@ -151,11 +195,20 @@ function New-NotionPage
         {
             return
         }
+        if ($body.template)
+        {
+            Write-Verbose "Notion applies the template in the background. The content of the page follows in a few seconds."
+        }
         # First the page, so the caller has it even if adding the other blocks fails
         [notion_page]::ConvertFromObject($response)
-        if ($blocks.Count -gt 100)
+        if ($parts.Count -gt 1 -or $parts.Later.Count -gt 0)
         {
-            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100) -Silent:$Silent
+            $options = $Silent ? @{ notifications = $body.notifications } : @{}
+            $result = Send-NotionBlockRequest -ParentId $response.id -Rest $parts -Option $options
+            if ($result.Problem)
+            {
+                Write-Error -Message ("$($result.Problem) $($result.Cause)".Trim()) -Category WriteError -TargetObject $response.id -RecommendedAction 'Solve the problem and add only the missing blocks with Add-NotionBlock.'
+            }
         }
     }
 }

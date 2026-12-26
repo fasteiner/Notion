@@ -55,8 +55,12 @@ function Invoke-NotionApiCall
     .PARAMETER First
         The number of items to return at most. Default: all.
 
+    .PARAMETER ItemField
+        The name of the field with the items, for a list that Notion does not mark as one ("object": "list"), such as
+        "templates". Without it, such an answer comes back as it is, with the first items only.
+
     .PARAMETER Raw
-        Returns the whole answer instead of the items of a list. "results" holds the items of all answers.
+        Returns the whole answer instead of the items of a list. "results" (or the field of -ItemField) holds the items of all answers.
 
     .EXAMPLE
         Invoke-NotionApiCall -Uri "/users"
@@ -122,6 +126,9 @@ function Invoke-NotionApiCall
         [Parameter(HelpMessage = "The number of items to return at most")]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$First,
+        [Parameter(HelpMessage = "The field with the items of a list, if it is not results")]
+        [ValidateNotNullOrEmpty()]
+        [string]$ItemField,
         [Parameter(HelpMessage = "Return the whole answer instead of the items of a list")]
         [switch]$Raw
     )
@@ -176,6 +183,8 @@ function Invoke-NotionApiCall
         $items = [System.Collections.Generic.List[object]]::new()
         $cursor = $null
         $incomplete = $null
+        # The field with the items. Without -ItemField, the first answer decides.
+        $field = $ItemField
         while ($true)
         {
             # https://developers.notion.com/reference/intro#pagination
@@ -236,27 +245,36 @@ function Invoke-NotionApiCall
             }
 
             $content = $response.Content
-            if ($content.object -ne "list" -or $content.PSObject.Properties.Name -notcontains "results")
+            $names = @($content.PSObject.Properties.Name)
+            if (-not $field)
             {
-                return $content
+                if ($content.object -eq "list" -and "results" -in $names)
+                {
+                    $field = "results"
+                }
+                else
+                {
+                    return $content
+                }
             }
             if ($content.request_status.type -eq "incomplete")
             {
                 $incomplete = $content.request_status.incomplete_reason
             }
-            foreach ($item in $content.results)
+            foreach ($item in $content.$field)
             {
                 $items.Add($item)
             }
             # Only reading goes on: a request that changes something must not be sent again.
-            if ($Method -notin "GET", "POST" -or -not $content.has_more -or ($First -and $items.Count -ge $First))
+            $isList = $field -in $names
+            if ($isList -and ($Method -notin "GET", "POST" -or -not $content.has_more -or ($First -and $items.Count -ge $First)))
             {
                 break
             }
-            if (-not $content.next_cursor -or $content.next_cursor -eq $cursor)
+            if (-not $isList -or -not $content.next_cursor -or $content.next_cursor -eq $cursor)
             {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Notion announced more items but no way to get them. The list would be incomplete."),
+                        [System.InvalidOperationException]::new($isList ? "Notion announced more items but no way to get them. The list would be incomplete." : "The answer of Notion has no list '$field'."),
                         "Notion.IncompleteList",
                         [System.Management.Automation.ErrorCategory]::InvalidResult,
                         $address
@@ -276,7 +294,7 @@ function Invoke-NotionApiCall
         }
         if ($Raw)
         {
-            $content.results = $items.ToArray()
+            $content.$field = $items.ToArray()
             return $content
         }
         return $items.ToArray()

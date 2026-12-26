@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
+  makes sure that a class has its page and that the diagram shows all properties.
+- **Views of a database** (#90): `Get-NotionView`, `New-NotionView`, `Update-NotionView` and `Remove-NotionView`, and
+  `Get-NotionViewEntry` for the entries as a view shows them, with its filter and in its order.
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
 - `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
@@ -15,10 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
   source they lead to (#81)
+- **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
+  page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
+- `Invoke-NotionApiCall -ItemField` reads all pages of a list whose items are not in `results`, such as `templates`.
+
 - `New-NotionDataSource` adds a data source to a database and asks first, because this cannot be undone.
   `Update-NotionDataSource` changes title, icon and columns, `Remove-NotionDataSource` moves it to the trash and
   `Restore-NotionDataSource` brings it back (#81)
 - `New-NotionRelationDatabaseProperty` has `-DataSourceId` for a relation to one data source of a database (#81)
+
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
 - `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
   shows at a column.
@@ -28,6 +37,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nested blocks:** `Get-NotionPageChildren` and `Get-NotionBlockChildren` read what is inside the blocks as well: all of it
   with `-Recurse`, or as many levels as `-MaxDepth` says. `Get-NotionBlock` takes blocks, pages and IDs from the pipeline (#17)
 - **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
+
+### Changed
+
+- The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
+- `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
+  the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`
+  and `-Properties`, or a block from `Get-NotionBlock`. (#164)
+- `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
+  a long message of the API. (#164)
+- A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
+  `date = @{ start = '2026-01-01'; finish = '2026-02-01' }`. This goes for blocks, page properties and database properties. (#164)
+- A bookmark, an embed or an equation with its content in a wrong field, and an entry of `people` or `relation` without an id,
+  are an error that names the fields. (#164)
+
+### Fixed
+
+- A number property without a format, `number = @{}`, gets the format `number`. (#164)
+- `Get-NotionBlockChildren | Add-NotionBlock` leaves out only the tables, columns and tabs whose content was not read, with a
+  warning. Before, Notion refused all blocks. (#164)
+- `New-NotionPage` takes tables with 100 rows and more, and blocks inside each other on more than three levels. (#164)
 
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
@@ -358,7 +387,6 @@ script may have to change.
 
 - **source/Classes/Block/27.2_TableRow.ps1**  
   Corrected debug output to reference actual dynamic cell count instead of fixed index.
-
 
 - **tests/Unit/Classes/Block/05_Bookmark.tests.ps1**  
   Removed redundant assertion and corrected expected structure for caption verification.

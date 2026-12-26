@@ -1,5 +1,5 @@
 class notion_emoji : notion_icon
-# https://developers.notion.com/reference/notion_emoji-object
+# https://developers.notion.com/reference/emoji-and-icon
 {
     [string]$type = "emoji"
     [string]$emoji

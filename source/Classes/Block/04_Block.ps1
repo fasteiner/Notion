@@ -13,7 +13,9 @@ class notion_block
     [bool]$archived = $false
     [bool]$in_trash = $false
     [bool]$has_children = $false
-
+    # The fields of a block with an id that were not given, with the default they got: an update must not send it.
+    # A table next to the objects, because ConvertTo-Json also writes hidden fields.
+    hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $notGiven = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
 
     notion_block()
     {
@@ -68,14 +70,53 @@ class notion_block
         return $this."$($this.type)" -is [notion_hosted_file]
     }
 
+    # $true for a block from Notion whose children were not read, and which the API does not create without them.
+    # A list with only some of its columns would look like the whole one.
+    [bool] IsIncomplete()
+    {
+        if ([string]$this.type -eq "column_list" -and $this.GetChildren().Where({ $_.IsIncomplete() }, "First").Count -gt 0)
+        {
+            return $true
+        }
+        return $this.has_children -and [string]$this.type -in @("table", "column_list", "column", "tab") -and $this.GetChildren().Count -eq 0
+    }
+
+    # The names of the fields that were not given and still have their default
+    hidden [string[]] GetNotGiven()
+    {
+        $defaults = $null
+        if (-not [notion_block]::notGiven.TryGetValue($this, [ref]$defaults))
+        {
+            return @()
+        }
+        $content = $this."$($this.type)"
+        return @($defaults.get_Keys()).Where({ "$($content.$_)" -ceq $defaults[$_] })
+    }
+
+    hidden [void] SetNotGiven($Value)
+    {
+        $content = $this."$($this.type)"
+        $defaults = @{}
+        foreach ($property in $content.PSObject.Properties)
+        {
+            if ($null -eq $Value.($property.Name))
+            {
+                $defaults[$property.Name] = "$($property.Value)"
+            }
+        }
+        [notion_block]::notGiven.AddOrUpdate($this, $defaults)
+    }
+
     # $false for blocks the API cannot create: pages and databases have their own endpoints,
-    # link previews and files stored by Notion can only be read, and blocks of unknown types have no field with their content
+    # link previews and files stored by Notion can only be read, blocks of unknown types have no field with their content,
+    # and some need their children
     [bool] CanBeCreated()
     {
         $typeName = [string]$this.type
         return $typeName -notin @("child_page", "child_database", "link_preview", "unsupported") -and
         $null -ne $this.PSObject.Properties[$typeName] -and
-        -not $this.IsHostedFile()
+        -not $this.IsHostedFile() -and
+        -not $this.IsIncomplete()
     }
 
     # The children of the block, from the field of the type (e.g. paragraph.children) and from the block itself
@@ -169,17 +210,25 @@ class notion_block
     # A block with text always sends rich_text, and an empty one deletes the text in Notion.
     # A block with an id stands for one in Notion, so its text must be there: @{ checked = $true } alone would delete it.
     # A new block can be empty, but content in a wrong field, such as @{ text = "Hello" }, would be lost.
-    hidden static [void] AssertText([string] $type, $content, [bool] $isInNotion)
+    hidden static [void] AssertContent([string] $type, $content, [bool] $isInNotion)
     {
-        $types = "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "quote", "toggle", "callout", "to_do", "bulleted_list_item", "numbered_list_item", "code"
-        if ($type -notin $types -or $null -eq $content -or $null -ne $content.rich_text)
+        # A bookmark can be given as its address
+        $property = [notion_block]::GetBlockClass($type).GetProperty($type)
+        if ($null -eq $content -or $content -is [string] -or $null -eq $property)
         {
             return
         }
-        $check = @{ Value = $content; Name = "rich_text" }
+        $fields = $property.PropertyType.GetProperties().Name
+        $main = @("rich_text", "url", "expression").Where({ $_ -in $fields }, "First")[0]
+        if (-not $main -or $null -ne $content.$main -or ($isInNotion -and $main -ne "rich_text"))
+        {
+            return
+        }
+        $check = @{ Value = $content; Name = $main }
         if (-not $isInNotion)
         {
-            $check.Known = "color", "children", "checked", "icon", "is_toggleable", "language", "caption"
+            # A field of another text block is no content either; it is ignored with a warning
+            $check.Known = $fields + @("color", "children", "checked", "icon", "is_toggleable", "language", "caption")
         }
         Assert-NotionField @check
     }
@@ -254,8 +303,16 @@ class notion_block
                 {
                     Assert-NotionField -Value $Value -Name $kind -Known "object", "parent", "children", "has_children", "created_time", "created_by", "last_edited_time", "last_edited_by", "archived", "in_trash", "request_id"
                 }
-                [notion_block]::AssertText($kind, $Value.$kind, [bool]$Value.id)
+                [notion_block]::AssertContent($kind, $Value.$kind, [bool]$Value.id)
                 $block = $class::ConvertFromObject($Value)
+                if ($Value.id -and $null -ne $Value.$kind)
+                {
+                    $block.SetNotGiven($Value.$kind)
+                }
+                if (-not $Value.id)
+                {
+                    Write-NotionIgnoredFieldWarning -Value $Value.$kind -Result $block.$kind -Name $kind
+                }
             }
             catch
             {

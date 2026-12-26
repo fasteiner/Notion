@@ -62,6 +62,7 @@ $ExportableTypes = @(
     [notion_multi_select_item]
     [notion_numbered_list_item_block]
     [notion_page]
+    [notion_template]
     [notion_page_markdown]
     [notion_icon]
     [notion_native_icon]
@@ -97,6 +98,7 @@ $ExportableTypes = @(
     [notion_unsupported_block]
     [notion_uploaded_file]
     [notion_user]
+    [notion_view]
     [notion_verification]
     [notion_video_block]
 

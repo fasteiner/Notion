@@ -145,7 +145,7 @@ function Remove-NotionPage
 - A parameter that narrows a result, such as `-Filter`, refuses an empty value. Otherwise a mistake returns everything, and the next command in the pipeline changes everything.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
-- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB. Only `New-NotionPage` still sends the first 100 blocks together with the page. It does not divide what is inside them, so a table of more than 100 rows, header included, has to be added with `Add-NotionBlock`.
+- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB. `New-NotionPage` sends the first part together with the page and the rest with `-Rest`.
 - A command that changes something and can also delete asks before the deletion with `Confirm-NotionHighImpact`. "Yes to All" counts for the whole pipeline.
 - Only `GET` and `POST` read a list to its end. A request that changes something is sent once.
 - Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.
@@ -156,12 +156,13 @@ function Remove-NotionPage
 |---|---|
 | All pages | Without `-First` all entries, with `-First n` exactly the first n. |
 | Lists are recognised by `object = list` | A new endpoint needs no change in this file. |
+| `-ItemField templates` | Reads all pages of a list that Notion does not mark as one. Without it, the answer comes back as it is. |
 | Empty list | Returns nothing. |
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
 | Text | Is sent as UTF-8, also before PowerShell 7.4. |
 | Dates | Come back as the text Notion sent, with the time zone, and not as `[datetime]`. |
-| `-Raw` | The whole answer, with the items of all pages in `results`. Only for answers that have more than the items, such as a page property. |
+| `-Raw` | The whole answer, with the items of all pages in `results`, or in the field of `-ItemField`. Only for answers that have more than the items, such as a page property. |
 | `-APIVersion` | For this call only. |
 | Incomplete result (`request_status`) | Writes a warning. |
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
@@ -169,7 +170,7 @@ function Remove-NotionPage
 
 ## API version
 
-The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, views, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. Only the data source endpoints need `2025-09-03` or newer.
+The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. The data source endpoints need `2025-09-03` or newer. Views answer to the old version as well, but the documentation asks for `2025-09-03`, so their commands send that one.
 
 - Moving a page: the target is a `page_id` or a `data_source_id`. Notion rejects a `database_id`, so `Move-NotionPage` finds the data source of a database.
 - A command that needs the data source of a database asks `Resolve-NotionDataSource`. It never picks one of several.
@@ -182,6 +183,7 @@ The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown
 - **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
 - Unit tests need no token and no network.
 - Shared helper: `tests/Helpers/NotionTest.psm1`. `Import-NotionTestModule` in `BeforeDiscovery` loads the built module; `Start-NotionTestServer` answers for Notion on this machine, so `Get-NotionTestRequest` shows what was really sent. Examples are at the top of the file. JSON from the Notion documentation stands in the test itself, as text for `Add-NotionTestResponse -Body`.
+- `tests/QA/documentation.tests.ps1` checks that every public class has a page in `docs/Classes`, with a diagram that shows all of its properties, and every public enum a page in `docs/Enums`. A new class needs its page in the same pull request.
 - `tests/QA/conventions.tests.ps1` checks the rules above for every public command: `[OutputType()]`, `-WhatIf` for what changes something, parameters in PascalCase, no `Write-Host`. What is still missing is listed in `tests/QA/known-gaps.psd1`.
 
 ```pwsh

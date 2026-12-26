@@ -38,6 +38,17 @@ function Update-NotionPage
     .PARAMETER Cover
         The new cover: the URL of an image or a file object. $null removes the cover.
 
+    .PARAMETER Template
+        Applies a template: "default" for the default template of the database, the id of a template, or a template
+        from Get-NotionTemplate. Its content and its properties are added to the page. With -EraseContent it replaces the content.
+        Notion fills in the page in the background: the returned page does not have the content of the template yet.
+        Notion does not report when this fails. If the content is missing, look with Get-NotionBlockChildren before you apply
+        the template again: content that was already copied would be there twice.
+
+    .PARAMETER TemplateTimeZone
+        The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time
+        zone of the user of the token, or UTC for an internal integration.
+
     .PARAMETER Silent
         Nobody gets a notification about the change, not even people who are mentioned or added to a people property.
         Automations and reminders still run.
@@ -63,6 +74,12 @@ function Update-NotionPage
         Update-NotionPage -PageId $pageId -EraseContent -Confirm:$false
 
         Deletes the content of the page without asking.
+
+    .EXAMPLE
+        $template = Get-NotionTemplate -DatabaseId $databaseId -Name "Bug report"
+        Update-NotionPage -PageId $pageId -Template $template
+
+        Adds the content of a template to the page.
 
     .EXAMPLE
         Update-NotionPage -PageId $pageId -Title "New title" -Silent
@@ -108,6 +125,14 @@ function Update-NotionPage
         [AllowNull()]
         [object]$Cover,
 
+        [Parameter(HelpMessage = "The template: default, an id or a template object")]
+        [AllowNull()]
+        [object]$Template,
+
+        [Parameter(HelpMessage = "The time zone for dates in the template")]
+        [ValidateNotNullOrEmpty()]
+        [string]$TemplateTimeZone,
+
         [Parameter(HelpMessage = "Nobody gets a notification about the change")]
         [switch]$Silent
     )
@@ -131,6 +156,14 @@ function Update-NotionPage
                 }
             }
             $body = ConvertTo-NotionPageRequest @values
+            if ($PSBoundParameters.ContainsKey('Template'))
+            {
+                $body.template = ConvertTo-NotionTemplateRequest -Value $Template -TimeZone $TemplateTimeZone
+            }
+            elseif ($TemplateTimeZone)
+            {
+                throw "-TemplateTimeZone needs -Template."
+            }
         }
         catch
         {
@@ -181,6 +214,10 @@ function Update-NotionPage
         $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body $body
         if ($null -ne $response)
         {
+            if ($body.template)
+            {
+                Write-Verbose "Notion applies the template in the background. The content of the page follows in a few seconds."
+            }
             [notion_page]::ConvertFromObject($response)
         }
     }

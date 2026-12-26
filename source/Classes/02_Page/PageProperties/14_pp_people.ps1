@@ -6,7 +6,12 @@ class notion_people_page_property : PagePropertiesBase
 
     notion_people_page_property([object[]]$people) : base("people")
     {
-        $this.people = @(foreach ($person in $people) { [notion_user]::ConvertFromObject($person) })
+        $this.people = @(foreach ($person in $people)
+            {
+                $user = [notion_user]::ConvertFromObject($person)
+                [PagePropertiesBase]::AssertId($user, $person, "people")
+                $user
+            })
     }
 
     [bool] CanWrite()

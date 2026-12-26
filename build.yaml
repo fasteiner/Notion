@@ -53,6 +53,7 @@ BuildWorkflow:
     - Build_Module_ModuleBuilder
     - Build_NestedModules_ModuleBuilder
     - Create_changelog_release_output
+    - Add_Release_Notes_Link
     # - Generate_Markdown_For_Public_Commands
     - Generate_MAML_from_built_module
 
