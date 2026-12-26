@@ -166,6 +166,24 @@ class notion_block
         return $class
     }
 
+    # A block with text always sends rich_text, and an empty one deletes the text in Notion.
+    # A block with an id stands for one in Notion, so its text must be there: @{ checked = $true } alone would delete it.
+    # A new block can be empty, but content in a wrong field, such as @{ text = "Hello" }, would be lost.
+    hidden static [void] AssertText([string] $type, $content, [bool] $isInNotion)
+    {
+        $types = "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "quote", "toggle", "callout", "to_do", "bulleted_list_item", "numbered_list_item", "code"
+        if ($type -notin $types -or $null -eq $content -or $null -ne $content.rich_text)
+        {
+            return
+        }
+        $check = @{ Value = $content; Name = "rich_text" }
+        if (-not $isInNotion)
+        {
+            $check.Known = "color", "children", "checked", "icon", "is_toggleable", "language", "caption"
+        }
+        Assert-NotionField @check
+    }
+
     # Sets the fields that all block types have in common
     hidden [void] SetCommonProperties($Value)
     {
@@ -220,12 +238,23 @@ class notion_block
 
         # Only a block from Notion has an id. It is kept as unsupported if it cannot be read, so that one block
         # does not make the whole page unreadable. Without an id it is input of the caller, whose mistakes must show.
+        if (-not $Value.id -and @($Value.children).Where({ $null -ne $_ }).Count -gt 0)
+        {
+            throw [System.ArgumentException]::new("The children of the block belong into the field '$($Value.type)', not beside it.")
+        }
         $block = $null
         $class = [notion_block]::GetBlockClass($Value.type)
         if ($class)
         {
             try
             {
+                # @{ type = "divider" } is a whole block, but content in a wrong field would be lost
+                $kind = [string]$Value.type
+                if ($null -eq $Value.$kind)
+                {
+                    Assert-NotionField -Value $Value -Name $kind -Known "object", "parent", "children", "has_children", "created_time", "created_by", "last_edited_time", "last_edited_by", "archived", "in_trash", "request_id"
+                }
+                [notion_block]::AssertText($kind, $Value.$kind, [bool]$Value.id)
                 $block = $class::ConvertFromObject($Value)
             }
             catch

@@ -70,6 +70,7 @@ class DatabasePropertiesBase
         if (-not $Value.type)
         {
             $kind = [DatabasePropertiesBase]::GetTypeFromKey($Value)
+            Assert-NotionField -Value $Value -Name $kind
             $Value = @{ id = $Value.id; name = $Value.name; description = $Value.description; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
@@ -78,6 +79,12 @@ class DatabasePropertiesBase
         {
             try
             {
+                # @{ type = "select" } is a property without options, but options in a wrong field would be lost
+                $kind = ([string]$Value.type).ToLowerInvariant()
+                if ($null -eq $Value.$kind)
+                {
+                    Assert-NotionField -Value $Value -Name $kind -Known "name", "description"
+                }
                 $property = $class::ConvertFromObject($Value)
             }
             catch

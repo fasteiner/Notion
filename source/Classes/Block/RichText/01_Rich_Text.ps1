@@ -220,6 +220,17 @@ class rich_text
                 throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing, and there is not exactly one of text, mention and equation.")
             }
         }
+        # A wrong name, such as @{ type = "text"; content = "Hello" }, would send an empty text and clear what is there
+        if ($typeName -in "text", "mention", "equation" -and $null -eq $Value.$typeName)
+        {
+            Assert-NotionField -Value $Value -Name $typeName
+        }
+        $field = @{ text = "content"; equation = "expression" }[$typeName]
+        $content = $Value.$typeName
+        if ($field -and $null -ne $content -and $content -isnot [string] -and $null -eq $content.$field)
+        {
+            Assert-NotionField -Value $content -Name $field
+        }
         $rich_text = switch ($typeName)
         {
             "text"
