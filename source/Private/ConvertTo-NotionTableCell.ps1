@@ -9,13 +9,13 @@ function ConvertTo-NotionTableCell
         A list of plain values becomes one text, separated by commas.
 
     .PARAMETER Value
-        The value of the cell.
+        The value of the cell, of any type.
 
     .EXAMPLE
         ConvertTo-NotionTableCell -Value 3.5
     #>
     [CmdletBinding()]
-    [OutputType([string], [rich_text[]])]
+    [OutputType([string], [rich_text[]], [object[]])]
     param (
         [Parameter(Mandatory)]
         [AllowNull()]
@@ -29,13 +29,13 @@ function ConvertTo-NotionTableCell
         return ''
     }
     $isRichText = { param ($item) $item -is [rich_text] -or ($item -is [System.Collections.IDictionary] -and $item.type) }
-    if ($Value -is [array])
+    if ($Value -is [System.Collections.IList])
     {
-        if ($Value.Where({ & $isRichText $_ }))
+        if (@($Value).Where({ & $isRichText $_ }))
         {
             return , [rich_text]::ConvertFromObjects($Value)
         }
-        return $Value.ForEach({ "$_" }) -join ', '
+        return @($Value).ForEach({ "$_" }) -join ', '
     }
     if (& $isRichText $Value)
     {

@@ -41,5 +41,5 @@ function New-NotionRichTextEquation
         annotations = $Annotations
     }
 
-    return [rich_text]::ConvertFromObject($payload)
+    return [rich_text_equation][rich_text]::ConvertFromObject($payload)
 }

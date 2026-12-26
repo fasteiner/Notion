@@ -110,7 +110,20 @@ class notion_table_row_block : notion_block
         foreach ($cell in $this.table_row.cells)
         {
             $texts = @($cell).Where({ $null -ne $_ -and -not ($_ -is [rich_text_text] -and [string]::IsNullOrEmpty($_.text.content)) })
-            $cells.Add([object[]]@($texts.ForEach({ $_.ToRequest() })))
+            $requests = foreach ($text in $texts)
+            {
+                # A text that was created directly can be longer than the API allows
+                foreach ($part in ($text -is [rich_text_text] ? [rich_text]::SplitText($text.text.content) : @($null)))
+                {
+                    $request = $text.ToRequest()
+                    if ($null -ne $part)
+                    {
+                        $request.text.content = $part
+                    }
+                    $request
+                }
+            }
+            $cells.Add([object[]]@($requests))
         }
         return [PSCustomObject]@{
             object    = "block"
