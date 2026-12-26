@@ -39,11 +39,12 @@ Describe 'New-NotionView' {
 
     It 'Should create nothing and name the data sources when there are several' {
         Add-NotionTestResponse -Body @{ object = 'database'; id = 'd1'; data_sources = @(@{ id = 's1'; name = 'Tasks' }, @{ id = 's2'; name = 'Projects' }) }
+        's1', 's2' | ForEach-Object { Add-NotionTestResponse -Body @{ object = 'data_source'; id = $_; in_trash = $false; properties = @{} } }
 
         New-NotionView -DatabaseId 'd1' -Name 'Open' -Type table -ErrorVariable problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
 
         "$problem" | Should -Match 'Tasks \(s1\), Projects \(s2\).*-DataSourceId'
-        @(Get-NotionTestRequest).Method | Should -Be @('GET')
+        @(Get-NotionTestRequest).Method | Should -Not -Contain 'POST'
     }
 
     It 'Should create nothing without a data source' {
