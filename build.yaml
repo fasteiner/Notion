@@ -122,12 +122,11 @@ Pester:
   # tests folder or source folder (if present). Test script paths can be defined to
   # only run tests in certain folders, or run specific test files, or can be use to
   # specify the order tests are run.
-  # The QA tests unload the module, so they come last; without a list the order depends on the
-  # file system.
   Script:
-    - tests/Unit
-    - tests/Integration
-    - tests/QA
+  # - tests/QA/module.tests.ps1
+  # - tests/QA
+  # - tests/Unit
+  # - tests/Integration
   ExcludeTag:
   #  - helpQuality
   #  - FunctionalQuality

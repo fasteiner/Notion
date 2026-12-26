@@ -82,16 +82,38 @@ Describe 'Changelog Management' -Tag 'Changelog' {
 }
 
 Describe 'General module control' -Tags 'FunctionalQuality' {
-    It 'Should import without errors' {
-        { Import-Module -Name $script:moduleName -Force -ErrorAction Stop } | Should -Not -Throw
+    BeforeAll {
+        # In a PowerShell of its own: unloading the module here takes it from the tests that follow.
+        function Invoke-InNewShell
+        {
+            param ([string]$Command)
 
-        Get-Module -Name $script:moduleName | Should -Not -BeNullOrEmpty
+            $manifest = (Get-Module -Name $script:moduleName -ListAvailable | Select-Object -First 1).Path
+            $output = pwsh -NoProfile -NonInteractive -Command "
+                `$ErrorActionPreference = 'Stop'
+                `$null = Import-Module -Name '$manifest' -Force
+                $Command"
+            return @{ ExitCode = $LASTEXITCODE; Output = $output | Select-Object -Last 1 }
+        }
     }
 
-    It 'Should remove without error' {
-        { Remove-Module -Name $script:moduleName -ErrorAction Stop } | Should -Not -Throw
+    It 'Should import without errors' {
+        $result = Invoke-InNewShell -Command "(Get-Module -Name $script:moduleName).Name"
 
-        Get-Module $script:moduleName | Should -BeNullOrEmpty
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -Be $script:moduleName
+    }
+
+    It 'Should remove without error and import again' {
+        $result = Invoke-InNewShell -Command @"
+            Remove-Module -Name $script:moduleName
+            if (Get-Module -Name $script:moduleName) { throw 'still loaded' }
+            `$null = Import-Module -Name '$((Get-Module -Name $script:moduleName -ListAvailable | Select-Object -First 1).Path)'
+            (Get-Module -Name $script:moduleName).Name
+"@
+
+        $result.ExitCode | Should -Be 0
+        $result.Output | Should -Be $script:moduleName
     }
 }
 
