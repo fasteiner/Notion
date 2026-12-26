@@ -40,6 +40,23 @@ Describe "ConvertTo-NotionBlockRequest" {
             "$warning" | Should -BeLike "1 block(s) left out*something_new"
         }
 
+        It "Should warn if a block has children that were not read, on every level" {
+            $copied = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "toggle"; id = "1"; has_children = $true; toggle = @{ rich_text = @(); color = "default" } })
+            $outer = New-NotionToggleBlock -RichText "t"
+            $outer.children = @($copied)
+            $result = @(ConvertTo-NotionBlockRequest -Block $copied, $outer -WarningVariable warning -WarningAction SilentlyContinue)
+
+            $result.Count | Should -Be 2
+            "$warning" | Should -BeLike "2 block(s) are sent without their children*toggle*"
+        }
+
+        It "Should not warn if the children were read" {
+            $block = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "toggle"; id = "1"; has_children = $true; toggle = @{ rich_text = @(); color = "default" } })
+            $block.children = @(New-NotionDividerBlock)
+            $null = ConvertTo-NotionBlockRequest -Block $block -WarningVariable warning -WarningAction SilentlyContinue
+            $warning | Should -BeNullOrEmpty
+        }
+
         It "Should return nothing for an empty list" {
             ConvertTo-NotionBlockRequest -Block @() | Should -BeNullOrEmpty
         }

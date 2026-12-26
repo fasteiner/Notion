@@ -32,7 +32,7 @@ class notion_toggle_block : notion_block
 
     notion_toggle_block()
     {
-
+        $this.toggle = [Toggle_structure]::new()
     }
 
     notion_toggle_block($rich_text)
@@ -40,7 +40,7 @@ class notion_toggle_block : notion_block
         $this.toggle = [Toggle_structure]::new($rich_text, "default")
     }
 
-    notion_toggle_block($rich_text, $color = "default")
+    notion_toggle_block($rich_text, $color)
     {
         $this.toggle = [Toggle_structure]::new($rich_text, $color)
     }
