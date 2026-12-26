@@ -7,7 +7,6 @@
     UnitTest = @(
         'Get-NotionBlockChildren'
         'Get-NotionPageProperty'
-        'New-NotionFile'
         'New-NotionParent'
         'Remove-NullValuesFromObject'
     )
@@ -23,7 +22,6 @@
     Parameters = @(
         'Copy-NotionVariable'
         'Get-NotionBlockChildren'
-        'New-NotionFile'
     )
     OutputType = @(
         'Add-NotionHeaderToBlock'
@@ -98,7 +96,6 @@
         'Get-NotionPageProperty #1'
         'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
-        'New-NotionFile #4'
         'New-NotionParent #1'
     )
     ScriptAnalyzer = @{
@@ -114,7 +111,6 @@
             'Get-NotionPageProperty'
             'Get-NotionUser'
             'New-NotionEmoji'
-            'New-NotionFile'
             'Remove-NullValuesFromObject'
         )
         PSAvoidUsingWriteHost = @(

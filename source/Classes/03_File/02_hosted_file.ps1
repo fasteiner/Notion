@@ -11,7 +11,10 @@ class notion_hosted_file_structure
     notion_hosted_file_structure([string]$url, $expiry_time)
     {
         $this.url = $url
-        $this.expiry_time = ConvertTo-NotionFormattedDateTime -InputDate $expiry_time -fieldName "expiry_time"
+        if ($expiry_time)
+        {
+            $this.expiry_time = ConvertTo-NotionFormattedDateTime -InputDate $expiry_time -fieldName "expiry_time"
+        }
     }
 
     notion_hosted_file_structure([System.Object]$Value)
