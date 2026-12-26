@@ -105,6 +105,17 @@ class notion_synced_block : notion_block
         }
     }
 
+    [PSCustomObject] ToRequest()
+    {
+        $request = ([notion_block]$this).ToRequest()
+        if ($null -eq $this.synced_block.synced_from)
+        {
+            # The API needs an explicit null for an original synced block
+            $request.synced_block | Add-Member -MemberType NoteProperty -Name "synced_from" -Value $null
+        }
+        return $request
+    }
+
     static [notion_synced_block] ConvertFromObject($Value)
     {
         $synced_block_Obj = [notion_synced_block]::new()

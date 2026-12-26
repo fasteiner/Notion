@@ -114,7 +114,7 @@ function New-NotionPage
                         [notion_block]::ConvertFromObject($_)
                     }
                 })
-            $body.Add("children", $childrenList)
+            $childrenRequest = @(ConvertTo-NotionBlockRequest -Block $childrenList)
         }
     
         if ($icon)
@@ -146,6 +146,10 @@ function New-NotionPage
     {
         Write-Verbose "New-NotionPage: `n Body before Remove-NullValuesFromObject: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
         $body = $body | Remove-NullValuesFromObject
+        if ($childrenRequest)
+        {
+            $body | Add-Member -MemberType NoteProperty -Name "children" -Value $childrenRequest
+        }
         Write-Debug "New-NotionPage: `n Body: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
         $response = Invoke-NotionAPICall -Method POST -uri "/pages" -Body $body
         return [notion_page]::ConvertFromObject($response)
