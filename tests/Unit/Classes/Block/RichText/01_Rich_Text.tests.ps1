@@ -66,6 +66,17 @@ Describe "rich_text" {
     }
 
     Context "ConvertFromObjects" {
+        It "Should turn numbers, booleans and dates into text" {
+            $date = [datetime]::new(2026, 1, 2)
+
+            [rich_text]::ConvertFromObjects(@(0, 1.5, $true, $date)).text.content |
+                Should -Be @("0", (1.5).ToString(), "True", $date.ToString())
+        }
+
+        It "Should throw for an object that is no rich text" {
+            { [rich_text]::ConvertFromObjects(@("a", @{ content = "lost" })) } | Should -Throw "*type*"
+        }
+
         It "Should leave out null and empty strings" {
             [rich_text]::ConvertFromObjects(@("a", $null, "", "b")).plain_text | Should -Be @("a", "b")
             [rich_text]::ConvertFromObjects($null).Count | Should -Be 0

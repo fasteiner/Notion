@@ -85,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
 - Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
-- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
 - People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
 - Columns of a page named `Count` or `Keys` are no longer lost.

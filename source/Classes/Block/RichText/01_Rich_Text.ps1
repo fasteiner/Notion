@@ -151,6 +151,11 @@ class rich_text
         {
             return $Value.Length -gt 0 ? [rich_text_text]::new($Value) : $null
         }
+        if ($Value -is [valuetype])
+        {
+            # Numbers, booleans and dates
+            return [rich_text_text]::new($Value.ToString())
+        }
         if ([string]::IsNullOrEmpty($Value.type))
         {
             throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing.")
