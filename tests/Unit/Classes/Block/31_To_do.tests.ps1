@@ -20,7 +20,7 @@ Describe "notion_to_do_block Tests" {
             $block = [notion_to_do_block]::new()
             $block | Should -BeOfType "notion_to_do_block"
             $block.type | Should -Be "to_do"
-            $block.to_do | Should -BeNullOrEmpty
+            $block.to_do.rich_text | Should -BeNullOrEmpty
         }
 
         It "Should create a notion_to_do_block with rich_text only" {

@@ -40,6 +40,11 @@ class notion_callout_block : notion_block
         $this.callout = [callout_structure]::new()
     }
 
+    notion_callout_block($rich_text)
+    {
+        $this.callout = [callout_structure]::new($rich_text)
+    }
+
     notion_callout_block($rich_text, $icon, $color)
     {
         $this.callout = [callout_structure]::new($rich_text, $icon, $color)
