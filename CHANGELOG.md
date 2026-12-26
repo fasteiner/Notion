@@ -97,6 +97,8 @@ script may have to change.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on Linux, Windows and macOS,
   and exactly the package that was built is published. The wiki is updated by a release from `main` only, no longer by a
   prerelease from `Dev`.
+- **Documentation:** README, start page of the wiki, questions and answers, the guide to a token and `about_Notion` are new:
+  a first block in a minute, examples that run, and personal access tokens.
 - **Build:** GitHub Actions and build modules are pinned to fixed versions.
 - **Tests:** no Notion token is needed any more, a local web server answers for the API. Every example in the help, the
   README, the wiki and `docs` is run.
@@ -200,6 +202,7 @@ script may have to change.
 - `Invoke-NotionApiCall`: `-APIVersion` applies to its own call only, umlauts and emojis are sent correctly before PowerShell
   7.4, the body and the `$Error` list of the caller are not changed.
 - The module can be imported while another copy of it is loaded.
+- **Wiki:** links between the pages work in the wiki and in the repository (#57).
 - The changelog workflow passes its token under the name the build task reads, and leaves prereleases alone.
 
 ## [0.13.0] - 2025-09-25

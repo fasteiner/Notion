@@ -3,7 +3,7 @@
         Builds the project page (GitHub Pages) from the README and the files it includes.
 
     .DESCRIPTION
-        Puts README, CONTRIBUTING, the wiki's start page and the changelog into the template
+        Puts the README and the changelog into the template
         .github/templates/README.template.md, where each stands as <!-- include <path> -->, and
         writes the result with the page's settings and pictures to a folder.
 

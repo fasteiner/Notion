@@ -2,7 +2,32 @@
 
 Version 1.0 cleans up names and removes commands that never worked. Where possible, the old name stays as an alias.
 
-The [changelog](../CHANGELOG.md) lists what is new. This page only shows what a script may have to change.
+The [changelog](https://github.com/fasteiner/Notion/blob/main/CHANGELOG.md) lists what is new. This page only shows what a script may have to change.
+
+## In short
+
+1. Replace the commands under [Removed commands](#removed-commands). They have no alias.
+2. Check where your script compares dates or tests for empty values, see [Changed behavior](#changed-behavior). A date is a text now, and a comparison without `[datetime]` is wrong without an error.
+3. Try commands that change something with `-WhatIf` first. Deleting asks before it does it, so a script that runs on its own needs `-Confirm:$false`.
+
+A script for version 0.14. It creates a report below a page and moves an old report to the archive:
+
+```pwsh
+$oldPageId = "0123456789abcdef0123456789abcdef"
+$parent = New-NotionParent -Type "page_id" -Id $pageId
+$page = New-NotionPage -parent_obj $parent -title "Report"
+Add-NotionBlockToPage -Page $page -Block (New-NotionBlock -paragraph)
+Move-NotionPageToArchive -PageId $oldPageId
+```
+
+The same for version 1.0:
+
+```powershell
+$oldPageId = "0123456789abcdef0123456789abcdef"
+$page = Get-NotionPage -PageId $pageId | New-NotionPage -Title "Report"
+New-NotionParagraphBlock -RichText "All systems are up." | Add-NotionBlock -Page $page
+Remove-NotionPage -PageId $oldPageId
+```
 
 ## Renamed or merged commands
 
@@ -16,7 +41,7 @@ The [changelog](../CHANGELOG.md) lists what is new. This page only shows what a 
 | `Add-NotionDatabaseToParent` | `New-NotionDatabase` | alias |
 | `Add-NotionPageToDatabase` | `New-NotionPage -Parent $database` | alias |
 
-`New-NotionDatabase` now creates the database in Notion, like `New-NotionPage` does. Before, it only returned an object.
+`New-NotionDatabase` now creates the database in Notion, like `New-NotionPage` does. Before, it only returned an object. If your script calls `Add-NotionDatabaseToParent` after it, remove one of the two calls, or you get two databases.
 
 ## Removed commands
 
@@ -27,17 +52,22 @@ The [changelog](../CHANGELOG.md) lists what is new. This page only shows what a 
 | `New-NotionChildPageBlock` | `New-NotionPage` |
 | `New-NotionChildDatabaseBlock` | `New-NotionDatabase` |
 | `New-NotionLinkPreviewBlock` | Nothing, Notion only returns this block |
+| `New-NotionRichText -MarkdownText`, was never finished | `Add-NotionPageMarkdown` |
 | `New-NotionDatabasePropertyObject` | `New-NotionDatabaseProperty`, or the command of the type, for example `New-NotionSelectDatabaseProperty` |
 
 ## Renamed parameters
 
 Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `parent_database`), `Toggleable` (`is_toggleable`), `HasColumnHeader` (`has_column_header`), `RichText` (`rich_text`) and `ApiUrl` (`notionURL`). The old names stay as aliases.
 
+`-in_trash` and `-archived` of `Update-NotionPageProperty` are the same parameter now, `-InTrash`. Give only one of them.
+
 ## Changed behavior
 
 | Before | Now |
 |---|---|
-| Lists ended after 100 entries. | All entries are returned. Use `-First` to limit them. |
+| Several values could be given without the names of the parameters, for example `New-NotionHeadingBlock 'Text' 'red' 1`. | Write the names: `New-NotionHeadingBlock 'Text' -Color red -Level 1`. Without a name, only rely on the main value: the text of a block, the parent of `New-NotionPage`, the page id of `Update-NotionPage`. |
+| `Get-NotionBlock` returned only the block. | It also reads the blocks inside, with one request for each block that has some. `-MaxDepth 0` returns only the block. |
+| Lists ended after 100 entries. | All entries are returned. Use `-First` to limit them, `-PageSize` does not. |
 | A failed request returned `$null`, sometimes without an error. | It writes an error. With `-ErrorAction Stop` the command stops. |
 | Empty numbers were `0`, empty texts `""`. | Empty values are `$null`. |
 | All-day dates became a time in UTC. | They stay a date. |
@@ -50,7 +80,7 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | `ConvertTo-NotionObject` ignored what it did not know. | Unknown answers of Notion are kept as `notion_unsupported_object`, everything else throws. |
 | `Connect-Notion` and `Disconnect-Notion` wrote to the console. | They write to the verbose stream. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
-| `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. |
+| `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. Convert a date before you compare or calculate: `[datetime]$page.created_time -lt (Get-Date).AddDays(-90)`. Without that, PowerShell compares texts, and the result is wrong without an error. |
 | `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
 | `Get-NotionPageProperty` returned one object for each part. | It returns one complete property, and for a rollup its result. |
 
