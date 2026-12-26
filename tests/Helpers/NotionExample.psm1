@@ -103,6 +103,7 @@ function Start-NotionExample
                         '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; data_sources = @(@{ id = $id; name = 'Example' }); properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} }; Aisle = @{ id = 'aisle'; name = 'Aisle'; type = 'select'; select = @{ options = @(@{ id = 'bread'; name = 'Bread'; color = 'red' }) } } } }; break }
                         '/pages/[^/]+/markdown' { @{ object = 'page_markdown'; markdown = '# Example'; truncated = $false; unknown_block_ids = @() }; break }
                         '/file_uploads' { @{ object = 'file_upload'; status = 'uploaded'; filename = 'report.pdf' }; break }
+                        '/custom_emojis' { @{ object = 'list'; results = @(@{ id = $id; name = 'bufo'; url = 'https://example.com/bufo.png' }); has_more = $false }; break }
                         '/comments' { @{ object = 'comment'; discussion_id = $id; rich_text = $text }; break }
                         '/blocks' { @{ object = 'block'; type = 'paragraph'; has_children = $false; paragraph = @{ rich_text = $text; color = 'default' } }; break }
                         '/pages/[^/]+/properties/' { @{ object = 'property_item'; type = 'number'; number = 5 }; break }
