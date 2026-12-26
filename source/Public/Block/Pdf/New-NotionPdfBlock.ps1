@@ -38,13 +38,13 @@ function New-NotionPdfBlock
     [OutputType([notion_PDF_block])]
     param (
         [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
-        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('^https?://', ErrorMessage = "'{0}' is neither a file nor a URL. A URL starts with http:// or https://, a file goes to -File.")]
         [string]$Url,
 
         [Parameter(ParameterSetName = 'Url')]
         [object]$Caption,
 
-        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'File')]
         [ValidateNotNull()]
         [Alias('InputObject')]
         [object]$File
@@ -56,6 +56,6 @@ function New-NotionPdfBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_PDF_block]::ConvertFromObject(@{ pdf = ($File.pdf ?? $File) })
+        [notion_PDF_block]::ConvertFromObject(@{ pdf = (ConvertTo-NotionBlockFile -Value $File -Type pdf) })
     }
 }

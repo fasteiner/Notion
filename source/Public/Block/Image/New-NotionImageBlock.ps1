@@ -38,13 +38,13 @@ function New-NotionImageBlock
     [OutputType([notion_image_block])]
     param (
         [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
-        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('^https?://', ErrorMessage = "'{0}' is neither a file nor a URL. A URL starts with http:// or https://, a file goes to -File.")]
         [string]$Url,
 
         [Parameter(ParameterSetName = 'Url')]
         [object]$Caption,
 
-        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'File')]
         [ValidateNotNull()]
         [Alias('InputObject')]
         [object]$File
@@ -56,6 +56,6 @@ function New-NotionImageBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_image_block]::ConvertFromObject(@{ image = ($File.image ?? $File) })
+        [notion_image_block]::ConvertFromObject(@{ image = (ConvertTo-NotionBlockFile -Value $File -Type image) })
     }
 }

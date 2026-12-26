@@ -38,13 +38,13 @@ function New-NotionVideoBlock
     [OutputType([notion_video_block])]
     param (
         [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
-        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('^https?://', ErrorMessage = "'{0}' is neither a file nor a URL. A URL starts with http:// or https://, a file goes to -File.")]
         [string]$Url,
 
         [Parameter(ParameterSetName = 'Url')]
         [object]$Caption,
 
-        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'File')]
         [ValidateNotNull()]
         [Alias('InputObject')]
         [object]$File
@@ -56,6 +56,6 @@ function New-NotionVideoBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_video_block]::ConvertFromObject(@{ video = ($File.video ?? $File) })
+        [notion_video_block]::ConvertFromObject(@{ video = (ConvertTo-NotionBlockFile -Value $File -Type video) })
     }
 }
