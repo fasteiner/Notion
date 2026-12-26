@@ -23,7 +23,7 @@ class notion_relation_page_property : PagePropertiesBase
     # The API returns at most 25 pages here. Sending an incomplete list would remove the others.
     [bool] CanWrite()
     {
-        return -not $this.has_more
+        return -not $this.has_more -and $this.FitsRequest($this.relation)
     }
 
     [hashtable] ToRequest()

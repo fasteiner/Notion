@@ -22,6 +22,11 @@ class notion_multi_select_page_property : PagePropertiesBase
         $this.multi_select += [notion_multi_select_item]::new($color, $name)
     }
 
+    [bool] CanWrite()
+    {
+        return $this.FitsRequest($this.multi_select)
+    }
+
     [hashtable] ToRequest()
     {
         return @{ multi_select = @(foreach ($item in $this.multi_select) { [PagePropertiesBase]::GetOptionRequest($item) }) }

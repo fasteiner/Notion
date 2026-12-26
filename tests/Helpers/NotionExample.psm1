@@ -6,6 +6,7 @@
 #>
 
 $script:powershell = $null
+$script:folder = $null
 
 function Get-NotionExample
 {
@@ -50,12 +51,19 @@ function Start-NotionExample
     param ([Parameter(Mandatory = $true)][string]$ModulePath)
 
     Stop-NotionExample
+    # Files an example may read, in a folder of their own.
+    $script:folder = [System.IO.Directory]::CreateTempSubdirectory('notion-example-').FullName
+    foreach ($name in 'notes.md', 'page.md', 'report.pdf', 'photos/house.png')
+    {
+        $null = New-Item -Path (Join-Path -Path $script:folder -ChildPath $name) -Value 'Example' -Force
+    }
     $script:powershell = [powershell]::Create()
     $script:powershell.Runspace = [runspacefactory]::CreateOutOfProcessRunspace($null)
     $script:powershell.Runspace.Open()
     $null = $script:powershell.AddScript({
-            param ($ModulePath)
+            param ($ModulePath, $Folder)
 
+            Set-Location -Path $Folder
             Import-Module -Name $ModulePath -Force
             $global:ConfirmPreference = 'None'
 
@@ -88,7 +96,10 @@ function Start-NotionExample
                         '/users' { @{ object = 'user'; type = 'person'; name = 'Example'; avatar_url = $null; person = @{ email = 'user@example.com' } }; break }
                         '/databases/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
                         '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } } }; break }
+                        '/pages/[^/]+/markdown' { @{ object = 'page_markdown'; markdown = '# Example'; truncated = $false; unknown_block_ids = @() }; break }
+                        '/file_uploads' { @{ object = 'file_upload'; status = 'uploaded'; filename = 'report.pdf' }; break }
                         '/blocks' { @{ object = 'block'; type = 'paragraph'; has_children = $false; paragraph = @{ rich_text = $text; color = 'default' } }; break }
+                        '/pages/[^/]+/properties/' { @{ object = 'property_item'; type = 'number'; number = 5 }; break }
                         default { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } } }
                     }
                     $answer | ConvertTo-Json -Depth 20 | ConvertFrom-Json
@@ -98,7 +109,7 @@ function Start-NotionExample
                 # An example that calls it directly finds the exported command, not the one in the module.
                 Set-Item -Path function:global:Invoke-NotionApiCall -Value $answering
             }
-        }).AddArgument($ModulePath)
+        }).AddArgument($ModulePath).AddArgument($script:folder)
     $null = $script:powershell.Invoke()
     if ($script:powershell.HadErrors) { throw $script:powershell.Streams.Error[0] }
 }
@@ -160,6 +171,8 @@ function Stop-NotionExample
     $script:powershell.Runspace.Dispose()
     $script:powershell.Dispose()
     $script:powershell = $null
+    Remove-Item -LiteralPath $script:folder -Recurse -Force -ErrorAction Ignore
+    $script:folder = $null
 }
 
 Export-ModuleMember -Function *-Notion*

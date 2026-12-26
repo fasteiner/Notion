@@ -93,6 +93,37 @@ class PagePropertiesBase
         return $property
     }
 
+    # The answer of "Retrieve a page property item": one value, or a list with the parts of one.
+    # The list must have the results of all pages and the property_item of the last one.
+    # https://developers.notion.com/reference/property-item-object
+    static [PagePropertiesBase] ConvertFromPropertyItem($Value)
+    {
+        if ($Value.object -ne "list")
+        {
+            return [PagePropertiesBase]::ConvertFromObject($Value)
+        }
+        $item = $Value.property_item
+        $kind = $item.type
+        $content = $item.$kind
+        if ($kind -ne "rollup")
+        {
+            $content = @(foreach ($part in $Value.results) { $part.$kind })
+        }
+        elseif ($content.type -in "array", "unsupported")
+        {
+            # The values of the related pages; Notion does not calculate every function here.
+            $content = @{ type = $content.type; array = @($Value.results); unsupported = $content.unsupported; function = $content.function }
+        }
+        $property = [PagePropertiesBase]::ConvertFromObject(@{ id = $item.id; type = $kind; $kind = $content })
+        if ($property -is [notion_unsupported_page_property])
+        {
+            $property.raw = $Value
+        }
+        # This answer has all entries, unlike that of a page.
+        $null = [PagePropertiesBase]::cutOff.Remove($property)
+        return $property
+    }
+
     # Only Notion sets these; the API refuses them in a request.
     [bool] IsReadOnly()
     {
@@ -103,6 +134,22 @@ class PagePropertiesBase
     [bool] CanWrite()
     {
         return -not $this.IsReadOnly()
+    }
+
+    # Notion takes at most 100 entries and refuses the whole request otherwise. What was read from Notion
+    # is left out then, more entries of the caller are an error.
+    # https://developers.notion.com/reference/request-limits
+    hidden [bool] FitsRequest([object[]] $entries)
+    {
+        if ($entries.Count -le 100)
+        {
+            return $true
+        }
+        if ($this.id)
+        {
+            return $false
+        }
+        throw [System.ArgumentException]::new("A property of the type '$($this.type)' can have at most 100 entries, not $($entries.Count).")
     }
 
     hidden [bool] IsCutOff()

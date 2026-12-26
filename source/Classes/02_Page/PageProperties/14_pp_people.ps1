@@ -11,7 +11,7 @@ class notion_people_page_property : PagePropertiesBase
 
     [bool] CanWrite()
     {
-        return -not $this.IsCutOff()
+        return -not $this.IsCutOff() -and $this.FitsRequest($this.people)
     }
 
     hidden [int] CountLimited()

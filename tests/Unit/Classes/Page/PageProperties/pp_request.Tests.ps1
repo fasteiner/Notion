@@ -102,6 +102,32 @@ Describe 'What cannot be sent' {
     }
 }
 
+# https://developers.notion.com/reference/request-limits: Notion refuses the whole request.
+Describe 'More than 100 entries in a <Type>' -ForEach @(
+    @{ Type = 'relation'; Entry = @{ id = 'p1' } }
+    @{ Type = 'people'; Entry = @{ object = 'user'; id = 'u1' } }
+    @{ Type = 'multi_select'; Entry = @{ name = 'High' } }
+    @{ Type = 'files'; Entry = @{ name = 'a.pdf'; type = 'external'; external = @{ url = 'https://example.com/a.pdf' } } }
+    @{ Type = 'title'; Entry = @{ type = 'text'; text = @{ content = 'a' } } }
+    @{ Type = 'rich_text'; Entry = @{ type = 'text'; text = @{ content = 'a' } } }
+) {
+    It 'are named and left out when they come from Notion' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ id = 'a'; type = $Type; $Type = @($Entry) * 101 } })
+        $properties.GetSkipped() | Should -Be 'Long'
+        $properties.ToRequest().get_Count() | Should -Be 0
+    }
+
+    It 'are refused when they come from the caller' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ type = $Type; $Type = @($Entry) * 101 } })
+        { $properties.ToRequest() } | Should -Throw '*100*'
+    }
+
+    It 'are too many, 100 are not' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ type = $Type; $Type = @($Entry) * 100 } })
+        $properties.ToRequest()['Long'][$Type].Count | Should -Be 100
+    }
+}
+
 # https://developers.notion.com/reference/retrieve-a-page: a page has at most 25 people and mentions of a property.
 Describe 'A list that Notion can have cut off' {
     BeforeAll {
@@ -173,6 +199,13 @@ Describe 'Changed values' {
         $property = [notion_date_page_property]::new('2026-09-15', $null)
         $property.date.start = [datetime]::new(2026, 9, 15, 9, 0, 0, [DateTimeKind]::Utc)
         $property.ToRequest().date.start | Should -BeExactly '2026-09-15T09:00:00.000Z'
+    }
+
+    It 'keeps the offset of a time as Notion sent it: <_>' -ForEach '2026-09-15T09:00:00.000+02:00', '2026-09-15T09:00:00.000-07:00', '2026-09-15T09:00:00.000+00:00' {
+        $value = @{ id = 'a'; type = 'date'; date = @{ start = $_; end = $null; time_zone = $null } }
+        $property = [PagePropertiesBase]::ConvertFromObject($value)
+        $property.date.start | Should -BeExactly $_
+        $property.ToRequest().date.start | Should -BeExactly $_
     }
 
     It 'takes a [DateTimeOffset] as the whole date' {

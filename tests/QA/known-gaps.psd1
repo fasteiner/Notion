@@ -5,48 +5,22 @@
 #>
 @{
     UnitTest = @(
-        'Add-NotionDatabaseProperty'
-        'Add-NotionDatabaseToParent'
-        'Add-NotionPageToDatabase'
         'Get-NotionBlockChildren'
-        'Get-NotionDatabase'
-        'Get-NotionPage'
-        'Get-NotionPageChildren'
-        'Get-NotionPageProperty'
-        'Move-NotionDatabaseToArchive'
-        'Move-NotionPageToArchive'
-        'New-NotionDatabasePropertyObject'
-        'New-NotionFile'
-        'New-NotionPage'
         'New-NotionParent'
-        'Remove-NotionDatabase'
-        'Remove-NotionPage'
         'Remove-NullValuesFromObject'
-        'Restore-NotionDatabase'
-        'Restore-NotionPage'
-        'Update-NotionPageProperty'
     )
     Synopsis = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Description = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Example = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Parameters = @(
         'Copy-NotionVariable'
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
-        'New-NotionFile'
-        'New-NotionPage'
-    )
-    FileName = @(
-        'New-NotionDatabasePropertyObject'
     )
     OutputType = @(
         'Add-NotionHeaderToBlock'
@@ -116,65 +90,32 @@
     )
     # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
     BrokenExample = @(
-        'Add-NotionDatabaseProperty #1'
-        'Add-NotionDatabaseProperty #2'
-        'Add-NotionDatabaseProperty #3'
-        'Add-NotionPageToDatabase #1'
         'Connect-Notion #1'
         'Get-NotionBlock #2'
-        'Get-NotionPageChildren #3'
-        'Get-NotionPageProperty #1'
-        'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
-        'Move-NotionDatabaseToArchive #1'
-        'Move-NotionPageToArchive #1'
-        'New-NotionFile #4'
-        'New-NotionPage #1'
         'New-NotionParent #1'
-        'Remove-NotionPage #1'
     )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
             'Add-NotionLogToFile'
         )
         PSAvoidTrailingWhitespace = @(
-            'Add-NotionDatabaseProperty'
-            'Add-NotionDatabaseToParent'
-            'Add-NotionPageToDatabase'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
-            'Disconnect-Notion'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
-            'Get-NotionDatabase'
-            'Get-NotionPage'
-            'Get-NotionPageChildren'
-            'Get-NotionPageProperty'
             'Get-NotionUser'
-            'Move-NotionDatabaseToArchive'
-            'Move-NotionPageToArchive'
-            'New-NotionDatabase'
             'New-NotionEmoji'
-            'New-NotionFile'
-            'New-NotionPage'
-            'Remove-NotionDatabase'
-            'Remove-NotionPage'
             'Remove-NullValuesFromObject'
-            'Restore-NotionDatabase'
-            'Restore-NotionPage'
-            'Update-NotionPageProperty'
         )
         PSAvoidUsingWriteHost = @(
-            'New-NotionPage'
             'Remove-NullValuesFromObject'
         )
         PSUseBOMForUnicodeEncodedFile = @(
             'New-NotionEmoji'
-            'New-NotionPage'
         )
         PSUseOutputTypeCorrectly = @(
             'New-NotionEmoji'
-            'Restore-NotionPage'
         )
         PSUseSingularNouns = @(
             'Get-NotionBlockChildren'

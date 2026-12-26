@@ -1,56 +1,47 @@
-function Get-NotionPageChildren 
+function Get-NotionPageChildren
 {
     <#
     .SYNOPSIS
-    Retrieves the children blocks of a Notion page.
+        Reads the content of a Notion page.
 
     .DESCRIPTION
-    The `Get-NotionPageChildren` function acts as a wrapper for the `Get-NotionBlockChildren` function. It retrieves all child blocks associated with a specific Notion page, given its ID.
+        The Get-NotionPageChildren function returns the blocks of a page. It calls Get-NotionBlockChildren:
+        for Notion, a page is a block as well.
 
     .PARAMETER PageId
-    The unique identifier of the Notion page whose children are to be retrieved. This parameter is mandatory.
+        The ID of the page whose blocks are read. IDs and pages can be piped in.
+
+    .INPUTS
+        [string], [notion_page]
 
     .OUTPUTS
-    [notion_block[]]
-    Returns an array of `notion_block` objects representing the child blocks of the specified Notion page.
-
-    .NOTES
-    - This function simplifies the process of retrieving child blocks by accepting a page ID and internally calling the `Get-NotionBlockChildren` function.
-    - Ensure that the Notion API is properly configured and authorized for use.
+        [notion_block]
+        The blocks of the page.
 
     .EXAMPLE
-    Get-NotionPageChildren -PageId "12345abcde"
+        Get-NotionPageChildren -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787"
 
-    Retrieves the child blocks of the Notion page with the ID `12345abcde`.
-
-    .EXAMPLE
-    "67890fghij", "11223klmno" | ForEach-Object { Get-NotionPageChildren -PageId $_ }
-
-    Retrieves the child blocks for multiple Notion pages with IDs `67890fghij` and `11223klmno`.
+        Reads the blocks of the page.
 
     .EXAMPLE
-    $pageIds = @("12345abcde", "67890fghij")
-    $pageIds | Get-NotionPageChildren
+        Get-NotionPage -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" | Get-NotionPageChildren
 
-    Uses pipeline input to retrieve the child blocks for multiple Notion pages.
+        Reads the blocks of the piped page.
 
     .LINK
-    https://developers.notion.com/reference/get-block-children
-    
+        https://developers.notion.com/reference/get-block-children
     #>
-
     [CmdletBinding()]
-    [OutputType([notion_block[]])]
+    [OutputType([notion_block])]
     param (
-        [Parameter(Mandatory = $true, Position=0, HelpMessage = "The ID of the page to get the children from")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to get the children from")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$PageId
     )
 
-    if (-not (Test-NotionApiSettings $MyInvocation.MyCommand.Name))
+    process
     {
-        return
+        Get-NotionBlockChildren -BlockId $PageId
     }
-    
-    return (Get-NotionBlockChildren -BlockId $PageId)
 }
