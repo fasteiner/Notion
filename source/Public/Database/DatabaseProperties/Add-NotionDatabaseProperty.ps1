@@ -91,10 +91,31 @@ function Add-NotionDatabaseProperty
 
             # Only the configuration: IDs belong to the database a definition was read from
             $request = $definition.ToRequest()
+            [DatabasePropertiesBase]::AddDescription($request, $definition)
             $type = "$($definition.type)"
+            $lost = [System.Collections.Generic.List[string]]::new()
+            $number = 0
             foreach ($option in $request[$type].options)
             {
                 $option.Remove('id')
+                # ToRequest() leaves out the group of an option with an ID, because it does not change there.
+                # Here the option is new, and without a group Notion would put it into "To-do".
+                $source = $definition.$type.options[$number++]
+                if ($source.group -and -not $option.group)
+                {
+                    if ($source.group -cin 'To-do', 'In progress', 'Complete')
+                    {
+                        $option.group = $source.group
+                    }
+                    else
+                    {
+                        $lost.Add("$($source.name) ($($source.group))")
+                    }
+                }
+            }
+            if ($lost.Count -gt 0)
+            {
+                Write-Warning "Notion takes only the groups To-do, In progress and Complete. It chooses the group of these options of the property '$PropertyName': $($lost -join ', ')"
             }
             if ($definition.id -and $type -eq 'relation')
             {

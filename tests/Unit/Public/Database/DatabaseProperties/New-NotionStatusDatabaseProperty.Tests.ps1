@@ -69,4 +69,15 @@ Describe 'New-NotionStatusDatabaseProperty' {
 
         $option.group | Should -Be 'Complete'
     }
+
+    It 'Should send the group of options that were read only if it was changed, the group can have a name of its own' {
+        $read = InModuleScope Notion {
+            [DatabasePropertiesBase]::ConvertFromObject(('{"id":"x","name":"S","type":"status","status":{"options":[{"id":"1","name":"A","color":"red"},{"id":"2","name":"B","color":"red"}],"groups":[{"id":"g","name":"Doing","color":"blue","option_ids":["1","2"]}]}}' | ConvertFrom-Json))
+        }
+        $read.status.options[1].group = 'Complete'
+        $options = ($read.status.options | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $options[0].Keys | Should -Not -Contain 'group'
+        $options[1].group | Should -Be 'Complete'
+    }
 }

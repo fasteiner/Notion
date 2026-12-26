@@ -63,5 +63,10 @@ function ConvertTo-NotionOption
             $option.$field = $given.$field
         }
     }
+    if ($InputObject -is [notion_status_option])
+    {
+        # Shows whether the group was changed after reading. A name of its own is refused by Notion.
+        $option.read_group = $InputObject.read_group
+    }
     return $option
 }
