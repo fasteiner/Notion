@@ -5,6 +5,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **notion_block**
+  `ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+
+### Fixed
+
+- **Add-NotionBlockToPage**, **New-NotionPage**, **Update-NotionBlock**
+  Blocks were rejected by the API because read-only fields such as `archived` were sent with them.
+  Blocks the API cannot create are left out with a warning.
+- **Table rows**
+  Cells with several texts and empty cells are sent correctly.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
