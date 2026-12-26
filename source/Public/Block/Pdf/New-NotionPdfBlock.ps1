@@ -56,6 +56,8 @@ function New-NotionPdfBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_PDF_block]::ConvertFromObject(@{ pdf = (ConvertTo-NotionBlockFile -Value $File -Type pdf) })
+        $block = [notion_PDF_block]::ConvertFromObject(@{ pdf = (ConvertTo-NotionBlockFile -Value $File -Type pdf) })
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

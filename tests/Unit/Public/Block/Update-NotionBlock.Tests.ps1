@@ -47,6 +47,94 @@ Describe "Update-NotionBlock" {
             }
         }
 
+        It "Should not send <missing> of a <type> from <command> without them" -ForEach @(
+            @{ command = "New-NotionParagraphBlock"; type = "paragraph"; given = @{ RichText = "a" }; missing = @("color") }
+            @{ command = "New-NotionToDoBlock"; type = "to_do"; given = @{ RichText = "a" }; missing = "color", "checked" }
+            @{ command = "New-NotionQuoteBlock"; type = "quote"; given = @{ RichText = "a" }; missing = @("color") }
+            @{ command = "New-NotionToggleBlock"; type = "toggle"; given = @{ RichText = "a" }; missing = @("color") }
+            @{ command = "New-NotionCalloutBlock"; type = "callout"; given = @{ RichText = "a" }; missing = "color", "icon" }
+            @{ command = "New-NotionBulletedListItemBlock"; type = "bulleted_list_item"; given = @{ RichText = "a" }; missing = @("color") }
+            @{ command = "New-NotionNumberedListItemBlock"; type = "numbered_list_item"; given = @{ RichText = "a" }; missing = @("color") }
+            @{ command = "New-NotionHeadingBlock"; type = "heading_2"; given = @{ RichText = "a"; Level = 2 }; missing = "color", "is_toggleable" }
+            @{ command = "New-NotionCodeBlock"; type = "code"; given = @{ RichText = "a" }; missing = "language", "caption" }
+            @{ command = "New-NotionTableOfContentsBlock"; type = "table_of_contents"; given = @{}; missing = @("color") }
+            @{ command = "New-NotionBookmarkBlock"; type = "bookmark"; given = @{ Url = "https://example.com" }; missing = @("caption") }
+            @{ command = "New-NotionEmbedBlock"; type = "embed"; given = @{ Url = "https://example.com" }; missing = @("caption") }
+            @{ command = "New-NotionImageBlock"; type = "image"; given = @{ Url = "https://example.com/a.png" }; missing = @("caption") }
+            @{ command = "New-NotionVideoBlock"; type = "video"; given = @{ Url = "https://example.com/a.mp4" }; missing = @("caption") }
+            @{ command = "New-NotionPdfBlock"; type = "pdf"; given = @{ Url = "https://example.com/a.pdf" }; missing = @("caption") }
+            @{ command = "New-NotionAudioBlock"; type = "audio"; given = @{ Url = "https://example.com/a.mp3" }; missing = @("caption") }
+            @{ command = "New-NotionFileBlock"; type = "file"; given = @{ Url = "https://example.com/a.zip" }; missing = @("caption") }
+            @{ command = "New-NotionTableBlock"; type = "table"; given = @{ TableData = @(@("a", "b"), @("c", "d")) }; missing = "has_column_header", "has_row_header" }
+        ) {
+            $block = & $command @given
+            $block.id = "b1"
+            $block | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $names = $body.$type.PSObject.Properties.Name
+                -not $missing.Where({ $_ -in $names }) -and ($type -in "table", "table_of_contents" -or @($names).Where({ $_ }).Count -gt 0)
+            }
+            # A new block is sent as before
+            $new = $block.ToRequest().$type
+            foreach ($name in $missing.Where({ $_ -notin "icon", "caption" }))
+            {
+                $new.PSObject.Properties.Name | Should -Contain $name
+            }
+        }
+
+        It "Should send the default if it was given: <command>" -ForEach @(
+            @{ command = "New-NotionParagraphBlock"; type = "paragraph"; given = @{ RichText = "a"; Color = "default" }; field = "color"; expected = "default" }
+            @{ command = "New-NotionToDoBlock"; type = "to_do"; given = @{ RichText = "a"; Checked = $false }; field = "checked"; expected = "False" }
+            @{ command = "New-NotionCodeBlock"; type = "code"; given = @{ RichText = "a"; Language = "plain text" }; field = "language"; expected = "plain text" }
+            @{ command = "New-NotionHeadingBlock"; type = "heading_1"; given = @{ RichText = "a"; Level = 1; Toggleable = $false }; field = "is_toggleable"; expected = "False" }
+            @{ command = "New-NotionTableBlock"; type = "table"; given = @{ TableData = @(@{ a = 1 }, @{ a = 2 }) }; field = "has_column_header"; expected = "True" }
+        ) {
+            $block = & $command @given
+            $block.id = "b1"
+            $block | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter { "$($body.$type.$field)" -eq $expected }
+        }
+
+        It "Should send an empty text of a new block, and a color that was set later" {
+            $block = New-NotionParagraphBlock
+            $block.id = "b1"
+            $block.paragraph.color = "red"
+            $block | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $body.paragraph.PSObject.Properties["rich_text"] -and $body.paragraph.rich_text.Count -eq 0 -and "$($body.paragraph.color)" -eq "red"
+            }
+        }
+
+        It "Should keep the caption of a file that was given" {
+            $file = [notion_file]::Create("external", $null, "Caption", "https://example.com/a.png", $null)
+            $block = New-NotionImageBlock -File $file
+            $block.id = "b1"
+            $block | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter { $body.image.caption[0].text.content -eq "Caption" }
+        }
+
+        It "Should send that a synced block is the original: <name>" -ForEach @(
+            @{ name = "as Notion returns it"; content = @{ synced_from = $null } }
+            @{ name = "without the field"; content = @{} }
+        ) {
+            [notion_block]::ConvertFromObject(@{ id = "b1"; type = "synced_block"; synced_block = $content }) | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $field = $body.synced_block.PSObject.Properties["synced_from"]
+                $field -and $null -eq $field.Value
+            }
+        }
+
+        It "Should send the content of a <type> in its short form" -ForEach @(
+            @{ type = "bookmark"; content = "https://new.example"; expected = "https://new.example" }
+            @{ type = "embed"; content = "https://new.example"; expected = "https://new.example" }
+            @{ type = "table_row"; content = @("new", "b"); expected = "new" }
+        ) {
+            [notion_block]::ConvertFromObject(@{ id = "b1"; type = $type; $type = $content }) | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                ($type -eq "table_row" ? $body.$type.cells[0][0].text.content : $body.$type.url) -eq $expected -and -not $body.$type.PSObject.Properties["caption"]
+            }
+        }
+
         It "Should not delete the caption of a bookmark that was not given" {
             [notion_block]::ConvertFromObject(@{ id = "b1"; type = "bookmark"; bookmark = @{ url = "https://example.com" } }) | Update-NotionBlock
             Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {

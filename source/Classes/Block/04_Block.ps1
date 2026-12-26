@@ -95,11 +95,38 @@ class notion_block
 
     hidden [void] SetNotGiven($Value)
     {
+        # The short forms: a bookmark as its address, a table row as a list of cells
+        if ($Value -is [string] -and $this."$($this.type)".PSObject.Properties["url"])
+        {
+            $Value = @{ url = $Value }
+        }
+        if ($Value -is [string] -or $Value -is [System.Collections.IList])
+        {
+            return
+        }
         $content = $this."$($this.type)"
         $defaults = @{}
         foreach ($property in $content.PSObject.Properties)
         {
-            if ($null -eq $Value.($property.Name))
+            # Without a default there is nothing to leave out. $null can be the content: synced_from of an original.
+            if ($null -eq $Value.($property.Name) -and $null -ne $property.Value)
+            {
+                $defaults[$property.Name] = "$($property.Value)"
+            }
+        }
+        [notion_block]::notGiven.AddOrUpdate($this, $defaults)
+    }
+
+    # For the commands that make a block: the fields that have a default because the parameter was not given.
+    # The text is always sent. An empty block has an empty text.
+    hidden [void] SetNotGivenParameters([System.Collections.IDictionary] $Parameter)
+    {
+        $defaults = @{}
+        foreach ($property in $this."$($this.type)".PSObject.Properties)
+        {
+            # is_toggleable belongs to -Toggleable, has_row_header to -HasRowHeader
+            $name = ($property.Name -replace "^is_").Replace("_", "")
+            if ($property.Name -notin "rich_text", "children" -and $name -notin $Parameter.get_Keys() -and "$($property.Value)" -in "", "False", "default", "plain text")
             {
                 $defaults[$property.Name] = "$($property.Value)"
             }
@@ -212,14 +239,22 @@ class notion_block
     # A new block can be empty, but content in a wrong field, such as @{ text = "Hello" }, would be lost.
     hidden static [void] AssertContent([string] $type, $content, [bool] $isInNotion)
     {
-        # A bookmark can be given as its address
         $property = [notion_block]::GetBlockClass($type).GetProperty($type)
-        if ($null -eq $content -or $content -is [string] -or $null -eq $property)
+        if ($null -eq $content -or $null -eq $property)
         {
             return
         }
         $fields = $property.PropertyType.GetProperties().Name
         $main = @("rich_text", "url", "expression").Where({ $_ -in $fields }, "First")[0]
+        if ($content -is [string] -and $main)
+        {
+            # A bookmark can be given as its address
+            if ($main -eq "url")
+            {
+                return
+            }
+            throw [System.ArgumentException]::new("The content of a block of the type '$type' cannot be a text alone. Name the field: @{ $main = '$content' }.")
+        }
         if (-not $main -or $null -ne $content.$main -or ($isInNotion -and $main -ne "rich_text"))
         {
             return

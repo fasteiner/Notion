@@ -18,6 +18,19 @@ Describe 'A block with its content in a wrong field' {
         }
     }
 
+    It 'Should be refused when the content of a <_> is only a text' -ForEach @(
+        'paragraph', 'heading_1', 'heading_2', 'heading_3', 'heading_4', 'quote', 'toggle', 'callout', 'to_do', 'bulleted_list_item', 'numbered_list_item', 'code', 'equation'
+    ) {
+        InModuleScope Notion -Parameters @{ Type = $_ } {
+            param ($Type)
+            $field = $Type -eq 'equation' ? 'expression' : 'rich_text'
+            { [notion_block]::ConvertFromObject(@{ type = $Type; $Type = 'Hello' }) } | Should -Throw "*'$Type'*$field = 'Hello'*"
+            [notion_block]::ConvertFromObject(@{ id = 'b1'; type = $Type; $Type = 'Hello' }) | Should -BeOfType 'notion_unsupported_block'
+            # The message shows how it works
+            [notion_block]::ConvertFromObject(@{ type = $Type; $Type = @{ $field = 'Hello' } }).ToRequest().$Type | ConvertTo-Json -Depth 9 | Should -BeLike '*Hello*'
+        }
+    }
+
     It 'Should still accept a bookmark as <Name>' -ForEach @(
         @{ Name = 'a text'; Content = 'https://example.com' }
         @{ Name = 'an object'; Content = @{ url = 'https://example.com'; caption = @() } }

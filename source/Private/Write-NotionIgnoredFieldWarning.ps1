@@ -36,6 +36,11 @@ function Write-NotionIgnoredFieldWarning
         [string]$Name
     )
 
+    if ($Result -is [array] -and $Value -isnot [array])
+    {
+        # A list can be given as its only entry
+        $Value = @($Value)
+    }
     if ($Value -is [array] -and $Result -is [array])
     {
         # A long text becomes several: then nobody can say which belong together
@@ -68,7 +73,19 @@ function Write-NotionIgnoredFieldWarning
         }
         else
         {
-            Write-Warning "The field '$Name.$field' is not known and was ignored. Known are: $(($known | Sort-Object) -join ', ')."
+            $message = "The field '$Name.$field' is not known and was ignored. Known are: $(($known | Sort-Object) -join ', ')."
+            # Classes call this function. Their warnings do not reach -WarningVariable of the command, so it has to write them.
+            $own = $MyInvocation.MyCommand
+            $cmdlet = (Get-PSCallStack).ForEach({ $_.GetFrameVariables()['PSCmdlet'].Value }).Where({
+                    $_ -and $_.MyInvocation.MyCommand.ModuleName -eq $own.ModuleName -and $_.MyInvocation.MyCommand.Name -ne $own.Name }, 'First')[0]
+            if ($cmdlet)
+            {
+                $cmdlet.WriteWarning($message)
+            }
+            else
+            {
+                Write-Warning $message
+            }
         }
     }
 }

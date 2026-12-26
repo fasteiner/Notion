@@ -56,6 +56,8 @@ function New-NotionImageBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_image_block]::ConvertFromObject(@{ image = (ConvertTo-NotionBlockFile -Value $File -Type image) })
+        $block = [notion_image_block]::ConvertFromObject(@{ image = (ConvertTo-NotionBlockFile -Value $File -Type image) })
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

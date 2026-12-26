@@ -72,6 +72,7 @@ function New-NotionHeadingBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

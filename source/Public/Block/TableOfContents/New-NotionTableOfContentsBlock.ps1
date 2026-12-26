@@ -28,5 +28,7 @@ function New-NotionTableOfContentsBlock
         [notion_color]$Color = [notion_color]::default
     )
 
-    [notion_table_of_contents_block]::new($Color)
+    $block = [notion_table_of_contents_block]::new($Color)
+    $block.SetNotGivenParameters($PSBoundParameters)
+    $block
 }

@@ -55,6 +55,7 @@ function New-NotionBulletedListItemBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }
