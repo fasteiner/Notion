@@ -14,7 +14,7 @@ function Update-NotionPage
 
     .PARAMETER Title
         The new title: a text or rich text objects. Other plain values, such as a number, become a text.
-        $null or an empty text clears the title.
+        An empty text clears the title, $null changes nothing.
 
     .PARAMETER Properties
         The new values as a hashtable: the name of the property and its value. A value of $null in the field of

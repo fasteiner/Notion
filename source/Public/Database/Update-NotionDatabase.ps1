@@ -18,7 +18,7 @@ function Update-NotionDatabase
 
     .PARAMETER Title
         The new title: a text or rich text objects. Other plain values, such as a number, become a text.
-        $null or an empty text clears the title.
+        An empty text clears the title, $null changes nothing.
 
     .PARAMETER Properties
         The properties to add or change as a hashtable: the name of the property and its definition.
@@ -29,7 +29,7 @@ function Update-NotionDatabase
         in the list is removed, without a question. See the last example for adding an option.
 
     .PARAMETER Description
-        The new description, like the title. $null or an empty text clears the description.
+        The new description, like the title. An empty text clears the description, $null changes nothing.
 
     .PARAMETER Icon
         The new icon: an emoji, the URL of an image or an icon object. $null removes the icon.
@@ -120,11 +120,11 @@ function Update-NotionDatabase
         $body = @{}
         try
         {
-            if ($PSBoundParameters.ContainsKey('Title'))
+            if ($null -ne $Title)
             {
                 $body.title = @(ConvertTo-NotionTextRequest -Text $Title)
             }
-            if ($PSBoundParameters.ContainsKey('Description'))
+            if ($null -ne $Description)
             {
                 $body.description = @(ConvertTo-NotionTextRequest -Text $Description)
             }
