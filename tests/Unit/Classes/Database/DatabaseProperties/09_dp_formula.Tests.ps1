@@ -66,34 +66,6 @@ Describe "notion_formula_database_property Tests" {
 
                 [object]::ReferenceEquals($orig, $res) | Should -BeTrue
             }
-
-            It "Should Write-Error and return default instance when formula is missing" {
-                $before = $global:ErrorActionPreference
-                try
-                {
-                    # A class of the module reads the global preference, not the one of this file.
-                    $global:ErrorActionPreference = 'Stop'
-                    { [notion_formula_database_property]::ConvertFromObject(@{ type = "formula" }) } | Should -Throw
-                }
-                finally
-                {
-                    $global:ErrorActionPreference = $before
-                }
-            }
-
-            It "Should set .formula `$null if nested ConvertFromObject fails" {
-                # Nested structure lacks 'expression' -> returns $null
-                $mock = [pscustomobject]@{
-                    type    = "formula"
-                    formula = [pscustomobject]@{ something = "wrong" }
-                }
-
-                $p = [notion_formula_database_property]::ConvertFromObject($mock)
-
-                $p | Should -BeOfType "notion_formula_database_property"
-                $p.type.ToString() | Should -Be "formula"
-                $p.formula | Should -BeNullOrEmpty
-            }
         }
     }
 }

@@ -4,14 +4,15 @@
 
 ```mermaid
 classDiagram
-    class rich_text_mention_date_structure {
-        [DateTime] $start
-        [DateTime] $end
+    class notion_date_page_property_structure {
+        $start
+        $end
+        $time_zone
         ConvertFromObject()
     }
 
     class rich_text_mention_date {
-        [rich_text_mention_date_structure] $date
+        [notion_date_page_property_structure] $date
         ConvertFromObject()
     }
     `rich_text_mention_base` --|> `rich_text_mention_date`:inherits

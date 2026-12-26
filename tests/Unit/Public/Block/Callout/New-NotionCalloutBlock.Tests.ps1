@@ -67,4 +67,22 @@ Describe "New-NotionCalloutBlock" {
             $result2.callout.Color | Should -Be "green"
         }
     }
+
+    Context "When called with only some parameters" {
+        It "Keeps the text without icon and color" {
+            $result = New-NotionCalloutBlock -RichText "Test"
+            $result.callout.rich_text[0].plain_text | Should -Be "Test"
+            $result.callout.icon | Should -BeNullOrEmpty
+            $result.callout.color | Should -Be "default"
+        }
+
+        It "Keeps the text with only a color or only an icon" {
+            (New-NotionCalloutBlock -RichText "Test" -Color green).callout.color | Should -Be "green"
+            (New-NotionCalloutBlock -RichText "Test" -Icon "🌟").callout.icon.emoji | Should -Be "🌟"
+        }
+
+        It "Accepts the URL of an image as icon" {
+            (New-NotionCalloutBlock -RichText "Test" -Icon "https://example.com/i.png").callout.icon.external.url | Should -Be "https://example.com/i.png"
+        }
+    }
 }

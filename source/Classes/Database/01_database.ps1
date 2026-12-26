@@ -35,13 +35,43 @@ class notion_database
         $this.properties = [notion_databaseproperties]::ConvertFromObject($properties)
     }
 
+    # The database as Create a database takes it, without what is empty
+    [hashtable] ToRequest()
+    {
+        $request = @{
+            parent     = $this.parent
+            properties = $this.properties.ToRequest()
+        }
+        if ($this.title)
+        {
+            $request.title = @(ConvertTo-NotionTextRequest -Text $this.title)
+        }
+        if ($this.description)
+        {
+            $request.description = @(ConvertTo-NotionTextRequest -Text $this.description)
+        }
+        if ($this.icon)
+        {
+            $request.icon = ConvertTo-NotionImageRequest -Value $this.icon
+        }
+        if ($this.cover)
+        {
+            $request.cover = ConvertTo-NotionImageRequest -Value $this.cover -Cover
+        }
+        if ($this.is_inline)
+        {
+            $request.is_inline = $true
+        }
+        return $request
+    }
+
     static [notion_database] ConvertFromObject($Value)
     {
         $database_obj = [notion_database]::new()
         $database_obj.id = $Value.id
-        $database_obj.created_time = $Value.created_time
+        $database_obj.created_time = $Value.created_time ? (ConvertTo-NotionFormattedDateTime -InputDate $Value.created_time -fieldName "created_time") : $null
         $database_obj.created_by = [notion_user]::ConvertFromObject($Value.created_by)
-        $database_obj.last_edited_time = $Value.last_edited_time
+        $database_obj.last_edited_time = $Value.last_edited_time ? (ConvertTo-NotionFormattedDateTime -InputDate $Value.last_edited_time -fieldName "last_edited_time") : $null
         $database_obj.last_edited_by = [notion_user]::ConvertFromObject($Value.last_edited_by)
         # is an array of rich_text objects, which does not make sense
         $database_obj.title = $value.title.foreach({ [rich_text]::ConvertFromObject($_) })

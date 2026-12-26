@@ -114,7 +114,14 @@ class notion_block
         $content = [PSCustomObject]@{}
         if ($null -ne $source)
         {
-            $content = $source | Select-Object -Property * -ExcludeProperty children | Remove-NullValuesFromObject
+            # Rich text knows itself what the API accepts, e.g. for mentions
+            $textFields = @($source.PSObject.Properties.Where({ $_.Value -is [rich_text[]] }))
+            $content = $source | Select-Object -Property * -ExcludeProperty (@("children") + @($textFields.ForEach({ $_.Name }))) | Remove-NullValuesFromObject
+            foreach ($field in $textFields.Where({ $_.Value.Count -gt 0 }))
+            {
+                $texts = @($field.Value.Where({ $null -ne $_ }).ForEach({ $_.ToRequest() }))
+                $content | Add-Member -MemberType NoteProperty -Name $field.Name -Value $texts
+            }
             # The expiry time of a file hosted by Notion is read-only, also in an icon
             foreach ($file in @($content.file, $content.icon.file).Where({ $null -ne $_ }))
             {

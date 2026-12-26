@@ -2,22 +2,25 @@ function New-NotionBreadcrumbBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion breadcrumb block object.
-    
+        Creates a breadcrumb block.
+
     .DESCRIPTION
-        The New-NotionBreadcrumbBlock function instantiates and returns a new notion_breadcrumb_block object.
-        This is typically used to add a breadcrumb block to a Notion page via automation or scripting.
-    
+        Creates the object of a breadcrumb block, it shows where the page is in the workspace. It has no content.
+
     .EXAMPLE
         New-NotionBreadcrumbBlock
-    
-        Creates a new breadcrumb block object for use with Notion integrations.
-    
+
+        Creates a breadcrumb block.
+
     .OUTPUTS
-        notion_breadcrumb_block object
+        notion_breadcrumb_block
+
+    .LINK
+        https://developers.notion.com/reference/block#breadcrumb
     #>
     [CmdletBinding()]
     [OutputType([notion_breadcrumb_block])]
-    param( )
-    return [notion_breadcrumb_block]::new()
+    param ()
+
+    [notion_breadcrumb_block]::new()
 }
