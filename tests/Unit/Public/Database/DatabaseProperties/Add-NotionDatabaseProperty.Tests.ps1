@@ -42,10 +42,27 @@ Describe 'Add-NotionDatabaseProperty' {
         Get-SentChange | Should -BeNullOrEmpty
     }
 
-    It 'Should add a name that differs only by case' {
-        $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'NAME' -Property (New-NotionCheckboxDatabaseProperty)
+    It 'Should not add <Name>' -ForEach @(
+        @{ Name = 'a name that differs only by case, the module could not read the database any more'; Given = 'CATEGORY' }
+        @{ Name = 'the id of a property'; Given = 'O%5DlA' }
+        @{ Name = 'the id of a property without its encoding'; Given = 'O]lA' }
+    ) {
+        Clear-NotionTestServer
+        1..2 | ForEach-Object {
+            Add-NotionTestResponse -Body @{ object = 'database'; id = 'd1'; properties = @{ Category = @{ id = 'O%5DlA'; name = 'Category'; type = 'rich_text'; rich_text = @{} } } }
+        }
 
-        (Get-SentChange).Body.properties.PSObject.Properties.Name | Should -BeExactly 'NAME'
+        { Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName $Given -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction Stop } |
+            Should -Throw -ErrorId 'PropertyExists,Add-NotionDatabaseProperty'
+
+        Get-SentChange | Should -BeNullOrEmpty
+    }
+
+    It 'Should not add two names that differ only by case' {
+        [pscustomobject]@{ PropertyName = 'A'; Property = New-NotionCheckboxDatabaseProperty }, [pscustomobject]@{ PropertyName = 'a'; Property = New-NotionUrlDatabaseProperty } |
+            Add-NotionDatabaseProperty -DatabaseId 'd1' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+        Get-SentChange | Should -BeNullOrEmpty
     }
 
     It 'Should send nothing at all when <Name>' -ForEach @(

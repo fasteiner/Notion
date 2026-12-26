@@ -9,8 +9,8 @@ function Add-NotionDatabaseProperty
         database are added with one request: if Notion refuses one of them, none is added. If one definition
         cannot be used, nothing is sent at all.
 
-        If the database already has a property with this name, the function writes an error and adds nothing to
-        this database: Notion would change the existing property, and its options or values could be lost.
+        If the database already has a property with this name (upper and lower case count as the same) or ID, the
+        function writes an error and adds nothing to this database: Notion would change the existing property, and its options or values could be lost.
         Use Update-NotionDatabase to change a property.
 
     .PARAMETER DatabaseId
@@ -67,7 +67,7 @@ function Add-NotionDatabaseProperty
 
     begin
     {
-        # The ID of the database: the definitions by name. Names are case-sensitive in Notion.
+        # The ID of the database: the definitions by name
         $additions = [ordered]@{}
         $failed = $false
     }
@@ -82,7 +82,7 @@ function Add-NotionDatabaseProperty
             }
             if (-not $additions.Contains($DatabaseId))
             {
-                $additions[$DatabaseId] = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+                $additions[$DatabaseId] = [ordered]@{}
             }
             if ($additions[$DatabaseId].Contains($PropertyName))
             {
@@ -134,15 +134,17 @@ function Add-NotionDatabaseProperty
                         'DatabaseNotReadable', [System.Management.Automation.ErrorCategory]::InvalidData, $id))
                 continue
             }
-            # Notion takes an ID in place of a name, "title" for example is the ID of the title property
+            # Notion takes an ID in place of a name, encoded or not: "title" is the ID of the title property.
+            # Names that differ only by case are possible in Notion, but PowerShell cannot read such a database.
             $taken = foreach ($existing in $current.properties.PSObject.Properties)
             {
-                @($request.Keys).Where({ $_ -ceq $existing.Name -or $_ -ceq $existing.Value.id })
+                $propertyId = [string]$existing.Value.id
+                @($request.Keys).Where({ $_ -ieq $existing.Name -or $_ -ceq $propertyId -or $_ -ceq [uri]::UnescapeDataString($propertyId) })
             }
             if ($taken)
             {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("The database $id already has a property with the name or ID: $(($taken | Sort-Object) -join ', '). Nothing was added. Use Update-NotionDatabase to change a property."),
+                        [System.InvalidOperationException]::new("The database $id already has a property with the name or ID: $(($taken | Sort-Object -Unique) -join ', '). Nothing was added. Use Update-NotionDatabase to change a property."),
                         'PropertyExists', [System.Management.Automation.ErrorCategory]::ResourceExists, $id))
                 continue
             }
