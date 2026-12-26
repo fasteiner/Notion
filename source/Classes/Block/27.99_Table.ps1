@@ -52,6 +52,10 @@ class Table_structure
         $Table_structure_Obj.table_width = $Value.table_width
         $Table_structure_Obj.has_column_header = $Value.has_column_header
         $Table_structure_Obj.has_row_header = $Value.has_row_header
+        foreach ($row in $Value.children)
+        {
+            $Table_structure_Obj.addRow([notion_block]::ConvertFromObject($row))
+        }
         return $Table_structure_Obj
     }
 }

@@ -71,7 +71,7 @@ function New-NotionStatusDatabaseProperty
     {
         foreach ($item in $Name)
         {
-            $options.Add([notion_status]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            $options.Add([notion_status_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
         }
     }
     end

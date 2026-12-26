@@ -56,4 +56,17 @@ Describe 'New-NotionStatusDatabaseProperty' {
         { New-NotionStatusDatabaseProperty -Name 'A', 'B' -Id 'abc' } | Should -Throw -ErrorId 'IdNeedsOneName,New-NotionStatusDatabaseProperty'
         { New-NotionStatusDatabaseProperty -Name 'A' -Color 'red_background' } | Should -Throw
     }
+
+    It 'Should keep the description of an option' {
+        $option = (@{ name = 'A'; description = 'About A' }, 'B' | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $option[0].description | Should -Be 'About A'
+        $option[1].Keys | Should -Be 'name'
+    }
+
+    It 'Should put an option into a group' {
+        $option = ([pscustomobject]@{ Name = 'Shipped'; Group = 'Complete' } | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $option.group | Should -Be 'Complete'
+    }
 }

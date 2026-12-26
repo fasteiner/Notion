@@ -32,6 +32,14 @@ Describe "Get-NotionComment" {
     }
 
     Context "Parameter set PageId" {
+        It "Should take a page id from the pipeline as it is" {
+            $null = "page-1" | Get-NotionComment
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $QueryParameter.block_id -eq "page-1"
+            }
+        }
+
         It "Should list the comments of a page" {
             $result = Get-NotionComment -PageId "page-1"
 

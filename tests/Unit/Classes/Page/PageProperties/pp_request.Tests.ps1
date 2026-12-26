@@ -7,7 +7,7 @@ BeforeDiscovery {
     # https://developers.notion.com/reference/page-property-values
     $option = '{"id":"ff8e9269-9579-47f7-8f6e-83a84716863c","name":"High","color":"red"}'
     $text = '{"type":"text","text":{"content":"Launch","link":null},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"default"},"plain_text":"Launch","href":null}'
-    $sentText = '{"type":"text","text":{"content":"Launch","link":null},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"default"}}'
+    $sentText = '{"type":"text","text":{"content":"Launch"},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"default"}}'
     $requests = @(
         @{ Type = 'checkbox'; Value = 'true'; Request = 'true' }
         @{ Type = 'checkbox'; Value = 'false'; Request = 'false' }
@@ -173,6 +173,71 @@ Describe 'A list that Notion can have cut off' {
     It 'does not show in the JSON' {
         $json = (Read-Column 'people' (@($user) * 25))['Column'] | ConvertTo-Json -Depth 5 | ConvertFrom-Json
         $json.PSObject.Properties.Name | Sort-Object | Should -Be 'id', 'people', 'type'
+    }
+}
+
+# https://developers.notion.com/reference/post-page
+Describe 'A property in the form of the Notion examples' {
+    It 'sends a <Type> whose text has no type' -ForEach @{ Type = 'title' }, @{ Type = 'rich_text' } {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Name = @{ $Type = @(@{ text = @{ content = 'Tuscan kale' } }) } })
+
+        $sent = $properties.ToRequest()['Name'].$Type[0]
+        $sent.type | Should -Be 'text'
+        $sent.text.content | Should -Be 'Tuscan kale'
+    }
+}
+
+Describe 'Mentions in a title and a text' {
+    BeforeAll {
+        $annotations = @{ bold = $true; italic = $false; strikethrough = $false; underline = $false; code = $false; color = 'default' }
+        function Read-Mention($Type, $Content)
+        {
+            @{ type = 'mention'; mention = @{ type = $Type; $Type = $Content }; annotations = $annotations; plain_text = 'shown'; href = 'https://example.com' }
+        }
+    }
+
+    It 'sends only the id of a <Kind> in a <Type>' -ForEach @(
+        foreach ($type in 'title', 'rich_text')
+        {
+            @{ Type = $type; Kind = 'user'; Content = @{ object = 'user'; id = 'x1'; type = 'person'; name = 'Alex'; avatar_url = $null; person = @{} } }
+            @{ Type = $type; Kind = 'page'; Content = @{ id = 'x1' } }
+            @{ Type = $type; Kind = 'custom_emoji'; Content = @{ id = 'x1'; name = 'bufo'; url = 'https://example.com/bufo.png' } }
+        }
+    ) {
+        $property = [PagePropertiesBase]::ConvertFromObject(@{ id = 'a'; type = $Type; $Type = @(Read-Mention $Kind $Content) })
+
+        $property.CanWrite() | Should -BeTrue
+        $request = $property.ToRequest() | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable
+        $request[$Type][0].Keys | Sort-Object | Should -Be 'annotations', 'mention', 'type'
+        $request[$Type][0].mention.Keys | Sort-Object | Should -Be (@($Kind, 'type') | Sort-Object)
+        $request[$Type][0].mention[$Kind].Keys | Should -Be 'id'
+        $request[$Type][0].annotations.bold | Should -BeTrue
+    }
+
+    # Notion refuses the whole request, and as a text the mention would be lost
+    It 'leaves out a <Type> with a <Kind> that was read, and names it' -ForEach @(
+        foreach ($type in 'title', 'rich_text')
+        {
+            @{ Type = $type; Kind = 'link_preview'; Content = @{ url = 'https://example.com' } }
+            @{ Type = $type; Kind = 'link_mention'; Content = @{ href = 'https://example.com'; title = 'Example' } }
+            @{ Type = $type; Kind = 'brand_new'; Content = @{ answer = 42 } }
+        }
+    ) {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Column = @{ id = 'a'; type = $Type; $Type = @(Read-Mention $Kind $Content) } })
+
+        $properties.GetSkipped() | Should -Be 'Column'
+        $properties.ToRequest().get_Count() | Should -Be 0
+    }
+
+    It 'sends a <Kind> as its text and link when it is given as a title' -ForEach @(
+        @{ Kind = 'link_preview'; Content = @{ url = 'https://example.com' } }
+        @{ Kind = 'brand_new'; Content = @{ answer = 42 } }
+    ) {
+        $request = [notion_title_page_property]::new([rich_text]::ConvertFromObject((Read-Mention $Kind $Content))).ToRequest()
+
+        $request.title[0].type | Should -Be 'text'
+        $request.title[0].text.content | Should -Be 'shown'
+        $request.title[0].text.link.url | Should -Be 'https://example.com'
     }
 }
 

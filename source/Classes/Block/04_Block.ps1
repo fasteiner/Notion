@@ -19,32 +19,6 @@ class notion_block
     {
     }
 
-    # Block with array of children
-    # [notion_block]::new(@($block1,$block2))
-    notion_block([array] $children)
-    {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.children = $children
-        if ($children.count -gt 0)
-        {
-            $this.has_children = $true
-        }
-    }
-    # Block with array of children and parent id
-    # [notion_block]::new(@($block1,$block2), $parent)
-    notion_block([array] $children, [string] $parent)
-    {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.children = $children
-        $this.parent = @{
-            "type"     = "block_id"
-            "block_id" = $parent
-        }
-        if ($children.count -gt 0)
-        {
-            $this.has_children = $true
-        }
-    }
     # Adds the payload of a block, e.g. addChild(@{ rich_text = @() }, "paragraph")
     [void] addChild($child, [string] $type)
     {
@@ -88,13 +62,20 @@ class notion_block
         }
     }
 
+    # $true for a file block whose file is stored by Notion. The API returns its address, but does not accept it.
+    [bool] IsHostedFile()
+    {
+        return $this."$($this.type)" -is [notion_hosted_file]
+    }
+
     # $false for blocks the API cannot create: pages and databases have their own endpoints,
-    # link previews can only be read, and blocks of unknown types have no field with their content
+    # link previews and files stored by Notion can only be read, and blocks of unknown types have no field with their content
     [bool] CanBeCreated()
     {
         $typeName = [string]$this.type
         return $typeName -notin @("child_page", "child_database", "link_preview", "unsupported") -and
-        $null -ne $this.PSObject.Properties[$typeName]
+        $null -ne $this.PSObject.Properties[$typeName] -and
+        -not $this.IsHostedFile()
     }
 
     # The children of the block, from the field of the type (e.g. paragraph.children) and from the block itself
@@ -122,19 +103,24 @@ class notion_block
                 $texts = @($field.Value.Where({ $null -ne $_ }).ForEach({ $_.ToRequest() }))
                 $content | Add-Member -MemberType NoteProperty -Name $field.Name -Value $texts
             }
-            # The expiry time of a file hosted by Notion is read-only, also in an icon
-            foreach ($file in @($content.file, $content.icon.file).Where({ $null -ne $_ }))
+            # The expiry time of a file hosted by Notion is read-only
+            if ($content.file)
             {
-                $file.PSObject.Properties.Remove("expiry_time")
+                $content.file.PSObject.Properties.Remove("expiry_time")
             }
-            # Only a file block has a name, the API refuses it in the other blocks with a file and in icons
+            # The API does not accept an icon hosted by Notion. An update without it keeps the icon.
+            if ($source.icon -is [notion_hosted_file])
+            {
+                $content.PSObject.Properties.Remove("icon")
+            }
+            elseif ($source.icon -is [notion_file])
+            {
+                $content.icon = $source.icon.ToIconRequest()
+            }
+            # Only a file block has a name, the API refuses it in the other blocks with a file
             if ($source -is [notion_file] -and $typeName -ne "file")
             {
                 $content.PSObject.Properties.Remove("name")
-            }
-            if ($source.icon -is [notion_file])
-            {
-                $content.icon = $source.icon.ToIconRequest()
             }
             # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
             foreach ($name in @("rich_text", "caption"))

@@ -43,7 +43,11 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | Unknown types were lost. | They are returned as `notion_unsupported_…` with the original data. |
 | `New-NotionTableRowBlock -CellData @(@($bold, $plain), "c")` created three cells. | It creates two, the first one with two texts. `$null` and `""` are an empty cell, other content that is no text throws. |
 | Dates and decimal numbers in a text had the format of the computer. | The text is the same everywhere: `1.5`, `2026-12-26`, `2026-12-26 17:05`. |
+| `New-NotionParent` without `-Type`, or without `-Id` for a page, database or block, returned a parent that Notion refused, or failed. | It is an error. Only `workspace` needs no ID. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
+| `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. |
+| `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
+| `Get-NotionPageProperty` returned one object for each part. | It returns one complete property, and for a rollup its result. |
 
 ## Changed classes
 
@@ -58,6 +62,7 @@ Only important for scripts that use the classes directly.
 | `$block.quote`, `to_do`, `toggle` and the list items of a new block were `$null`. | They are empty objects, ready for text and children. |
 | `$block.callout.icon` was a `[notion_emoji]`. | It is a `[notion_icon]`: an emoji, a file or an external image. |
 | `column_list` was an array, `column` a hashtable. | Both are objects with a list `children`. |
+| `[notion_block]::new($children)` made a block without a type. | It is gone. Create the block with its command and `-Children`, or call `addChildren()`. |
 | The link of a rich text was a string. | It is an object with `url`. |
 | The type of an icon was a `[notion_icon_type]`. | It is a string. The enum is gone. |
 | `[notion_icon]::Create($null, $null)` returned `$null`. | It throws. |
@@ -72,6 +77,8 @@ Only important for scripts that use the classes directly.
 | The `type` of a property was an enum. | It is a text. `$property.type -eq 'title'` still works. |
 | Wrong input for a property wrote an error and was sent partly. | It throws, or the command writes an error, and nothing is sent. |
 | An option without a color had the color `default`. | `color` is `$null`, and Notion keeps the color. |
+| The options in the definition of a database were `notion_select`, `notion_multi_select_item` or `notion_status`. | They are `notion_select_option`, `notion_multi_select_option` or `notion_status_option`, with a `description`. They are derived from the old classes, so `-is [notion_select]` still works, a comparison of the exact name does not. |
+| An option without a name and an ID was accepted. | It throws. |
 | The date of a mention had `[DateTime]` for `start` and `end`. | It is the same object as in a date property, with text. |
 | `[rich_text]::ConvertFromObject()` returned `$null` for an object without a type. | It throws. |
 | `[rich_text]::ConvertFromMarkdown()` created text that Notion refused. | It is removed. |
