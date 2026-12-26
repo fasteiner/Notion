@@ -21,11 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page and database properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
   lose something: unknown types, relations with more than 25 pages, lists of 25 or more people or mentions,
   verifications by somebody.
 - Page properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
 - Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
   with `original_type` and `raw`.
+- The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
+  `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
@@ -66,6 +70,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 
+- **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
+- **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
+- **Breaking:** the `color` of an option is `$null`, not `default`, when it was not given. Notion then keeps the color it has.
+- **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -130,6 +141,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Columns of a page named `Count` or `Keys` are no longer lost.
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
+- The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 

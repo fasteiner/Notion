@@ -19,7 +19,6 @@
         'New-NotionFile'
         'New-NotionPage'
         'New-NotionParent'
-        'Remove-DefaultPropertyNames'
         'Remove-NotionDatabase'
         'Remove-NotionPage'
         'Remove-NullValuesFromObject'
@@ -158,7 +157,6 @@
             'New-NotionEmoji'
             'New-NotionFile'
             'New-NotionPage'
-            'Remove-DefaultPropertyNames'
             'Remove-NotionDatabase'
             'Remove-NotionPage'
             'Remove-NullValuesFromObject'
@@ -181,7 +179,6 @@
         PSUseSingularNouns = @(
             'Get-NotionBlockChildren'
             'Get-NotionPageChildren'
-            'Remove-DefaultPropertyNames'
             'Test-NotionApiSettings'
         )
     }

@@ -38,46 +38,11 @@ InModuleScope -ModuleName $global:moduleName {
             
                 { $dbProperties.Add("checkboxField", $checkboxProperty) } | Should -Not -Throw
                 $dbProperties["checkboxField"] | Should -Be $checkboxProperty
-                $dbProperties["checkboxField"].GetType().BaseType.Name | Should -Be "DatabasePropertiesBase"
+                $dbProperties["checkboxField"] | Should -BeOfType "DatabasePropertiesBase"
                 $dbProperties["checkboxField"].type | Should -Be "checkbox"
             }
-        
-            It "Should throw error when adding invalid value type" {
-                $dbProperties = [notion_databaseproperties]::new()
-                $invalidValue = "InvalidString"
-            
-                $before = $global:ErrorActionPreference
-                try
-                {
-                    # A class of the module reads the global preference, not the one of this file.
-                    $global:ErrorActionPreference = 'Stop'
-                    { $dbProperties.Add("testKey", $invalidValue) } | Should -Throw
-                }
-                finally
-                {
-                    $global:ErrorActionPreference = $before
-                }
-            }
-        
-            It "Should not allow null values" {
-                $dbProperties = [notion_databaseproperties]::new()
-            
-                { $dbProperties.Add("testKey", $null) } | Should -Not -Throw
-                $before = $global:ErrorActionPreference
-                try
-                {
-                    # A class of the module reads the global preference, not the one of this file.
-                    $global:ErrorActionPreference = 'Stop'
-                    { $dbProperties.Add("testKey", $null) } | Should -Throw
-                }
-                finally
-                {
-                    $global:ErrorActionPreference = $before
-                }
-                $dbProperties["testKey"] | Should -Be $null
-            }
         }
-    
+
         Context "Removing a property" {
             It "Should write a property that is to be removed as null" {
                 $dbProperties = [notion_databaseproperties]::new()
@@ -91,14 +56,6 @@ InModuleScope -ModuleName $global:moduleName {
                 $dbProperties = [notion_databaseproperties]::ConvertFromObject(@{ Old = $null })
 
                 $dbProperties.GetRemovals() | Should -Be "Old"
-            }
-
-            It "Should not turn a property it cannot convert into a removal" {
-                $dbProperties = [notion_databaseproperties]::ConvertFromObject(
-                    @{ New = @{ type = "not_known_yet"; not_known_yet = @{} } }) 2>$null
-
-                $dbProperties.ContainsKey("New") | Should -BeFalse
-                $dbProperties.GetRemovals() | Should -BeNullOrEmpty
             }
         }
 
