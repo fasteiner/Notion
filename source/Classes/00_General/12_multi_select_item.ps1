@@ -14,14 +14,14 @@ class notion_multi_select_item
     notion_multi_select_item([notion_property_color]$color, $name)
     {
         $this.color = $color
-        $this.name = $name
+        $this.name = $name ?? [NullString]::Value
     }
 
     notion_multi_select_item($id, $color, $name)
     {
         $this.color = $color
         $this.id = $id ?? [NullString]::Value
-        $this.name = $name
+        $this.name = $name ?? [NullString]::Value
     }
 
     static [notion_multi_select_item] ConvertFromObject($Value)
@@ -29,6 +29,12 @@ class notion_multi_select_item
         if ($null -eq $Value -or $Value -is [notion_multi_select_item])
         {
             return $Value
+        }
+        if ($Value -is [string])
+        {
+            $option = [notion_multi_select_item]::new()
+            $option.name = $Value
+            return $option
         }
         return [notion_multi_select_item]::new($Value.id, $Value.color, $Value.name)
     }
