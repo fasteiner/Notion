@@ -146,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks store the language in lower case, as the API requires it.
 ### Fixed
 
+- `New-NotionTableBlock` and `New-NotionTableRowBlock` read rich text in the form of the API, also without a type. Before, the cell contained `System.Collections.Hashtable`. Other objects in a cell are written as text instead of being an error.
 - `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty` and `New-NotionStatusDatabaseProperty` keep the
   description and the group of an option, they were lost without a message.
 

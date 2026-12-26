@@ -351,5 +351,12 @@ Describe "New-NotionTableBlock" {
             $cell.Count | Should -Be 3
             -join $cell.ForEach({ $_.text.content }) | Should -Be $text
         }
+
+        It "Should show rich text without a type in a cell, as in the examples of Notion" {
+            $table = New-NotionTableBlock -TableData ([pscustomobject]@{ Name = @{ text = @{ content = "Milk"; link = @{ url = "https://example.com" } } } })
+            $text = $table.ToRequest().table.children[1].table_row.cells[0][0].text
+            $text.content | Should -Be "Milk"
+            $text.link.url | Should -Be "https://example.com"
+        }
     }
 }

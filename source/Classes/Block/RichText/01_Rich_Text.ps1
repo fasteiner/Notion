@@ -134,11 +134,40 @@ class rich_text
         {
             return $Value.OriginalString
         }
-        if ($Value -is [System.IFormattable] -and $Value -isnot [enum])
+        # PowerShell calls every custom object formattable, but it has no such ToString()
+        if ($Value -is [System.IFormattable] -and $Value -isnot [enum] -and $Value -isnot [System.Management.Automation.PSCustomObject])
         {
             return $Value.ToString($null, $culture)
         }
         return "$Value"
+    }
+
+    # The type of an object without one, or $null: the examples of Notion leave it out, the content tells what it is
+    hidden static [string] FindType($Value)
+    {
+        $found = @(@("text", "mention", "equation").Where({ $null -ne $Value.$_ }))
+        return $found.Count -eq 1 ? $found[0] : $null
+    }
+
+    # $true for rich text and for an object that describes one. An object that only has a field with such a name,
+    # for example a text column, is none.
+    static [bool] IsRichText($Value)
+    {
+        if ($Value -is [rich_text])
+        {
+            return $true
+        }
+        $isObject = { param ($item) $item -is [System.Collections.IDictionary] -or $item -is [System.Management.Automation.PSCustomObject] }
+        if (-not (& $isObject $Value))
+        {
+            return $false
+        }
+        if ($Value.type)
+        {
+            return [string]$Value.type -in @("text", "mention", "equation")
+        }
+        $typeName = [rich_text]::FindType($Value)
+        return $typeName -and (& $isObject $Value.$typeName)
     }
 
     # Converts one or more values. $null and empty strings are left out.
@@ -179,13 +208,11 @@ class rich_text
         $typeName = [string]$Value.type
         if (-not $typeName)
         {
-            # The examples of Notion leave out the type, the content tells what it is
-            $found = @(@("text", "mention", "equation").Where({ $null -ne $Value.$_ }))
-            if ($found.Count -ne 1)
+            $typeName = [rich_text]::FindType($Value)
+            if (-not $typeName)
             {
                 throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing, and there is not exactly one of text, mention and equation.")
             }
-            $typeName = $found[0]
         }
         $rich_text = switch ($typeName)
         {
