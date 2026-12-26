@@ -6,33 +6,49 @@ function New-NotionColumnBlock
 
     .DESCRIPTION
         This function creates a new instance of the notion_column_block class.
-        You can create an empty column block or provide child blocks for the column.
+        Columns are placed in a column list, see New-NotionColumnListBlock.
 
     .PARAMETER Children
         The child blocks to include in the column.
 
-    .EXAMPLE
-        New-NotionColumnBlock -Children $childBlocks
+    .PARAMETER WidthRatio
+        The width of the column relative to the others in the list, a number between 0 and 1.
+        The widths of all columns in a list should add up to 1. Without it, all columns have the same width.
 
     .EXAMPLE
-        New-NotionColumnBlock
+        New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "Text")
+
+        Creates a column with one paragraph.
+
+    .EXAMPLE
+        $left = New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "narrow") -WidthRatio 0.25
+        $right = New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "wide") -WidthRatio 0.75
+        New-NotionColumnListBlock -Children $left, $right
+
+        Creates a narrow and a wide column side by side.
 
     .OUTPUTS
         notion_column_block
+
+    .LINK
+        https://developers.notion.com/reference/block#column-list-and-column
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
+    [OutputType([notion_column_block])]
     param (
-        [Parameter(ParameterSetName = 'Default')]
-        [object[]]$Children
+        [Parameter(HelpMessage = "The blocks of the column")]
+        [object[]]$Children = @(),
+
+        [Parameter(HelpMessage = "The width of the column, a number between 0 and 1")]
+        [double]$WidthRatio
     )
 
-    if ($PSBoundParameters.ContainsKey('Children'))
+    process
     {
-        $obj = [notion_column_block]::new($Children)
+        if ($PSBoundParameters.ContainsKey('WidthRatio'))
+        {
+            return [notion_column_block]::new($Children, $WidthRatio)
+        }
+        return [notion_column_block]::new($Children)
     }
-    else
-    {
-        $obj = [notion_column_block]::new()
-    }
-    return $obj
 }

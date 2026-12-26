@@ -1,5 +1,10 @@
 class numbered_list_item_structure : notion_text_block_structure
 {
+    # Read only, and only present on the first item of a list. $null: the list starts at 1.
+    [Nullable[int]] $list_start_index
+    # Read only: numbers, letters or roman
+    [object] $list_format
+
     numbered_list_item_structure() : base()
     {
     }
@@ -20,6 +25,8 @@ class numbered_list_item_structure : notion_text_block_structure
         }
         $structure = [numbered_list_item_structure]::new()
         $structure.SetTextProperties($Value)
+        $structure.list_start_index = $Value.list_start_index
+        $structure.list_format = $Value.list_format
         return $structure
     }
 }
@@ -42,6 +49,15 @@ class notion_numbered_list_item_block : notion_block
     notion_numbered_list_item_block($rich_text, $color)
     {
         $this.numbered_list_item = [numbered_list_item_structure]::new($rich_text, $color)
+    }
+
+    [PSCustomObject] ToRequest()
+    {
+        $request = ([notion_block]$this).ToRequest()
+        # Notion refuses both fields in requests
+        $request.numbered_list_item.PSObject.Properties.Remove("list_start_index")
+        $request.numbered_list_item.PSObject.Properties.Remove("list_format")
+        return $request
     }
 
     static [notion_numbered_list_item_block] ConvertFromObject($Value)

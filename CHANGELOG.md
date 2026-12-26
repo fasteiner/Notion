@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `New-NotionColumnBlock -WidthRatio` sets the width of a column, and the width is read.
+- `New-NotionSyncedBlock -Children` creates an original with content, `-SyncedFrom` creates a copy of it.
+- Numbered list items tell the start and the format of their list (read only).
 - Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
   `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
   Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
