@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
 
 - `Move-NotionPage` moves a page below another page (#83)
+
+- Page content as Markdown: `Get-NotionPageMarkdown` reads it (also into a file), `Add-NotionPageMarkdown` inserts,
+  `Update-NotionPageMarkdown` replaces a text and `Set-NotionPageMarkdown` replaces the whole content (#84)
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
@@ -261,6 +264,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
+- Code blocks store the language in lower case, as the API requires it.
 
 ### Fixed
 
