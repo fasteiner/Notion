@@ -41,4 +41,9 @@ class rich_text_mention_database : rich_text_mention_base
     {
         return [rich_text_mention_database]::new([rich_text_mention_database_structure]::ConvertFromObject($Value))
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return [PSCustomObject]@{ id = $this.database.id }
+    }
 }

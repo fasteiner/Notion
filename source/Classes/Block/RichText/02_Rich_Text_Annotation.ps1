@@ -65,4 +65,16 @@ class notion_annotation
         $annotation.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
         return $annotation
     }
+
+    [PSCustomObject] ToRequest()
+    {
+        return [PSCustomObject]@{
+            bold          = $this.bold
+            italic        = $this.italic
+            strikethrough = $this.strikethrough
+            underline     = $this.underline
+            code          = $this.code
+            color         = $this.color.ToString()
+        }
+    }
 }

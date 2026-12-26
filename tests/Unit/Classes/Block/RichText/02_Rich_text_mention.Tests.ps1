@@ -125,6 +125,36 @@ Describe "rich_text_mention" {
         }
     }
 
+    Context "ToRequest" {
+        It "Should send only what the API accepts for a <Type> mention" -ForEach @(
+            @{ Type = "database"; Content = '{"id":"1"}'; Expected = '{"id":"1"}' }
+            @{ Type = "page"; Content = '{"id":"1"}'; Expected = '{"id":"1"}' }
+            @{ Type = "user"; Content = '{"object":"user","id":"1","type":"person","name":"A","avatar_url":null}'; Expected = '{"id":"1"}' }
+            @{ Type = "custom_emoji"; Content = '{"id":"1","name":"bufo","url":"https://example.com/bufo.png"}'; Expected = '{"id":"1"}' }
+            @{ Type = "date"; Content = '{"start":"2022-12-16","end":null,"time_zone":null}'; Expected = '{"start":"2022-12-16"}' }
+            @{ Type = "date"; Content = '{"start":"2022-12-16","end":"2022-12-18"}'; Expected = '{"start":"2022-12-16","end":"2022-12-18"}' }
+            @{ Type = "template_mention"; Content = '{"type":"template_mention_date","template_mention_date":"now"}'; Expected = '{"type":"template_mention_date","template_mention_date":"now"}' }
+            @{ Type = "template_mention"; Content = '{"type":"template_mention_user","template_mention_user":"me"}'; Expected = '{"type":"template_mention_user","template_mention_user":"me"}' }
+        ) {
+            $request = [rich_text]::ConvertFromObject((New-ApiMention -Type $Type -Content $Content)).ToRequest()
+
+            $request.PSObject.Properties.Name | Should -Be @("type", "mention", "annotations")
+            $request.mention | ConvertTo-Json -Depth 20 -Compress | Should -BeExactly "{`"type`":`"$Type`",`"$Type`":$Expected}"
+        }
+
+        It "Should send a <Type> mention, which the API does not accept, as text with its link" -ForEach @(
+            @{ Type = "link_preview"; Content = '{"url":"https://example.com"}' }
+            @{ Type = "link_mention"; Content = '{"href":"https://example.com","title":"Example"}' }
+            @{ Type = "brand_new"; Content = '{"answer":42}' }
+        ) {
+            $request = [rich_text]::ConvertFromObject((New-ApiMention -Type $Type -Content $Content -PlainText "shown" -Href '"https://example.com"')).ToRequest()
+
+            $request.type | Should -Be "text"
+            $request.text | ConvertTo-Json -Compress | Should -BeExactly '{"content":"shown","link":{"url":"https://example.com"}}'
+            $request.annotations.italic | Should -BeTrue
+        }
+    }
+
     Context "In a block" {
         It "Should not make a block with a date mention unreadable" {
             $value = [PSCustomObject]@{ type = "paragraph"; paragraph = [PSCustomObject]@{ rich_text = @((New-ApiMention -Type "date" -Content '{"start":"2022-12-16","end":null}')) } }

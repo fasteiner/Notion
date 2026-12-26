@@ -24,4 +24,9 @@ class rich_text_mention_user : rich_text_mention_base
         $rich_text_mention_user.user = [notion_user]::ConvertFromObject($value)
         return $rich_text_mention_user
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return [PSCustomObject]@{ id = $this.user.id }
+    }
 }

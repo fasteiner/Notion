@@ -220,4 +220,40 @@ class rich_text
         }
         return $rich_text
     }
+
+    # The rich text as the API expects it in a request: type, the field of the type and the annotations.
+    # plain_text and href are read-only and left out.
+    [PSCustomObject] ToRequest()
+    {
+        $request = $this.GetRequestContent()
+        if ($null -eq $request)
+        {
+            # Nothing the API accepts, e.g. the preview of a link: send the visible text instead of losing it
+            $request = [rich_text]::NewTextRequest($this.plain_text, $this.href)
+        }
+        if ($this.annotations)
+        {
+            $request | Add-Member -MemberType NoteProperty -Name "annotations" -Value $this.annotations.ToRequest()
+        }
+        return $request
+    }
+
+    # Overridden by the derived classes. $null: the API does not accept the content in a request.
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return $null
+    }
+
+    hidden static [PSCustomObject] NewTextRequest([string] $content, $url)
+    {
+        $text = [PSCustomObject]@{ content = $content }
+        if ($url)
+        {
+            $text | Add-Member -MemberType NoteProperty -Name "link" -Value ([PSCustomObject]@{ url = [string]$url })
+        }
+        return [PSCustomObject]@{
+            type = "text"
+            text = $text
+        }
+    }
 }

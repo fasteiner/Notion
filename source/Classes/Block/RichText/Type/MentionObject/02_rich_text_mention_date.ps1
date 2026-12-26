@@ -85,4 +85,17 @@ class rich_text_mention_date : rich_text_mention_base
         $mention.date = [rich_text_mention_date_structure]::ConvertFromObject($Value)
         return $mention
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        $content = [PSCustomObject]@{ start = $this.date.start }
+        foreach ($name in @("end", "time_zone"))
+        {
+            if ($this.date.$name)
+            {
+                $content | Add-Member -MemberType NoteProperty -Name $name -Value $this.date.$name
+            }
+        }
+        return $content
+    }
 }
