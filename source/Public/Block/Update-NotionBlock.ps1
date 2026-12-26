@@ -8,7 +8,7 @@ function Update-NotionBlock
         Replaces the content of a block. The children of the block are not changed, see Add-NotionBlock and Remove-NotionBlock.
 
     .PARAMETER BlockId
-        The id of the block.
+        The id of the block to update.
 
     .PARAMETER Properties
         The new content, for example @{ paragraph = @{ rich_text = @(...) } }.
@@ -17,16 +17,16 @@ function Update-NotionBlock
         A changed block, for example from Get-NotionBlock.
 
     .EXAMPLE
-        $block = Get-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc"
-        $block.to_do.checked = $true
-        $block | Update-NotionBlock
+        Update-NotionBlock -BlockId $blockId -Properties @{ to_do = @{ checked = $true } }
 
         Checks a to-do.
 
     .EXAMPLE
-        Update-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc" -Properties @{ to_do = @{ checked = $true } }
+        $block = New-NotionParagraphBlock -RichText "New text"
+        $block.id = $blockId
+        $block | Update-NotionBlock
 
-        Does the same without reading the block.
+        Replaces the text of a paragraph.
 
     .OUTPUTS
         notion_block
@@ -58,9 +58,10 @@ function Update-NotionBlock
         {
             $id = $Block.id
             $type = [string]$Block.type
-            # The children have their own endpoint, the width of a table is fixed when it is created
+            # The children have their own endpoint, the width of a table is fixed when it is created.
+            # The API rejects the kind of a file, and a file hosted by Notion.
             $body = @{
-                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width, type, file
                 in_trash = $Block.in_trash
             }
         }

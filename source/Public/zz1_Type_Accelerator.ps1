@@ -91,6 +91,7 @@ $ExportableTypes = @(
     [notion_transcription_block]
     [notion_text_block_structure]
     [notion_unique_id]
+    [notion_unsupported_object]
     [notion_unsupported_block]
     [notion_user]
     [notion_verification]
@@ -102,10 +103,11 @@ $ExportableTypes = @(
     [rich_text_equation_structure]
     [rich_text_mention]
     [rich_text_mention_base]
+    [rich_text_mention_custom_emoji]
     [rich_text_mention_database]
     [rich_text_mention_database_structure]
     [rich_text_mention_date]
-    [rich_text_mention_date_structure]
+    [rich_text_mention_link_mention]
     [rich_text_mention_link_preview]
     [rich_text_mention_page]
     [rich_text_mention_page_structure]
@@ -113,12 +115,19 @@ $ExportableTypes = @(
     [rich_text_mention_template_mention_structure_base]
     [rich_text_mention_template_mention_template_mention_date_structure]
     [rich_text_mention_template_mention_template_mention_user_structure]
+    [rich_text_mention_unsupported]
     [rich_text_mention_user]
     [rich_text_text]
     [rich_text_text_structure]
 
     # Database
     [notion_database]
+
+    # Filters and sorts of a database query
+    [notion_filter]
+    [notion_property_filter]
+    [notion_compound_filter]
+    [notion_sort]
     
     # DatabaseProperties
     [notion_databaseproperties]

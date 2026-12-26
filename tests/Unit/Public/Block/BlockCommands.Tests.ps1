@@ -112,5 +112,15 @@ Describe "Commands that create blocks" {
             }
             $texts.ForEach({ $_.annotations.bold }) | Should -Be @($true, $true, $true)
         }
+
+        It "Should turn numbers and dates into text" {
+            (1..3 | New-NotionParagraphBlock).ForEach({ $_.paragraph.rich_text[0].text.content }) | Should -Be @("1", "2", "3")
+            $day = [datetime]::new(2026, 12, 26)
+            (New-NotionHeadingBlock -RichText $day -Level 1).heading_1.rich_text[0].text.content | Should -Be "2026-12-26"
+        }
+
+        It "Should throw for an object that is no text" {
+            { New-NotionParagraphBlock -RichText ([pscustomobject]@{ a = 1 }) } | Should -Throw "*not a rich text object*"
+        }
     }
 }

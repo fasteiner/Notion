@@ -2,11 +2,11 @@ function Send-NotionBlockRequest
 {
     <#
     .SYNOPSIS
-        Sends blocks as children of a page or block, in parts of 100.
+        Sends blocks as children of a page or block, in parts the API accepts.
 
     .DESCRIPTION
-        The API accepts at most 100 blocks in one list and two levels of children in one request. Everything beyond
-        that, for example more rows of a table, is added in further requests once its parent exists.
+        See Split-NotionBlockRequest for the limits of the API. Everything beyond them, for example more rows of
+        a table, is added in further requests once its parent exists.
         Stops at the first request that fails. It never throws because of a failed request, so that the caller
         always learns what has been added.
 
@@ -41,13 +41,31 @@ function Send-NotionBlockRequest
         [hashtable]$Option = @{}
     )
 
-    $limit = 100
-    $starts = @(for ($start = 0; $start -lt $Children.Count; $start += $limit) { $start })
+    # Parts of at most 100 blocks, and 1,000 with all their children
+    $parts = [System.Collections.Generic.List[object]]::new()
+    $size = 0
+    foreach ($child in $Children)
+    {
+        $later = @(Split-NotionBlockRequest -Block $child)
+        $childSize = Measure-NotionBlockRequest -Block $child
+        if ($parts.Count -eq 0 -or $parts[-1].Blocks.Count -ge 100 -or $size + $childSize -gt 1000)
+        {
+            $parts.Add(@{ Blocks = [System.Collections.Generic.List[object]]::new(); Later = [System.Collections.Generic.List[object]]::new() })
+            $size = 0
+        }
+        foreach ($rest in $later)
+        {
+            $rest.Path[0] = $parts[-1].Blocks.Count
+            $parts[-1].Later.Add($rest)
+        }
+        $parts[-1].Blocks.Add($child)
+        $size += $childSize
+    }
     # Every part is inserted at the same place. At the start or after a block the last part therefore has to go first.
     $lastFirst = $null -ne $Option.position
     if ($lastFirst)
     {
-        [array]::Reverse($starts)
+        $parts.Reverse()
     }
     $laterOption = $Option.Clone()
     $laterOption.Remove('position')
@@ -57,17 +75,15 @@ function Send-NotionBlockRequest
         Problem = $null
         Cause   = $null
     }
-    foreach ($start in $starts)
+    foreach ($part in $parts)
     {
-        $part = @($Children[$start..([Math]::Min($start + $limit, $Children.Count) - 1)])
-        $later = @(Split-NotionBlockRequest -Block $part)
         $body = $Option.Clone()
-        $body.children = $part
+        $body.children = $part.Blocks.ToArray()
         $response = @()
         try
         {
             # With a position the API also returns the blocks behind the new ones
-            $response = @(Invoke-NotionApiCall -Uri "/blocks/$ParentId/children" -Method PATCH -Body $body).Where({ $null -ne $_ }, 'First', $part.Count)
+            $response = @(Invoke-NotionApiCall -Uri "/blocks/$ParentId/children" -Method PATCH -Body $body).Where({ $null -ne $_ }, 'First', $part.Blocks.Count)
         }
         catch
         {
@@ -82,7 +98,7 @@ function Send-NotionBlockRequest
         }
         $result.Added.InsertRange(($lastFirst ? 0 : $result.Added.Count), $response)
 
-        foreach ($rest in $later)
+        foreach ($rest in $part.Later)
         {
             $inside = $null
             try

@@ -32,12 +32,13 @@ class meeting_notes_structure
     [meeting_notes_calendar_event] $calendar_event
     [meeting_notes_recording] $recording
 
-    static [string] ConvertToTimestamp($Value)
+    static [object] ConvertToTimestamp($Value)
     {
         # ConvertFrom-Json turns the timestamps into DateTime objects
         if (-not $Value)
         {
-            return $null
+            # Not $null: a [string] field would turn it into an empty text
+            return [NullString]::Value
         }
         return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName "meeting_notes"
     }
@@ -46,7 +47,7 @@ class meeting_notes_structure
     {
         $notes = [meeting_notes_structure]::new()
         $notes.is_full_page = [bool] $Value.is_full_page
-        $notes.status = $Value.status
+        $notes.status = $Value.status ?? [NullString]::Value
         if ($Value.title)
         {
             $notes.title = [rich_text]::ConvertFromObjects($Value.title)
@@ -54,9 +55,9 @@ class meeting_notes_structure
         if ($Value.children)
         {
             $notes.children = [meeting_notes_children]::new()
-            $notes.children.summary_block_id = $Value.children.summary_block_id
-            $notes.children.notes_block_id = $Value.children.notes_block_id
-            $notes.children.transcript_block_id = $Value.children.transcript_block_id
+            $notes.children.summary_block_id = $Value.children.summary_block_id ?? [NullString]::Value
+            $notes.children.notes_block_id = $Value.children.notes_block_id ?? [NullString]::Value
+            $notes.children.transcript_block_id = $Value.children.transcript_block_id ?? [NullString]::Value
         }
         if ($Value.calendar_event)
         {
@@ -64,7 +65,7 @@ class meeting_notes_structure
             $notes.calendar_event.start_time = [meeting_notes_structure]::ConvertToTimestamp($Value.calendar_event.start_time)
             $notes.calendar_event.end_time = [meeting_notes_structure]::ConvertToTimestamp($Value.calendar_event.end_time)
             $notes.calendar_event.attendees = @($Value.calendar_event.attendees).Where({ $_ })
-            $notes.calendar_event.event_id = $Value.calendar_event.event_id
+            $notes.calendar_event.event_id = $Value.calendar_event.event_id ?? [NullString]::Value
         }
         if ($Value.recording)
         {

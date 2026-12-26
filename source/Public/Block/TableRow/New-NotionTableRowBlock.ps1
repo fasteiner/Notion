@@ -12,7 +12,7 @@ function New-NotionTableRowBlock
         The cells: strings, other simple values or rich text objects.
 
     .EXAMPLE
-        New-NotionTableRowBlock -CellData "Milk", 2 | Add-NotionBlock -BlockId $table.id
+        New-NotionTableRowBlock -CellData "Milk", 2 | Add-NotionBlock -BlockId $blockId
 
         Adds a row with two cells to a table.
 

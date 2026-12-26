@@ -40,7 +40,7 @@ function Remove-NullValuesFromObject
 
     #>
     [CmdletBinding()]
-    [OutputType([PSCustomObject])]
+    [OutputType([PSCustomObject], [object[]])]
     param (
         [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
         [object]$InputObject
@@ -48,6 +48,24 @@ function Remove-NullValuesFromObject
 
     process
     {
+        if ($InputObject -is [string] -or $InputObject -is [valuetype])
+        {
+            return $InputObject
+        }
+        if ($InputObject -is [array])
+        {
+            $cleanedItems = @(
+                foreach ($item in $InputObject)
+                {
+                    if ($null -ne $item)
+                    {
+                        # The comma keeps an array inside the array together, e.g. the cells of a table row
+                        , (Remove-NullValuesFromObject -InputObject $item)
+                    }
+                }
+            )
+            return , $cleanedItems
+        }
         # Return an empty object if there are no properties
         if ($InputObject.Count -eq 0)
         {
@@ -85,22 +103,7 @@ function Remove-NullValuesFromObject
                         # Skip empty arrays
                         continue :loop
                     }
-                    $cleanedArray = @()
-                    :cleanArrayLoop foreach ($item in $property.Value)
-                    {
-                        if ( $null -eq $item )
-                        {
-                            continue :cleanArrayLoop
-                        }
-                        if ($item -is [array])
-                        {
-                            $cleanedArray += , @($(Remove-NullValuesFromObject -InputObject $item))
-                        }
-                        else
-                        {
-                            $cleanedArray += $(Remove-NullValuesFromObject -InputObject $item)
-                        }
-                    }
+                    $cleanedArray = Remove-NullValuesFromObject -InputObject $property.Value
                     if ( $cleanedArray.Count -eq 0 )
                     {
                         # Skip empty arrays
@@ -108,18 +111,9 @@ function Remove-NullValuesFromObject
                     }
                     $outputObject | Add-Member -MemberType NoteProperty -Name $property.Name -Value $cleanedArray
                 }
-                elseif ($property.Value -is [Object] ) 
+                elseif ($property.Value -is [Object] )
                 {
-                    $nestedObject = $null
-                    try
-                    {
-                        $nestedObject = Remove-NullValuesFromObject -InputObject $property.Value                        
-                    }
-                    catch
-                    {
-                        Write-Host "Error in property: $($property.Name)" -ForegroundColor Red
-                        Write-Host $_.Exception.Message -ForegroundColor Red                        
-                    }
+                    $nestedObject = Remove-NullValuesFromObject -InputObject $property.Value
                     $outputObject | Add-Member -MemberType NoteProperty -Name $property.Name -Value $nestedObject
                 }
                 else
