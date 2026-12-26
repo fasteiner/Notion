@@ -51,12 +51,16 @@ function Set-NotionTestConnection
     # The connection as Connect-Notion keeps it, without asking the API.
     param ([string]$Uri, [string]$Token)
 
-    & (Get-Module -Name Notion) {
-        param ($Uri, $Token)
-        $script:NotionApiUri = $Uri
-        $script:NotionAPIVersion = '2022-06-28'
-        $script:NotionAPIKey = if ($Token) { ConvertTo-SecureString -String $Token -AsPlainText -Force }
-    } $Uri $Token
+    # Other test files import the module too: every loaded copy gets the connection.
+    foreach ($module in Get-Module -Name Notion)
+    {
+        & $module {
+            param ($Uri, $Token)
+            $script:NotionApiUri = $Uri
+            $script:NotionAPIVersion = '2022-06-28'
+            $script:NotionAPIKey = if ($Token) { ConvertTo-SecureString -String $Token -AsPlainText -Force }
+        } $Uri $Token
+    }
 }
 
 function Start-NotionTestServer
