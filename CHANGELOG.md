@@ -17,8 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
   Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
 - Database properties `button`, `place` and `verification`, page properties `button` and `place`.
+- `Send-NotionFile` uploads a local file, large ones in parts, and returns a file object for a block, a file property, an
+  icon or a cover. `Get-NotionFileUpload` shows the uploads (#86, #60)
+- **`Get-NotionCustomEmoji`** lists the custom emojis of the workspace, or finds one by its exact name.
+  The result can be used as an icon.
+- **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
+- Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
+  type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - **Query a database:** `Get-NotionDatabaseEntry` returns the entries of a database, with `-Filter`, `-Sort`, `-Property` and `-First` (#82).
 - **Filters and sorts:** `New-NotionFilter` and `New-NotionSort` create the new classes `notion_property_filter`, `notion_compound_filter` and `notion_sort`; a hashtable in the format of the API works too (#82).
+  A time without an offset is the local time, and a text that is no date is refused.
 - **Search:** `Search-Notion` finds pages and databases by title (#43).
 
 - `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
@@ -47,7 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
-
 - `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
 - `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
 - `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
@@ -67,6 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
 ### Changed
 
+- **Breaking:** a file of an unknown type throws an error instead of returning nothing with an error message
+- **Breaking:** the `type` of an emoji is a string now, the enum `notion_icon_type` is gone.
+- **Breaking:** `[notion_icon]::Create()` throws when neither a URL nor an expiry time is given.
+  Before, it wrote an error and returned `$null`.
 - **Breaking:** `New-NotionDatabase` creates the database in Notion; before, it only returned an object.
   `Add-NotionDatabaseToParent` is an alias of it. New: `-Description`, `-Icon`, `-Cover`, `-IsInline`.
 - **Breaking:** `Edit-NotionDatabase` is now `Update-NotionDatabase`, `Move-NotionDatabaseToArchive` is now
@@ -91,11 +103,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `New-NotionPage` writes the error `InvalidPage` instead of sending an incomplete page.
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
-
-
+- **Breaking:** `[notion_page]::ConvertFromObject()` throws for something that is no page. Before, it returned `$null`.
 - **Breaking:** `Get-NotionPageProperty` returns a title, text, relation or people as one complete property, not one object
   for each part, and the result of a rollup, not the related pages.
 - **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+
+- `Move-NotionPage` moves a page below another page (#83)
+
+- Page content as Markdown: `Get-NotionPageMarkdown` reads it (also into a file), `Add-NotionPageMarkdown` inserts,
+  `Update-NotionPageMarkdown` replaces a text and `Set-NotionPageMarkdown` replaces the whole content (#84)
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -115,7 +132,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
 - Code blocks store the language in lower case, as the API requires it.
-
 ### Fixed
 
 - `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty` and `New-NotionStatusDatabaseProperty` keep the
@@ -140,6 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new multi-select option gets no invented id.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+
 ### Added
 
 - `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
@@ -171,6 +188,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
 
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
+- **Comments:** `Get-NotionComment` lists the comments of a page (`-PageId`, `-Page`) or a block
+  (`-BlockId`, `-Block`), complete across all pages of the answer (`-First`, `-PageSize` limit it),
+  and retrieves one comment (`-CommentId`). `Add-NotionComment` adds a comment to a page, a block
+  or a parent object, or a reply to a discussion (`-DiscussionId`); it can show a custom author name
+  (`-DisplayName`, `-DisplayNameType`) and attach up to three uploaded files (`-FileUploadId`).
+  `New-NotionComment` builds a comment object locally for `Add-NotionComment -Comment`.
+- **Comments:** `Update-NotionComment` changes the text of a comment, `Remove-NotionComment` deletes
+  one (with `-WhatIf` and confirmation). Notion allows both only for comments of the same
+  integration; for others the commands say so instead of a bare "not found".
+  `Add-NotionComment` also supports `-WhatIf` and `-Confirm`; rich text that cannot be converted
+  ends in an error without a request.
+- **Tests:** unit tests for the `notion_comment` class and the comment commands, and an integration
+  test that comments on its own test page.
 
 ### Changed
 
@@ -218,7 +248,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
-- **Build:** GitHub Actions and build modules are pinned to fixed versions. The project page is built
+- **Build:** GitHub Actions and all build modules, also those the build modules need, are pinned to
+  fixed versions. The project page is built
   by `.build/New-ProjectPage.ps1` instead of two foreign actions.
 - **Version:** the next release is 1.0.0.
 - **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
@@ -258,7 +289,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `$null` and an empty string create an empty cell.
 - **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
 
-
 ### Removed
 
 - **Breaking:** `[rich_text]::ConvertFromMarkdown()`, which created text the API rejects and lost characters.
@@ -267,8 +297,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
 - `New-NotionRichText -MarkdownText`, which was never implemented.
-
-
 - **Breaking:** `Invoke-NotionApiCall` returns complete lists. Before, a list ended after 100 items without a hint. Use `-First` for fewer.
 - **Breaking:** an empty list returns nothing instead of the list object.
 - **Breaking:** a request that fails writes one error with a category, an error id (for example `Notion.object_not_found`) and Notion's explanation. This includes a lost connection, which was silent before. `-ErrorAction Stop` with `try` and `catch` works.
@@ -285,6 +313,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The module can be imported while another copy of it is loaded (a second version, or another folder).
+  Before, that failed with "Accelerator already exists". Removing the module no longer writes a `True`
+  for each class.
 - **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
   cannot be read is returned as `notion_unsupported_object` with the original data, and a "template"
   no longer ends the conversion. `$null` returns nothing, an object that is converted already comes
@@ -303,6 +334,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `[notion_relation_database_property]::new()` works. A relation without a database is refused, not sent.
+- `[notion_page]::new($parent, $properties)` takes properties as a hashtable.
 - `Get-NotionPageProperty` returns an empty property as such, not nothing. Pages and page ids can be piped in, and names work.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
   `-Confirm` work now, databases and property objects can be piped in.
@@ -313,8 +346,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The changelog workflow passes its token under the name the build task reads.
 - `New-NotionFile` accepts `-Url` together with `-Caption` and `-ExpiryTime`, takes type, name and address by position, and no longer needs an expiry time for a file hosted by Notion.
 
+- `notion_comment` reads comments as the API returns them: parent (page or block), author,
+  several rich text parts, `attachments` and `display_name`; a reply to a discussion needs no parent,
+  and given creation and edit times are kept.
+
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - `-First` with more items than one answer holds no longer runs forever.
 - A body that cannot become JSON is an error. Before, the request was sent without its body.
 - An answer that is not from Notion, for example the sign-in page of a proxy, is an error.
@@ -334,7 +372,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The unused Active Directory parameters of the internal log function.
 - **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
+
 ### Changed
 
 - Code blocks store the language in lower case, as the API requires it.
@@ -362,7 +402,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 
 - `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children, 500 KB) and sends more in several requests. If one fails, an error says what was added.
-- `New-NotionTableBlock` reads a column named `Keys` correctly.
+- `New-NotionTableBlock` reads a column named `Keys` correctly, and leaves a missing value in a column named `Count` or `Length` empty.
 - Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.

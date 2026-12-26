@@ -46,7 +46,9 @@ function ConvertTo-NotionTableRowData
         $cells = [object[]]::new($names.Count)
         for ($column = 0; $column -lt $names.Count; $column++)
         {
-            $cells[$column] = $item -is [System.Collections.IDictionary] ? $item[$names[$column]] : $item.($names[$column])
+            # Not $item.Count: PowerShell answers 1 for every object that has no such property
+            $name = $names[$column]
+            $cells[$column] = $item -is [System.Collections.IDictionary] ? $item[$name] : $item.PSObject.Properties[$name].Value
         }
         $rows.Add($cells)
     }

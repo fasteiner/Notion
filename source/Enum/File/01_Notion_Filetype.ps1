@@ -3,4 +3,5 @@ enum notion_filetype
 {
     file
     external
+    file_upload
 }
