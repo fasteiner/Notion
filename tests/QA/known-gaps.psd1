@@ -89,7 +89,6 @@
         'Add-NotionHeaderToBlock #2'
         'Add-NotionPageToDatabase #1'
         'Connect-Notion #1'
-        'ConvertTo-NotionObject #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
@@ -133,7 +132,6 @@
             'Add-NotionPageToDatabase'
             'Connect-Notion'
             'ConvertTo-NotionFormattedDateTime'
-            'ConvertTo-NotionObject'
             'Disconnect-Notion'
             'Edit-NotionDatabase'
             'Get-NotionBlock'
@@ -188,7 +186,6 @@
             'Remove-NotionDatabaseProperty'
         )
         PSUseBOMForUnicodeEncodedFile = @(
-            'ConvertTo-NotionObject'
             'New-NotionEmoji'
             'New-NotionPage'
         )
