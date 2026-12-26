@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
+- Options of select, multi-select and status properties: `-Description` and, for a status, `-Group` in
+  `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty`, `New-NotionStatusDatabaseProperty` and
+  `New-NotionDatabaseProperty`. More than 1000 options, which Notion refuses, are an error right away.
 
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what

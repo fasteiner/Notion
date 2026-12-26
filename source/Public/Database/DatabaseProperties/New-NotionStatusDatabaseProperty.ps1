@@ -10,7 +10,7 @@ function New-NotionStatusDatabaseProperty
         Without options, Notion uses "Not started", "In progress" and "Done".
 
     .PARAMETER Name
-        The options: names, or objects with name, color and id. All of them, also from the pipeline, become the
+        The options: names, or objects with name, color, description, group and id. All of them, also from the pipeline, become the
         options of one property. The options of a property that was read can be given as they are.
 
     .PARAMETER Color
@@ -20,8 +20,17 @@ function New-NotionStatusDatabaseProperty
     .PARAMETER Id
         The ID of an option that already exists in Notion. Only with a single name.
 
+    .PARAMETER Description
+        The description of the options. An object with a description keeps its own.
+        An empty text removes the description of an option that already exists, $null changes nothing.
+
+    .PARAMETER Group
+        The group of the options: To-do, In progress or Complete. An object with a group keeps its own.
+        Without a group, Notion puts new options into To-do. Groups can be renamed in Notion, but the API knows
+        only these names.
+
     .INPUTS
-        [string], or objects with name, color and id
+        [string], or objects with name, color, description, group and id
 
     .OUTPUTS
         [notion_status_database_property]
@@ -36,10 +45,16 @@ function New-NotionStatusDatabaseProperty
 
         Makes a property with two options in different colors.
 
+    .EXAMPLE
+        New-NotionStatusDatabaseProperty -Name "Shipped" -Color green -Group "Complete" -Description "The customer has it"
+
+        Makes a property with an option in the group "Complete".
+
     .LINK
         https://developers.notion.com/reference/property-object
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Passed on with PSBoundParameters.')]
     [CmdletBinding()]
     [OutputType([notion_status_database_property])]
     param (
@@ -51,41 +66,32 @@ function New-NotionStatusDatabaseProperty
         [string]$Color,
 
         [Parameter()]
-        [string]$Id
+        [string]$Id,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$Description,
+
+        [Parameter()]
+        [ValidateSet('To-do', 'In progress', 'Complete')]
+        [string]$Group
     )
 
     begin
     {
-        $property = [notion_status_database_property]::new()
         $options = [System.Collections.Generic.List[object]]::new()
-        $given = @{}
-        foreach ($parameter in 'Color', 'Id')
-        {
-            if ($PSBoundParameters.ContainsKey($parameter))
-            {
-                $given[$parameter] = $PSBoundParameters[$parameter]
-            }
-        }
     }
     process
     {
         foreach ($item in $Name)
         {
-            $options.Add([notion_status_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            $options.Add($item)
         }
     }
     end
     {
-        if ($Id -and $options.Count -ne 1)
-        {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
-                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
-        }
-        if ($options.Count -gt 0)
-        {
-            $property.status.options = $options.ToArray()
-        }
+        $property = [notion_status_database_property]::new()
+        Add-NotionPropertyOption -Property $property -Option $options -Parameter $PSBoundParameters -Cmdlet $PSCmdlet
         $property
     }
 }

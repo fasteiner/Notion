@@ -39,7 +39,15 @@ Describe 'New-NotionDatabaseProperty' {
         (New-NotionDatabaseProperty -Type unique_id -Prefix 'TASK').unique_id.prefix | Should -Be 'TASK'
     }
 
+    It 'Should pass description and group of options on' {
+        $option = (New-NotionDatabaseProperty -Type status -Name 'Review' -Group 'In progress' -Description 'Somebody reads it').ToRequest().status.options[0]
+
+        $option.group | Should -Be 'In progress'
+        $option.description | Should -Be 'Somebody reads it'
+    }
+
     It 'Should refuse a parameter that does not fit the type' {
+        { New-NotionDatabaseProperty -Type select -Name 'A' -Group 'Complete' } | Should -Throw -ErrorId 'ParameterDoesNotFitType,New-NotionDatabaseProperty'
         { New-NotionDatabaseProperty -Type checkbox -Format euro } | Should -Throw -ErrorId 'ParameterDoesNotFitType,New-NotionDatabaseProperty'
     }
 
