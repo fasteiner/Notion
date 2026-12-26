@@ -13,7 +13,8 @@ This page describes how the module is built and what every change has to follow.
 ## Classes
 
 - **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. Exceptions (`synced_block`, `heading_1` to `heading_4`) are listed in a small table next to the lookup. A test makes sure that the lookup also works after a fresh `Import-Module`.
-- **Unknown types are kept.** `notion_unsupported_block`, `notion_unsupported_page_property` and `notion_unsupported_database_property` have `type` (`unsupported`), `original_type` (the name Notion uses), `id` and `raw` (the unchanged answer). Known types with content that cannot be read end up there as well.
+- **Unknown types are kept.** `notion_unsupported_block`, `notion_unsupported_page_property` and `notion_unsupported_database_property` have `type` (`unsupported`), `original_type` (the name Notion uses), `id` and `raw` (the unchanged answer). Known types with content that cannot be read end up there as well. This is for answers of Notion only: a value with an `id` comes from Notion, a value without one is the input of the caller, and wrong input throws.
+- `ConvertFromObject()` may return the object it was given. Do not change it, it belongs to the caller. Work on a new one.
 - Reading one value never makes a whole page unreadable, and never returns `$null` for something that exists.
 - **Writing leaves unknown parts out**, and the command writes a warning. An unknown database column must never become `null` in a request: `null` deletes the column and its data.
 - Empty stays empty: `null` from Notion is `$null`, not `0` and not `""`.
@@ -24,6 +25,8 @@ This page describes how the module is built and what every change has to follow.
 ### Blocks in requests
 
 `notion_block.ToRequest()` returns only `object`, `type` and the field of the type. Children belong into that field (`paragraph.children`), even if they are stored in `children` of the object. Every command that sends blocks uses this method.
+
+Rich text and files have a `ToRequest()` of their own. Blocks and properties use it, so there is one place for each.
 
 Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top level `children`. It also rejects a link that is a plain string, a top level `title` of a page and an empty string as the end of a date.
 
@@ -58,7 +61,7 @@ class notion_quote_block : notion_block
     static [notion_quote_block] ConvertFromObject($Value)
     {
         $block = [notion_quote_block]::new()
-        $block.quote.Read($Value.quote)   # shared by all text blocks
+        $block.quote.SetTextProperties($Value.quote)   # shared by all text blocks
         return $block
     }
 }
@@ -77,7 +80,9 @@ function Remove-NotionPage
     .PARAMETER PageId
         The id of the page.
     .EXAMPLE
-        Get-NotionPage -PageId $id | Remove-NotionPage
+        Get-NotionPage -PageId $pageId | Remove-NotionPage
+
+        Moves the page to the trash.
     .OUTPUTS
         notion_page
     .LINK
@@ -113,7 +118,8 @@ function Remove-NotionPage
 - `-WhatIf` and `-Confirm` for everything that changes something in Notion. `ConfirmImpact` is `High` for deleting and replacing, `Medium` for changing. Commands that only build an object (`New-Notion…Block`) do not need it.
 - Every parameter has an effect. If a value is missing, content is never dropped silently.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
-- Complete help with an example that runs.
+- If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
+- Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself.
 
 ## What commands can rely on: `Invoke-NotionApiCall`
 
@@ -124,6 +130,7 @@ function Remove-NotionPage
 | Empty list | Returns nothing. |
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
+| Text | Is sent as UTF-8, also before PowerShell 7.4. |
 | Incomplete result (`request_status`) | Writes a warning. |
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
 | Body | The object of the caller is never changed. |
