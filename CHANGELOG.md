@@ -5,6 +5,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Documentation:** README, start page, questions and answers and the help topic `about_Notion` are
+  rewritten: a first block in a minute, examples that run, and how to get a token in Notion today.
+
+### Fixed
+
+- **Wiki:** links between the pages work in the wiki and in the repository (#57).
+- The examples no longer show the token on the screen while it is typed.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

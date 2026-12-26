@@ -2,22 +2,49 @@ TOPIC
     about_Notion
 
 SHORT DESCRIPTION
-    Module for interaction with the Notion API based on classes
+    Read and write Notion pages, blocks and databases from PowerShell.
 
 LONG DESCRIPTION
-    Module for interaction with the Notion API based on classes
+    The module talks to the Notion API and returns typed objects instead of raw JSON. Everything
+    Notion knows has a class, for example [notion_page] or [notion_paragraph_block].
+
+    You need a token. How to get one:
+    https://github.com/fasteiner/Notion/wiki/SetupOfIntegration
+
+    The id of a page is the last part of its address, 32 letters and digits.
 
 EXAMPLES
-    PS C:\> {{ add examples here }}
+    Connect. The token is not shown while you type it:
 
-NOTE:
-    Thank you to all those who contributed to this module, by writing code, sharing opinions, and provided feedback.
+    PS C:\> $token = Read-Host -Prompt 'Notion token' -AsSecureString
+    PS C:\> Connect-Notion -BearerToken $token
 
-TROUBLESHOOTING NOTE:
-    Look out on the Github repository for issues and new releases.
+    Add a paragraph to the end of a page:
+
+    PS C:\> Add-NotionBlock -PageId $pageId -Block (New-NotionParagraphBlock -RichText 'Hello from PowerShell')
+
+    Read the content of a page:
+
+    PS C:\> Get-NotionPageChildren -PageId $pageId
+
+    See what a command would do, without doing it:
+
+    PS C:\> Remove-NotionPage -PageId $pageId -WhatIf
+
+NOTE
+    Thank you to all those who contributed to this module, by writing code, sharing opinions, and
+    providing feedback.
+
+TROUBLESHOOTING NOTE
+    "object_not_found" for a page that is there: a token of an internal connection only sees pages
+    it was given. Open the page in Notion, then menu ... > Connections > Add connection.
+
+    Look at the known issues, or open one: https://github.com/fasteiner/Notion/issues
 
 SEE ALSO
-    - {{ Please add Project URI such as github }}}
+    - https://github.com/fasteiner/Notion/wiki
+    - https://developers.notion.com/reference/intro
+    - Get-Command -Module Notion
 
 KEYWORDS
-    Notion API, Read, Write, Class, Blocks Page, PageProperties, Database, Emoji, File, Comment, User
+    Notion API, Read, Write, Class, Blocks, Page, PageProperties, Database, Markdown, Emoji, File, Comment, User

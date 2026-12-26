@@ -31,7 +31,7 @@ function Connect-Notion
     
     Connects to the Notion API using the specified Bearer token, URL, and API version.
     .EXAMPLE
-    $BearerToken = Read-Host -Prompt "Enter your Bearer token" | ConvertTo-Securestring -AsPlainText
+    $BearerToken = Read-Host -Prompt "Enter your Bearer token" -AsSecureString
     Connect-Notion -BearerToken $BearerToken
 
     Asks for the API token and connects to the Notion API.
