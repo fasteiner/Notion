@@ -27,18 +27,17 @@ class notion_status
 
     notion_status($color = [notion_property_color]::default, $id, $name)
     {
-        $this.color = [Enum]::Parse([notion_property_color], $color)
-        $this.id = $id
+        $this.color = $color ?? [notion_property_color]::default
+        $this.id = $id ?? [NullString]::Value
         $this.name = $name
     }
 
     static [notion_status] ConvertFromObject($Value)
     {
-        if ($null -eq $Value)
+        if ($null -eq $Value -or $Value -is [notion_status])
         {
-            # nothing is chosen
-            return $null
+            return $Value
         }
-        return [notion_status]::new(($Value.color ?? "default"), $Value.id, $Value.name)
+        return [notion_status]::new($Value.color, $Value.id, $Value.name)
     }
 }

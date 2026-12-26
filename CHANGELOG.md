@@ -23,21 +23,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
-- **Breaking:** an empty number, date, select, status and formula result is `$null` (before: `0`, an empty object or an error).
-- **Breaking:** a day without a time stays a day (`2026-05-01`; before: a UTC timestamp, often of the day before).
+- **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
+  Linux, Windows and macOS, and exactly the package that was built is published. The job with the
+  Gallery key installs nothing.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
 - **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
-- **Breaking:** `notion_rollup_database_property.rollup` holds the definition of the rollup (relation, property and function).
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
 
 ### Fixed
 
 - A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
 - Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
-- Property types that the module does not know yet are kept as `notion_unsupported_page_property` and
-  `notion_unsupported_database_property`, with `original_type` and the `raw` data, instead of being lost.
-- Dates have a `time_zone`; formulas and rollups the API cannot compute are read as `unsupported`; a verification can be `expired`.
-- Pages with an empty select or status, a formatted title, a date formula or a verification can be read.
-- People properties keep the people. Rollup numbers are no longer rounded. Properties named `Count` or `Keys` are no longer lost.
-- One property that cannot be converted no longer makes the whole page or database unreadable.
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
 
 ## [0.13.0] - 2025-09-25
 

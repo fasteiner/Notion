@@ -1,5 +1,6 @@
 class notion_status_page_property : PagePropertiesBase{
     # https://developers.notion.com/reference/page-property-values#status
+    # $null when the property is empty
     [notion_status] $status
 
     notion_status_page_property() : base("status")

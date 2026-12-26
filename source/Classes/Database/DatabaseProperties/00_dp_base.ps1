@@ -29,30 +29,12 @@ class DatabasePropertiesBase
 
     static [DatabasePropertiesBase] ConvertFromObject($Value)
     {
+        $base_obj = $null
         if ($Value -eq $null)
         {
             Write-Error "Value is null" -Category InvalidData -RecommendedAction "Check the input value"
             return $null
         }
-        if ($Value -is [DatabasePropertiesBase])
-        {
-            return $Value
-        }
-        try
-        {
-            return [DatabasePropertiesBase]::ConvertKnownType($Value)
-        }
-        catch
-        {
-            # One definition that cannot be converted must not cost the whole database.
-            Write-Error "Database property of type `"$($Value.type)`" could not be converted: $($_.Exception.Message) Its raw data is kept in the property 'raw'." -Category InvalidData -TargetObject $Value -ErrorAction Continue
-            return [notion_unsupported_database_property]::ConvertFromObject($Value)
-        }
-    }
-
-    hidden static [DatabasePropertiesBase] ConvertKnownType($Value)
-    {
-        $base_obj = $null
         switch ($Value.type)
         {
             "button"
@@ -161,14 +143,20 @@ class DatabasePropertiesBase
             }
             default
             {
-                Write-Warning "Unknown database property type: `"$($Value.type)`". Its raw data is kept in the property 'raw'."
-                return [notion_unsupported_database_property]::ConvertFromObject($Value)
+                Write-Error "Unknown property: $($Value.type)" -Category InvalidData -RecommendedAction "Check the type of the property"
             }
         }
-        $base_obj.id = $Value.id
-        $base_obj.type = $Value.type
-        $base_obj.name = $Value.name
-        $base_obj.description = ([string]::IsNullOrEmpty($Value.description)) ? $null : [string] $Value.description
+        try 
+        {
+            $base_obj.id = $Value.id
+            $base_obj.type = $Value.type
+            $base_obj.name = $Value.name
+            $base_obj.description = ([string]::IsNullOrEmpty($Value.description)) ? $null : [string] $Value.description
+        }
+        catch 
+        {
+            Write-Error "Error setting id and type" -Category InvalidData -RecommendedAction "Check the id and type" -TargetObject $Value
+        }
         return $base_obj
     }
 }

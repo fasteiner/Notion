@@ -1,64 +1,49 @@
-class notion_date_page_property_structure 
+class notion_date_page_property_structure
 # https://developers.notion.com/reference/page-property-values#date
+# The date of a date property, also of a formula, a rollup and a verification.
 {
-    [string] $end
-    [string] $start
-    # An IANA time zone, e.g. "Europe/Vienna": start and end are the local time there, without an offset.
-    [string] $time_zone
+    # A day (yyyy-MM-dd) or a time. No type: a [string] would turn $null into "", which the API refuses.
+    $start
+    # $null when there is no end
+    $end
+    # An IANA time zone, such as Europe/Vienna; start and end are then the local time there
+    $time_zone
 
-    notion_date_page_property_structure() 
+    notion_date_page_property_structure()
     {
     }
 
     notion_date_page_property_structure($start, $end)
     {
-        $this.setPeriod($start, $end, $null)
+        $this.SetDate($start, $end, $null)
     }
 
     notion_date_page_property_structure($start, $end, $time_zone)
     {
-        $this.setPeriod($start, $end, $time_zone)
+        $this.SetDate($start, $end, $time_zone)
     }
 
-    hidden [void] setPeriod($start, $end, $time_zone)
+    hidden [void] SetDate($start, $end, $time_zone)
     {
-        $this.start = [notion_date_page_property_structure]::Format($start, "start", $time_zone)
-        #end is optional
-        if ($end)
-        {
-            $this.end = [notion_date_page_property_structure]::Format($end, "end", $time_zone)
-        }
-        if ($time_zone)
-        {
-            $this.time_zone = $time_zone
-        }
+        $this.time_zone = $time_zone ? $time_zone : $null
+        $this.start = $this.FormatDate($start, "start")
+        # end is optional
+        $this.end = $end ? $this.FormatDate($end, "end") : $null
     }
 
-    hidden static [string] Format($InputDate, [string] $fieldName, $time_zone)
+    hidden [string] FormatDate($Value, [string]$fieldName)
     {
-        if ($time_zone)
+        if ($this.time_zone)
         {
-            # The local time of the time zone must not be converted to UTC.
-            if ($InputDate -is [string])
-            {
-                return $InputDate
-            }
-            if ($InputDate -is [datetime] -and $InputDate.Kind -eq [System.DateTimeKind]::Unspecified)
-            {
-                return $InputDate.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture)
-            }
+            # With a time zone the API wants the local time without an offset.
+            return $Value -is [datetime] ? $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture) : $Value
         }
-        return ConvertTo-NotionFormattedDateTime -InputDate $InputDate -fieldName $fieldName
+        return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName
     }
 
     static [notion_date_page_property_structure] ConvertFromObject($Value)
     {
-        if ($null -eq $Value)
-        {
-            # no date is set
-            return $null
-        }
-        if ($Value -is [notion_date_page_property_structure])
+        if ($null -eq $Value -or $Value -is [notion_date_page_property_structure])
         {
             return $Value
         }
@@ -69,9 +54,11 @@ class notion_date_page_property_structure
         return [notion_date_page_property_structure]::new($Value.start, $Value.end, $Value.time_zone)
     }
 }
+
 class notion_date_page_property : PagePropertiesBase
+# https://developers.notion.com/reference/page-property-values#date
 {
-    # https://developers.notion.com/reference/page-property-values#date
+    # $null when the property is empty
     [notion_date_page_property_structure] $date
 
     notion_date_page_property() : base("date")
@@ -79,6 +66,8 @@ class notion_date_page_property : PagePropertiesBase
         $this.date = [notion_date_page_property_structure]::new()
     }
 
+    # [notion_date_page_property]::new("2026-09-15", $null) is a whole day,
+    # [notion_date_page_property]::new((Get-Date), $null) a time
     notion_date_page_property($start, $end) : base("date")
     {
         $this.date = [notion_date_page_property_structure]::new($start, $end)
@@ -91,10 +80,8 @@ class notion_date_page_property : PagePropertiesBase
 
     static [notion_date_page_property] ConvertFromObject($Value)
     {
-        Write-Verbose "[notion_date_page_property]::ConvertFromObject($($Value | ConvertTo-Json -Depth 10))"
         $date_obj = [notion_date_page_property]::new()
         $date_obj.date = [notion_date_page_property_structure]::ConvertFromObject($Value.date)
         return $date_obj
     }
-    
 }

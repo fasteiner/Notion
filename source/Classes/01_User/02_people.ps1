@@ -1,41 +1,43 @@
-class notion_people_user : notion_user
+class notion_person
+# https://developers.notion.com/reference/user#people
 {
-    # https://developers.notion.com/reference/user#people
-    # A people property can also hold a connection (type "bot") or a group (object "group").
-    [object]$person
-    [string]$person_email
+    # $null when the integration may not read mail addresses
+    [string] $email
+
+    notion_person([string]$email)
+    {
+        $this.email = $email ? $email : [NullString]::Value
+    }
+
+    static [notion_person] ConvertFromObject($Value)
+    {
+        if ($null -eq $Value -or $Value -is [notion_person])
+        {
+            return $Value
+        }
+        return [notion_person]::new($Value.email)
+    }
+}
+
+class notion_people_user : notion_user
+# https://developers.notion.com/reference/user#people
+{
+    [notion_person] $person
 
     notion_people_user()
     {
+        $this.type = "person"
     }
 
     static [notion_people_user] ConvertFromObject($Value)
     {
-        if ($null -eq $Value)
-        {
-            return $null
-        }
-        if ($Value -is [notion_people_user])
+        if ($null -eq $Value -or $Value -is [notion_people_user])
         {
             return $Value
         }
-        $people = [notion_people_user]::new()
-        foreach ($name in "object", "id", "type", "name", "avatar_url")
-        {
-            if ($null -ne $Value.$name)
-            {
-                $people.$name = $Value.$name
-            }
-        }
-        if ($null -ne $Value.person)
-        {
-            $people.person = $Value.person
-            # only sent when the connection may read email addresses
-            if ($null -ne $Value.person.email)
-            {
-                $people.person_email = $Value.person.email
-            }
-        }
-        return $people
+        $user = [notion_people_user]::new()
+        $user.SetUser($Value)
+        $user.person = [notion_person]::ConvertFromObject($Value.person)
+        return $user
     }
 }

@@ -26,9 +26,7 @@ class notion_multi_select_page_property : PagePropertiesBase
     {
         $multi_select_obj = [notion_multi_select_page_property]::new()
         # the API reference says its in $Value.multi_select.options but it's actually in $Value.multi_select
-        $multi_select_obj.multi_select = $Value.multi_select.foreach{
-            [notion_multi_select_item]::ConvertFromObject($_)
-        }
+        $multi_select_obj.multi_select = @(foreach ($item in $Value.multi_select) { [notion_multi_select_item]::ConvertFromObject($item) })
         return $multi_select_obj
     }
 }

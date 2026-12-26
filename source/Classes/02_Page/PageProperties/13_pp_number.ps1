@@ -1,7 +1,7 @@
 class notion_number_page_property : PagePropertiesBase
 # https://developers.notion.com/reference/page-property-values#number
 {
-    # $null: the property is empty
+    # $null when the property is empty
     [Nullable[double]] $number
 
     notion_number_page_property($number) : base("number")
