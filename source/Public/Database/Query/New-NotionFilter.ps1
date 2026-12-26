@@ -22,13 +22,16 @@ function New-NotionFilter
 
     .PARAMETER Value
         The value to compare with. Not needed for is_empty, is_not_empty and periods such as past_week.
-        - date: a [datetime], an ISO 8601 date or a relative date of Notion such as "today" or "one_week_ago"
+        - date: a [datetime], an ISO 8601 date or a relative date of Notion such as "today" or "one_week_ago".
+          A [datetime] at midnight is sent as a day for a date property, and with the local offset for a timestamp.
+          Notion reads a text without an offset as UTC.
         - select, status, multi_select: one name or several, any of which matches
         - people, relation: an id or an object with an id (a user, a page)
 
     .PARAMETER ResultType
         For a formula: the type of its result (checkbox, date, number, string).
-        For a rollup: date or number, or with -Aggregation the type of the rolled up property.
+        For a rollup: date or number, or with -Aggregation the type of the rolled up property
+        (rich_text for a title, too).
 
     .PARAMETER Aggregation
         For a rollup that shows the original values: any, every or none of them must match.
@@ -77,7 +80,9 @@ function New-NotionFilter
         [string] $Property,
 
         [Parameter(ParameterSetName = "Property", Mandatory = $true, Position = 1, HelpMessage = "The type of the property")]
-        [notion_page_property_type] $Type,
+        [ValidateSet("checkbox", "created_by", "created_time", "date", "email", "files", "formula", "last_edited_by", "last_edited_time",
+            "multi_select", "number", "people", "phone_number", "relation", "rich_text", "rollup", "select", "status", "title", "unique_id", "url", "verification")]
+        [string] $Type,
 
         [Parameter(ParameterSetName = "Timestamp", Mandatory = $true, HelpMessage = "The timestamp to filter by")]
         [ValidateSet("created_time", "last_edited_time")]
@@ -96,8 +101,7 @@ function New-NotionFilter
         [System.Object] $Value,
 
         [Parameter(ParameterSetName = "Property", HelpMessage = "The type of the result of a formula or a rollup")]
-        [ValidateSet("string", "checkbox", "created_by", "created_time", "date", "email", "files", "last_edited_by", "last_edited_time",
-            "multi_select", "number", "people", "phone_number", "relation", "rich_text", "select", "status", "title", "unique_id", "url", "verification")]
+        [ValidateSet("string", "checkbox", "date", "files", "multi_select", "number", "people", "relation", "rich_text", "select", "status")]
         [string] $ResultType,
 
         [Parameter(ParameterSetName = "Property", HelpMessage = "Which values of a rollup must match")]

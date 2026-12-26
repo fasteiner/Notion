@@ -1,20 +1,9 @@
-# Import Pester (test framework) – the module under test is imported in BeforeDiscovery
-Import-Module Pester -DisableNameChecking
-
 BeforeDiscovery {
-    $projectPath = "$($PSScriptRoot)/../../../../.." | Convert-Path
-
-    if (-not $ProjectName)
-    {
-        $ProjectName = Get-SamplerProjectName -BuildRoot $projectPath
-    }
-    $global:moduleName = $ProjectName
-
-    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-    Import-Module -Name "$projectPath/output/module/$ProjectName" -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
 }
 
-InModuleScope -ModuleName $global:moduleName {
+InModuleScope -ModuleName Notion {
     Describe "Filters of a database query" {
         BeforeAll {
             function ConvertTo-CompactJson($object)
@@ -61,7 +50,9 @@ InModuleScope -ModuleName $global:moduleName {
         }
 
         It "Should know the operators of every property type that can be filtered" {
-            foreach ($type in [enum]::GetNames([notion_page_property_type]).Where({ $_ -notin @("formula", "rollup") }))
+            $types = "checkbox", "created_by", "created_time", "date", "email", "files", "last_edited_by", "last_edited_time", "multi_select",
+            "number", "people", "phone_number", "relation", "rich_text", "select", "status", "title", "unique_id", "url", "verification"
+            foreach ($type in $types)
             {
                 [notion_property_filter]::operators[$type] | Should -Not -BeNullOrEmpty -Because $type
             }
@@ -69,6 +60,9 @@ InModuleScope -ModuleName $global:moduleName {
 
         It "Should pass on a filter it has no class for unchanged: <Json>" -ForEach @(
             @{ Json = '{"property":"New","new_type":{"equals":"x"}}' }
+            @{ Json = '{"property":"Start","button":{"is_empty":true}}' }
+            @{ Json = '{"property":"Where","place":{"is_empty":true}}' }
+            @{ Json = '{"property":"What","unsupported":{"equals":"x"}}' }
             @{ Json = '{"property":"Two","number":{"greater_than":1,"less_than":5}}' }
         ) {
             $filter = [notion_filter]::ConvertFromObject(($Json | ConvertFrom-Json))

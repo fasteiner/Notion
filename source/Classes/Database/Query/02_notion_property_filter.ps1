@@ -4,7 +4,7 @@ class notion_property_filter : notion_filter
 {
     [string] $property
     [string] $timestamp
-    [notion_page_property_type] $type
+    [string] $type
     # For a rollup of several values: any, every or none of them must match
     [string] $aggregation
     # For a formula or a rollup: the type of the result
@@ -44,13 +44,15 @@ class notion_property_filter : notion_filter
     }
 
     hidden static [string[]] $formula_results = @("checkbox", "date", "number", "string")
+    # Notion refuses all other types below any, every and none
+    hidden static [string[]] $rollup_types = @("checkbox", "date", "files", "multi_select", "number", "people", "relation", "rich_text", "select", "status")
 
     notion_property_filter()
     {
     }
 
     # Condition on a property
-    notion_property_filter([string] $property, [notion_page_property_type] $type, [string] $operator, [System.Object] $value)
+    notion_property_filter([string] $property, [string] $type, [string] $operator, [System.Object] $value)
     {
         $this.property = $property
         $this.type = $type
@@ -60,7 +62,7 @@ class notion_property_filter : notion_filter
     }
 
     # Condition on the result of a formula or a rollup
-    notion_property_filter([string] $property, [notion_page_property_type] $type, [string] $aggregation, [string] $result_type, [string] $operator, [System.Object] $value)
+    notion_property_filter([string] $property, [string] $type, [string] $aggregation, [string] $result_type, [string] $operator, [System.Object] $value)
     {
         $this.property = $property
         $this.type = $type
@@ -90,12 +92,13 @@ class notion_property_filter : notion_filter
     # Checks the condition and brings its value into the format of the API
     hidden [void] Complete()
     {
+        $this.type = $this.type.ToLowerInvariant()
         $this.operator = $this.operator.ToLowerInvariant()
         $this.aggregation = "$($this.aggregation)".ToLowerInvariant()
         $this.result_type = "$($this.result_type)".ToLowerInvariant()
-        $compared = $this.type.ToString()
+        $compared = $this.type
 
-        if ($this.type -eq [notion_page_property_type]::formula)
+        if ($this.type -eq "formula")
         {
             if ($this.result_type -notin [notion_property_filter]::formula_results)
             {
@@ -107,7 +110,7 @@ class notion_property_filter : notion_filter
             }
             $compared = $this.result_type
         }
-        elseif ($this.type -eq [notion_page_property_type]::rollup)
+        elseif ($this.type -eq "rollup")
         {
             if ($this.aggregation)
             {
@@ -115,9 +118,9 @@ class notion_property_filter : notion_filter
                 {
                     throw [System.ArgumentException]::new("The aggregation of a rollup must be any, every or none, not '$($this.aggregation)'.")
                 }
-                if (($this.result_type -eq "string") -or -not [notion_property_filter]::operators.ContainsKey($this.result_type))
+                if ($this.result_type -notin [notion_property_filter]::rollup_types)
                 {
-                    throw [System.ArgumentException]::new("A rollup filter with '$($this.aggregation)' needs the type of the rolled up property, for example rich_text.")
+                    throw [System.ArgumentException]::new("A rollup filter with '$($this.aggregation)' needs the type of the rolled up property: $([notion_property_filter]::rollup_types -join ', '). Use rich_text for a title.")
                 }
             }
             elseif ($this.result_type -notin @("date", "number"))
@@ -132,6 +135,10 @@ class notion_property_filter : notion_filter
         }
 
         $allowed = [notion_property_filter]::operators[$compared]
+        if (-not $allowed)
+        {
+            throw [System.ArgumentException]::new("There is no filter for the type '$compared'.")
+        }
         if ($this.operator -notin $allowed)
         {
             throw [System.ArgumentException]::new("The operator '$($this.operator)' does not exist for '$compared'. Possible: $($allowed -join ', ').")
@@ -151,7 +158,17 @@ class notion_property_filter : notion_filter
         {
             if ($operator -in @("is_empty", "is_not_empty"))
             {
+                if (($null -ne $value) -and -not (($value -is [bool]) -and $value))
+                {
+                    throw [System.ArgumentException]::new("'$operator' can only be `$true. Use is_empty or is_not_empty for the opposite.")
+                }
                 return $true
+            }
+            $isEmptyObject = (($value -is [System.Collections.IDictionary]) -and ($value.Count -eq 0)) -or
+            (($value -is [System.Management.Automation.PSCustomObject]) -and (@($value.PSObject.Properties).Count -eq 0))
+            if (($null -ne $value) -and -not $isEmptyObject)
+            {
+                throw [System.ArgumentException]::new("The operator '$operator' takes no value.")
             }
             return @{}
         }
@@ -159,48 +176,58 @@ class notion_property_filter : notion_filter
         {
             throw [System.ArgumentException]::new("The operator '$operator' needs a value. Use is_empty or is_not_empty to look for empty properties.")
         }
+        $single = $value
+        if (($value -is [array]) -and ($type -notin @("select", "status", "multi_select")))
+        {
+            if ($value.Count -ne 1)
+            {
+                throw [System.ArgumentException]::new("The operator '$operator' takes one value for '$type'. Combine several filters with New-NotionFilter -Or.")
+            }
+            $single = $value[0]
+        }
         if ($type -eq "checkbox")
         {
-            if ($value -isnot [bool])
+            if ($single -isnot [bool])
             {
-                throw [System.ArgumentException]::new("A checkbox is compared with `$true or `$false, not with '$value'.")
+                throw [System.ArgumentException]::new("A checkbox is compared with `$true or `$false, not with '$single'.")
             }
-            return $value
+            return $single
         }
         if ($type -in @("number", "unique_id"))
         {
-            $number = $value -as [double]
-            if (($null -eq $number) -or ($value -is [bool]) -or ("$value".Trim() -eq ""))
+            $number = $single -as [double]
+            if (($null -eq $number) -or ($single -is [bool]) -or ("$single".Trim() -eq ""))
             {
-                throw [System.ArgumentException]::new("'$value' is not a number.")
+                throw [System.ArgumentException]::new("'$single' is not a number.")
             }
-            return ($value -is [string]) ? $number : $value
+            return ($single -is [string]) ? $number : $single
         }
         if ($type -in @("date", "created_time", "last_edited_time"))
         {
-            return [notion_property_filter]::ConvertDate($value)
+            return [notion_property_filter]::ConvertDate($single, ($type -eq "date"))
         }
         if ($type -in @("people", "created_by", "last_edited_by", "relation"))
         {
             # An id, or an object that has one: a user, a page
-            return ($value -is [string]) ? $value : [string]($value.id ?? $value)
+            return ($single -is [string]) ? $single : [string]($single.id ?? $single)
         }
         if ($type -in @("select", "status", "multi_select"))
         {
             # One name or several
-            $names = @($value).ForEach({ [string]($_.name ?? $_) })
+            $names = @($single).ForEach({ [string]($_.name ?? $_) })
             return ($names.Count -eq 1) ? $names[0] : [string[]]$names
         }
-        return [string]$value
+        return [string]$single
     }
 
-    # A day without a time stays a day. A local time is sent with its offset, or Notion reads it as UTC.
-    hidden static [string] ConvertDate([System.Object] $value)
+    # A date property can hold a day, so a day without a time stays a day there. A timestamp is always
+    # a point in time. A local time is sent with its offset, or Notion reads it as UTC.
+    hidden static [string] ConvertDate([System.Object] $value, [bool] $allowDay)
     {
         $culture = [cultureinfo]::InvariantCulture
         if ($value -is [datetime])
         {
-            if (($value.TimeOfDay -eq [timespan]::Zero) -and ($value.Kind -ne [System.DateTimeKind]::Utc))
+            if ($allowDay -and ($value.TimeOfDay -eq [timespan]::Zero) -and ($value.Kind -ne [System.DateTimeKind]::Utc))
             {
                 return $value.ToString("yyyy-MM-dd", $culture)
             }
@@ -235,7 +262,7 @@ class notion_property_filter : notion_filter
             $filter["property"] = $this.property
         }
         # A created_time or last_edited_time property has the same key as the timestamp
-        $filter[$this.type.ToString()] = $condition
+        $filter[$this.type] = $condition
         return $filter
     }
 
@@ -243,7 +270,7 @@ class notion_property_filter : notion_filter
     static [notion_property_filter] TryConvert([System.Collections.IDictionary] $fields)
     {
         $typeName = @($fields.Keys).Where({ $_ -notin @("property", "timestamp", "type") })
-        if (($typeName.Count -ne 1) -or ($typeName[0] -notin [enum]::GetNames([notion_page_property_type])))
+        if (($typeName.Count -ne 1) -or (($typeName[0] -notin @("formula", "rollup")) -and (($typeName[0] -eq "string") -or -not [notion_property_filter]::operators.ContainsKey($typeName[0]))))
         {
             return $null
         }

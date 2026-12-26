@@ -1,81 +1,103 @@
-# Import Pester (test framework) – the module under test is imported in BeforeDiscovery
-Import-Module Pester -DisableNameChecking
-
 BeforeDiscovery {
-    $projectPath = "$($PSScriptRoot)/../../../.." | Convert-Path
-
-    if (-not $ProjectName)
-    {
-        $ProjectName = Get-SamplerProjectName -BuildRoot $projectPath
-    }
-    $global:moduleName = $ProjectName
-
-    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-    Import-Module -Name "$projectPath/output/module/$ProjectName" -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
 }
 
 Describe "Search-Notion" {
-    BeforeEach {
-        $global:notionTestSent = [System.Collections.Generic.List[object]]::new()
-        $global:notionTestResponse = @(
-            @{ object = "page"; id = "11111111-1111-1111-1111-111111111111"; parent = @{ type = "workspace"; workspace = $true }; properties = @{} }
-            @{ object = "database"; id = "22222222-2222-2222-2222-222222222222"; parent = @{ type = "workspace"; workspace = $true }; properties = @{}; title = @(); description = @() }
-        )
-        Mock -ModuleName $global:moduleName Invoke-NotionApiCall {
-            $global:notionTestSent.Add(@{ method = $method; uri = $uri; body = ($body | ConvertTo-Json -Depth 20 -Compress); first = $first })
-            return $global:notionTestResponse
+    BeforeAll {
+        Start-NotionTestServer
+        $page = @{
+            object           = "page"
+            id               = "11111111-1111-1111-1111-111111111111"
+            created_time     = "2024-05-01T10:00:00.000Z"
+            last_edited_time = "2024-05-01T10:00:00.000Z"
+            parent           = @{ type = "workspace"; workspace = $true }
+            properties       = @{ Done = @{ id = "a"; type = "checkbox"; checkbox = $true } }
+        }
+        $database = @{
+            object      = "database"
+            id          = "22222222-2222-2222-2222-222222222222"
+            parent      = @{ type = "workspace"; workspace = $true }
+            properties  = @{ Done = @{ id = "a"; name = "Done"; type = "checkbox"; checkbox = @{} } }
+            title       = @()
+            description = @()
+        }
+    }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach { Clear-NotionTestServer }
+
+    It "Should search everything without parameters" {
+        Add-NotionTestList -Results $page, $database
+
+        $result = Search-Notion
+
+        $result.ForEach({ $_.GetType().Name }) | Should -Be @("notion_page", "notion_database")
+        $request = @(Get-NotionTestRequest)
+        $request.Count | Should -Be 1
+        $request[0].Method | Should -Be "POST"
+        $request[0].Path | Should -BeExactly "/v1/search"
+        foreach ($name in "query", "filter", "sort")
+        {
+            $request[0].Body.PSObject.Properties.Name | Should -Not -Contain $name
         }
     }
 
-    AfterAll {
-        Remove-Variable -Name notionTestSent, notionTestResponse -Scope Global -ErrorAction Ignore
-    }
-
-    It "Should search everything without parameters" {
-        $result = Search-Notion
-        $result.ForEach({ $_.GetType().Name }) | Should -Be @("notion_page", "notion_database")
-        $global:notionTestSent.Count | Should -Be 1
-        $global:notionTestSent[0].method | Should -Be "POST"
-        $global:notionTestSent[0].uri | Should -BeExactly "/search"
-        $global:notionTestSent[0].body | Should -BeExactly "{}"
-    }
-
     It "Should send the query, also as -Title and from the pipeline" {
-        Search-Notion "Notes"
-        Search-Notion -Title "Notes"
-        "Notes" | Search-Notion
-        $global:notionTestSent.body | Should -Be @('{"query":"Notes"}', '{"query":"Notes"}', '{"query":"Notes"}')
+        1..3 | ForEach-Object { Add-NotionTestList -Results $page }
+
+        $null = Search-Notion "Notes"
+        $null = Search-Notion -Title "Notes"
+        $null = "Notes" | Search-Notion
+
+        (Get-NotionTestRequest).Body.query | Should -Be @("Notes", "Notes", "Notes")
     }
 
     It "Should search only <Type>" -ForEach @(@{ Type = "Page"; Value = "page" }, @{ Type = "Database"; Value = "database" }) {
-        Search-Notion -Type $Type
-        $sent = ($global:notionTestSent[0].body | ConvertFrom-Json).filter
+        Add-NotionTestList -Results $page
+
+        $null = Search-Notion -Type $Type
+
+        $sent = (Get-NotionTestRequest).Body.filter
         $sent.property | Should -BeExactly "object"
         $sent.value | Should -BeExactly $Value
     }
 
     It "Should sort by the time of the last edit" {
-        Search-Notion -SortDirection Descending
-        $global:notionTestSent[0].body | Should -BeExactly '{"sort":{"timestamp":"last_edited_time","direction":"descending"}}'
-    }
+        Add-NotionTestList -Results $page
 
-    It "Should pass on the number of results" {
-        Search-Notion -First 5
-        $global:notionTestSent[0].first | Should -Be 5
+        $null = Search-Notion -SortDirection Descending
+
+        (Get-NotionTestRequest).Body.sort | ConvertTo-Json -Compress | Should -BeExactly '{"timestamp":"last_edited_time","direction":"descending"}'
     }
 
     It "Should refuse another type" {
         { Search-Notion -Type "Block" } | Should -Throw
-        $global:notionTestSent.Count | Should -Be 0
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
-    It "Should return nothing when nothing is found" {
-        $global:notionTestResponse = @()
-        Search-Notion "missing" | Should -BeNullOrEmpty
+    It "Should return nothing but the error when Notion refuses the search" {
+        Add-NotionTestError -Status 400 -Message "body failed validation"
+
+        $result = Search-Notion -ErrorVariable problem -ErrorAction SilentlyContinue 6>$null
+
+        $result | Should -BeNullOrEmpty
+        "$problem" | Should -Match "body failed validation"
     }
 
-    It "Should pass on an error of the call" {
-        Mock -ModuleName $global:moduleName Invoke-NotionApiCall { throw "no connection" }
-        { Search-Notion } | Should -Throw "*no connection*"
+    Context "When the paging is left to Invoke-NotionApiCall" {
+        It "Should pass on the number of results" {
+            Mock -ModuleName Notion -CommandName Invoke-NotionApiCall -MockWith { }
+
+            $null = Search-Notion -First 5
+
+            Should -Invoke -ModuleName Notion -CommandName Invoke-NotionApiCall -Exactly -Times 1 -ParameterFilter { $First -eq 5 }
+        }
+
+        It "Should return nothing when nothing is found" {
+            Mock -ModuleName Notion -CommandName Invoke-NotionApiCall -MockWith { }
+
+            Search-Notion "missing" | Should -BeNullOrEmpty
+        }
     }
 }

@@ -9,7 +9,7 @@ function Get-NotionDatabaseEntry
         A wiki database can also contain databases.
 
     .PARAMETER DatabaseId
-        The id of the database.
+        The id of the database to query. Takes ids and the output of Get-NotionDatabase from the pipeline.
 
     .PARAMETER Filter
         A filter created with New-NotionFilter, or a hashtable in the format of the Notion API.

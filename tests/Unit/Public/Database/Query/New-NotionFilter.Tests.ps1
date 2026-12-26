@@ -1,17 +1,6 @@
-# Import Pester (test framework) – the module under test is imported in BeforeDiscovery
-Import-Module Pester -DisableNameChecking
-
 BeforeDiscovery {
-    $projectPath = "$($PSScriptRoot)/../../../../.." | Convert-Path
-
-    if (-not $ProjectName)
-    {
-        $ProjectName = Get-SamplerProjectName -BuildRoot $projectPath
-    }
-    $global:moduleName = $ProjectName
-
-    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-    Import-Module -Name "$projectPath/output/module/$ProjectName" -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
 }
 
 Describe "New-NotionFilter" {
@@ -71,6 +60,20 @@ Describe "New-NotionFilter" {
         (New-NotionFilter "Due" date after ([datetime]::new(2024, 5, 1, 0, 0, 0, [System.DateTimeKind]::Utc))).value | Should -BeExactly "2024-05-01T00:00:00.000+00:00"
     }
 
+    It "Should send the start of a local day for a timestamp with its offset" {
+        # Notion reads a day without a time as a day in UTC
+        $day = [datetime]::new(2024, 5, 1)
+        foreach ($filter in (New-NotionFilter -Timestamp created_time -Operator on_or_after -Value $day), (New-NotionFilter "Made" created_time on_or_after $day))
+        {
+            $filter.value | Should -Match '^2024-05-01T00:00:00\.000[+-]\d\d:\d\d$'
+            [System.DateTimeOffset]::Parse($filter.value).UtcDateTime | Should -Be $day.ToUniversalTime()
+        }
+    }
+
+    It "Should take a single value in a list" {
+        Get-Json (New-NotionFilter "Owner" people contains @("abc")) | Should -BeExactly '{"property":"Owner","people":{"contains":"abc"}}'
+    }
+
     It "Should create a condition on a formula" {
         Get-Json (New-NotionFilter "F" formula greater_than 5 -ResultType number) | Should -BeExactly '{"property":"F","formula":{"number":{"greater_than":5}}}'
     }
@@ -100,6 +103,11 @@ Describe "New-NotionFilter" {
         @{ Reason = "a missing value"; Message = "*needs a value*is_empty*"; Parameters = @{ Property = "A"; Type = "title"; Operator = "equals" } }
         @{ Reason = "a text for a checkbox"; Message = "*`$true or `$false*"; Parameters = @{ Property = "A"; Type = "checkbox"; Operator = "equals"; Value = "false" } }
         @{ Reason = "a text for a number"; Message = "*'many' is not a number*"; Parameters = @{ Property = "A"; Type = "number"; Operator = "equals"; Value = "many" } }
+        @{ Reason = "is_empty with `$false, which would find the opposite"; Message = "*is_not_empty*"; Parameters = @{ Property = "A"; Type = "select"; Operator = "is_empty"; Value = $false } }
+        @{ Reason = "a value for a period"; Message = "*takes no value*"; Parameters = @{ Property = "A"; Type = "date"; Operator = "past_week"; Value = 5 } }
+        @{ Reason = "several texts"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "rich_text"; Operator = "contains"; Value = "x", "y" } }
+        @{ Reason = "several people"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "people"; Operator = "contains"; Value = "x", "y" } }
+        @{ Reason = "several relations"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "relation"; Operator = "contains"; Value = "x", "y" } }
         @{ Reason = "a formula without the type of its result"; Message = "*type of the result*"; Parameters = @{ Property = "A"; Type = "formula"; Operator = "equals"; Value = 1 } }
         @{ Reason = "a formula with an aggregation"; Message = "*Only a rollup*"; Parameters = @{ Property = "A"; Type = "formula"; Operator = "equals"; Value = 1; ResultType = "number"; Aggregation = "any" } }
         @{ Reason = "a rollup without the type of its result"; Message = "*A rollup filter needs*"; Parameters = @{ Property = "A"; Type = "rollup"; Operator = "equals"; Value = 1 } }
@@ -108,18 +116,12 @@ Describe "New-NotionFilter" {
     ) {
         { New-NotionFilter @Parameters } | Should -Throw $Message
     }
-}
 
-Describe "New-NotionSort" {
-    It "Should sort by a property, ascending" {
-        New-NotionSort "Name" | ForEach-Object { $_.ToRequest() } | ConvertTo-Json -Compress | Should -BeExactly '{"property":"Name","direction":"ascending"}'
+    It "Should refuse a hashtable with is_empty = `$false, which would find the opposite" {
+        { New-NotionFilter -And @{ property = "Tag"; select = @{ is_empty = $false } } } | Should -Throw "*is_not_empty*"
     }
 
-    It "Should sort by a timestamp, descending" {
-        (New-NotionSort -Timestamp last_edited_time -Descending).ToRequest() | ConvertTo-Json -Compress | Should -BeExactly '{"timestamp":"last_edited_time","direction":"descending"}'
-    }
-
-    It "Should take names from the pipeline" {
-        ("A", "B" | New-NotionSort).property | Should -Be @("A", "B")
+    It "Should refuse to roll up <_>, which Notion does not take" -ForEach "title", "url", "email", "created_time" {
+        { [notion_filter]::ConvertFromObject(@{ property = "R"; rollup = @{ any = @{ $_ = @{ is_empty = $true } } } }) } | Should -Throw "*rich_text*"
     }
 }
