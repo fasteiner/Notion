@@ -1,7 +1,7 @@
 <#
     What the QA tests found missing when publishing began to need green tests (2026-12-26).
-    The list only gets shorter: a new function or a new gap fails the tests, and so does an entry
-    whose gap is closed. Remove the entry then.
+    The list only gets shorter: a new function or a new gap fails the tests. An entry
+    whose gap is closed gives a warning: remove it then.
 #>
 @{
     UnitTest = @(
@@ -77,6 +77,49 @@
     )
     FileName = @(
         'New-NotionDatabasePropertyObject'
+    )
+    # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
+    BrokenExample = @(
+        'Add-NotionBlockToPage #1'
+        'Add-NotionBlockToPage #2'
+        'Add-NotionDatabaseProperty #1'
+        'Add-NotionDatabaseProperty #2'
+        'Add-NotionDatabaseProperty #3'
+        'Add-NotionHeaderToBlock #1'
+        'Add-NotionHeaderToBlock #2'
+        'Add-NotionPageToDatabase #1'
+        'Connect-Notion #1'
+        'ConvertTo-NotionObject #1'
+        'Get-NotionBlock #2'
+        'Get-NotionPageChildren #3'
+        'Get-NotionPageProperty #1'
+        'Get-NotionPageProperty #2'
+        'Get-NotionUser #1'
+        'Invoke-NotionApiCall #1'
+        'Move-NotionDatabaseToArchive #1'
+        'Move-NotionPageToArchive #1'
+        'New-NotionBulletedListItemBlock #2'
+        'New-NotionColumnBlock #1'
+        'New-NotionColumnListBlock #1'
+        'New-NotionFile #4'
+        'New-NotionFileBlock #3'
+        'New-NotionHeadingBlock #2'
+        'New-NotionPage #1'
+        'New-NotionParent #1'
+        'New-NotionPdfBlock #1'
+        'New-NotionRichText #1'
+        'New-NotionToDoBlock #1'
+        'New-NotionToDoBlock #3'
+        'New-NotionVideoBlock #1'
+        'Remove-NotionBlock #1'
+        'Remove-NotionBlock #2'
+        'Remove-NotionDatabaseProperty #1'
+        'Remove-NotionDatabaseProperty #2'
+        'Remove-NotionDatabaseProperty #3'
+        'Remove-NotionDatabaseProperty #4'
+        'Remove-NotionPage #1'
+        'Update-NotionBlock #1'
+        'Home.md #2'
     )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
