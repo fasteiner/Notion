@@ -7,6 +7,7 @@ function ConvertTo-NotionBlockRequest
     .DESCRIPTION
         Calls ToRequest() of every block. Blocks the API cannot create (child pages, child databases, link previews
         and unknown types) are left out, on every level, and a warning names their types.
+        Another warning names blocks that have children in Notion which were not read.
 
     .PARAMETER Block
         The blocks to send.
@@ -26,6 +27,7 @@ function ConvertTo-NotionBlockRequest
     )
 
     $skipped = [System.Collections.Generic.List[string]]::new()
+    $notLoaded = [System.Collections.Generic.List[string]]::new()
     $open = [System.Collections.Generic.Queue[notion_block]]::new()
     foreach ($item in $Block)
     {
@@ -39,7 +41,12 @@ function ConvertTo-NotionBlockRequest
             $skipped.Add([string]($item.original_type ?? $item.type))
             continue
         }
-        foreach ($child in $item.GetChildren())
+        $children = $item.GetChildren()
+        if ($item.has_children -and $children.Count -eq 0)
+        {
+            $notLoaded.Add([string]$item.type)
+        }
+        foreach ($child in $children)
         {
             $open.Enqueue($child)
         }
@@ -47,6 +54,10 @@ function ConvertTo-NotionBlockRequest
     if ($skipped.Count -gt 0)
     {
         Write-Warning "$($skipped.Count) block(s) left out, the Notion API cannot create them: $(($skipped | Sort-Object -Unique) -join ', ')"
+    }
+    if ($notLoaded.Count -gt 0)
+    {
+        Write-Warning "$($notLoaded.Count) block(s) are sent without their children, because these were not read: $(($notLoaded | Sort-Object -Unique) -join ', '). Get-NotionBlock reads a block with its children."
     }
     foreach ($item in $Block.Where({ $_.CanBeCreated() }))
     {
