@@ -1,5 +1,8 @@
 mode: ContinuousDelivery
-next-version: "0.2.0"
+# The next release is 1.0.0, whatever the messages of its commits say. Once v1.0.0 is out, remove
+# commit-message-incrementing: the bump messages below then count again.
+next-version: "1.0.0"
+commit-message-incrementing: Disabled
 major-version-bump-message: '\s?(breaking|major|breaking\schange)'
 minor-version-bump-message: '(adds?|features?|minor)\b'
 patch-version-bump-message: '\s?(fix|patch)'

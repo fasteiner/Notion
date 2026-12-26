@@ -18,6 +18,10 @@ flowchart TD
     E[Bugfix] --> |PreRelease|B
 ```
 
+## Releases
+
+Every push to `main` publishes a release to the PowerShell Gallery, every push to `Dev` a prerelease, but only after build and tests are green on Linux, Windows and macOS. So merge into `main` only when everything is green and the version is meant to be released.
+
 ## GitVersion install
 
 ```powershell

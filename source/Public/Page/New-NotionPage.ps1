@@ -33,7 +33,7 @@ function New-NotionPage
 
     .EXAMPLE
         $parent = New-NotionParent -Type "workspace"
-        New-NotionPage -parent_obj $parent -properties @{Title="My New Page"; Status="Draft"} -children @([notion_paragraph_block]::new("This is a new page.")) -Icon (New-NotionEmoji -Emoji "📄") -Cover (New-NotionFile -Type "external" -Url "https://example.com/cover.jpg")
+        New-NotionPage -parent_obj $parent -title "My New Page" -properties @{ Status = @{ select = @{ name = "Draft" } } } -children @([notion_paragraph_block]::new("This is a new page.")) -Icon (New-NotionEmoji -Emoji "📄") -Cover (New-NotionFile -Type "external" -Url "https://example.com/cover.jpg")
 
         Creates a new Notion page under the specified workspace parent with properties, children blocks, an icon, and a cover image.
 
@@ -114,7 +114,7 @@ function New-NotionPage
                         [notion_block]::ConvertFromObject($_)
                     }
                 })
-            $body.Add("children", $childrenList)
+            $childrenRequest = @(ConvertTo-NotionBlockRequest -Block $childrenList)
         }
     
         if ($icon)
@@ -146,6 +146,10 @@ function New-NotionPage
     {
         Write-Verbose "New-NotionPage: `n Body before Remove-NullValuesFromObject: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
         $body = $body | Remove-NullValuesFromObject
+        if ($childrenRequest)
+        {
+            $body | Add-Member -MemberType NoteProperty -Name "children" -Value $childrenRequest
+        }
         Write-Debug "New-NotionPage: `n Body: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
         $response = Invoke-NotionAPICall -Method POST -uri "/pages" -Body $body
         return [notion_page]::ConvertFromObject($response)

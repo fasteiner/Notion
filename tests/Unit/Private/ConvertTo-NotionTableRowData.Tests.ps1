@@ -1,0 +1,34 @@
+Import-Module Pester -DisableNameChecking
+
+BeforeDiscovery {
+    $script:projectPath = "$($PSScriptRoot)/../../.." | Convert-Path
+
+    if (-not $ProjectName) {
+        $ProjectName = Get-SamplerProjectName -BuildRoot $script:projectPath
+    }
+    Write-Debug "ProjectName: $ProjectName"
+    $global:moduleName = $ProjectName
+    Set-Alias -Name gitversion -Value dotnet-gitversion
+    $script:version = (gitversion /showvariable MajorMinorPatch)
+
+    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
+
+    $mut = Import-Module -Name "$script:projectPath/output/module/$ProjectName/$script:version/$ProjectName.psd1" -Force -ErrorAction Stop -PassThru
+}
+
+Describe "ConvertTo-NotionTableRowData" {
+    InModuleScope $moduleName {
+        It "Should return the names and one row per object, with an empty cell for a missing value" {
+            $rows = ConvertTo-NotionTableRowData -InputObject ([pscustomobject]@{ B = 1; A = 2 }), ([pscustomobject]@{ A = 3; C = 4 })
+            $rows.Count | Should -Be 3
+            $rows[0] | Should -Be @("B", "A", "C")
+            $rows[1] | Should -Be @(1, 2, $null)
+            $rows[2] | Should -Be @($null, 3, 4)
+        }
+
+        It "Should sort the keys of a hashtable and keep the order of an ordered one" {
+            (ConvertTo-NotionTableRowData -InputObject @{ B = 1; A = 2 })[0] | Should -Be @("A", "B")
+            (ConvertTo-NotionTableRowData -InputObject ([ordered]@{ B = 1; A = 2 }))[0] | Should -Be @("B", "A")
+        }
+    }
+}

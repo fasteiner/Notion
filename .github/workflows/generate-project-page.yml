@@ -19,41 +19,11 @@ jobs:
       - name: 📥 Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: 📦 GitHub Repository Metadata
-        uses: varunsridharan/action-repository-meta@058d59af0c43b5d54808473274e47f54b4131a0d # main, 2026-12-26
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: 🧠 Dynamic Template Render
-        uses: varunsridharan/action-dynamic-readme@48767653b2ebb9778d3583c7e8255e20062c1aab # main, 2026-12-26
-        with:
-          files: |
-            .github/templates/README.template.md=README.md
-          confirm_and_push: false # Important if use "Require a pull request before merging" rule
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PROJECT_NAME: Notion
-
-      - name: 📄 Copy README to gh-pages
-        run: |
-          mkdir -p gh-pages
-          cp jekyll_config.yml gh-pages/_config.yml
-          cp ./GemFile gh-pages/Gemfile
-          mkdir gh-pages/assets
-          cp ./assets/* gh-pages/assets/
-          # Generate index.md with Jekyll front matter
-          {
-            echo '---'
-            echo 'layout: default'
-            echo 'title: Notion PowerShell Module'
-            echo '---'
-            echo ''
-            cat README.md
-          } > gh-pages/index.md
-
-
+      - name: 📄 Build the page
+        shell: pwsh
+        run: ./.build/New-ProjectPage.ps1 -OutputPath ./gh-pages
 
       - name: 🚀 Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0

@@ -2,170 +2,57 @@ function Add-NotionLogToFile
 {
     <#
     .SYNOPSIS
-    Add-NotionLogToFile -filename <filename> -level <DEBUG | INFO | WARNING |ERROR> -message <string|array|object>
+        Writes messages of the module to a log file and to the verbose stream.
 
     .DESCRIPTION
-    Long description
+        DEBUG messages are written only if the environment variable LEVEL is DEBUG or VERBOSE, VERBOSE messages only if
+        it is VERBOSE. $global:logOFF = $true turns the log off.
 
-    .PARAMETER filename
-    Name of file the log file to be written
+    .PARAMETER FileName
+        The log file. Without it the message goes to the verbose stream only.
 
-    .PARAMETER level
-    Type of loglevel: DEBUG | INFO | WARNING |ERROR
+    .PARAMETER Level
+        The level of the message: DEBUG, INFO, WARN, ERROR or VERBOSE.
 
-    .PARAMETER message
-    text, array or object to be displayed/written to logfile/written to JSON file
-
-    .PARAMETER DN
-    Active Directory: Distinguished Name
-
-    .PARAMETER Typeofaction
-    Type of AD mofification: creation | modify | delete | member-added | member-removed
-
-    .PARAMETER Objectclass
-    Type of affected AD object: user | group
-
-    .PARAMETER ADchange
-    Boolean Param if a change has been done on AD
-
-    .PARAMETER requestID
-    If launched from a request: ID of the Request
-
-    .PARAMETER Service
-    Service that is launching the command
-
-    .PARAMETER expandObject
-    If the message is an object, it will be expanded to all properties
+    .PARAMETER Message
+        The text or the object to write.
 
     .EXAMPLE
-    Add-NotionLogToFile -filename $log -level INFO  -message "someting was successful"
+        "Something was successful" | Add-NotionLogToFile -FileName $log -Level INFO
 
-    .EXAMPLE
-    Add-NotionLogToFile -filename $log -level DEBUG -message "try to ADD Member: $($MEMBER)..."
-
-    .EXAMPLE
-    $Error | Add-NotionLogToFile -filename $log -level ERROR
-
-    .EXAMPLE
-    "Some text", $object | Add-NotionLogToFile -filename $log -level ERROR
-
+        Adds a line to the log file.
     #>
     [CmdletBinding()]
-    param
-    (
-        [Parameter(Mandatory = $false)]
-        [string]$filename,
-        [ValidateSet('DEBUG', 'INFO', 'WARN', 'ERROR', 'VERBOSE')]
-        [Parameter(Mandatory = $true)]
-        [string]$level,
-        [Parameter(ValueFromPipeline = $true, Mandatory = $true)]
-        [object]$message,
-        [string]$DN,
-        [ValidateSet('creation', 'modify', 'delete', 'member-added', 'member-removed')]
-        [Parameter(Mandatory = $false)]
-        [string]$Typeofaction,
-        [ValidateSet('user', 'group')]
-        [Parameter(Mandatory = $false)]
-        [string]$Objectclass,
-        [ValidateSet('true', 'false')]
-        [Parameter(Mandatory = $false)]
-        [switch]$ADchange,
-        [Parameter(Mandatory = $false)]
-        [string]$requestID = $json.requestID,
-        [Parameter(Mandatory = $false)]
-        # https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_operators?view=powershell-7.2#null-coalescing-operator-
-        # Selects the second value if first one is empty
-        [string]$Service = $json.requestType,
-        [switch]$expandObject
+    param (
+        [Parameter(HelpMessage = "The log file")]
+        [string]$FileName,
+        [Parameter(Mandatory = $true, HelpMessage = "The level of the message")]
+        [ValidateSet("DEBUG", "INFO", "WARN", "ERROR", "VERBOSE")]
+        [string]$Level,
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true, HelpMessage = "The text or the object to write")]
+        [object]$Message
     )
+
     process
     {
-        #BUG: ParameterSet for Azure Changes
-        if ($global:logOFF)
+        $isSilent = ($Level -eq "VERBOSE" -and $env:LEVEL -ne "VERBOSE") -or ($Level -eq "DEBUG" -and $env:LEVEL -notin "DEBUG", "VERBOSE")
+        if ($global:logOFF -or $isSilent)
         {
             return
         }
-        switch ($level)
+        $text = $Message -is [string] ? $Message : "`n$($Message | Out-String)"
+        Write-Verbose "$Level - $text"
+        if ($FileName)
         {
-            "VERBOSE"
-            {
-                if ($env:LEVEL -ne "VERBOSE")
-                {
-                    return
-                }
-                $color = "Cyan"
-                break
+            # The log is an extra: the command goes on without it.
+            $problem = Invoke-NotionQuietly -ArgumentList $FileName, "$((Get-Date).ToString()) - $Level - $text" -ScriptBlock {
+                param ($file, $line)
+                Add-Content -Path $file -Value $line -Encoding utf8
             }
-            "DEBUG"
+            if ($problem)
             {
-                if ($env:LEVEL -ne "DEBUG" -and $env:LEVEL -ne "VERBOSE")
-                {
-                    return
-                }
-                $color = "DarkMagenta"
-                break
-            }
-            "WARN"
-            {
-                $color = "Yellow"
-                break
-            }
-            "ERROR"
-            {
-                $color = "Red"
-                break
-            }
-            default
-            {
-                $color = "white"
+                Write-Warning "The log file $FileName cannot be written: $problem"
             }
         }
-        if ($message.GetType().Name -notlike "*string*")
-        {
-            if ($expandObject -eq $true)
-            {
-                $message = "`n$($message | Select-Object * | Out-String)"
-            }
-            else
-            {
-                $message = "`n$($message | Out-String)"
-            }
-        }
-        if (-not [string]::IsNullOrEmpty($filename))
-        {
-            $mutex = New-Object System.Threading.Mutex($false, "Global\Add-NotionLogToFile")
-            $mutex.WaitOne() | Out-Null
-                (Get-Date).ToString() + " - " + $level + " - " + $message >> $filename
-            #json log
-            if ($ADchange -eq $true)
-            {
-                if (!(Test-Path -Path $jsonlogPath))
-                {
-                    try
-                    {
-                        $null = New-Item -Path $jsonlogPath -ItemType Directory
-                        Write-Host ("Path: ""{0}"" was created." -f $jsonlogPath)
-                    }
-                    catch
-                    {
-                        Write-Host ("Path: ""{0}"" couldn't be created." -f $jsonlogPath)
-                    }
-                }
-                else
-                {
-                    Write-Verbose ("Path: ""{0}"" already exists." -f $jsonlogPath)
-                }
-                $time = $(Get-Date -Format dd.MM.yyyy-HH:mm:ss)
-                [string]$logFilejson = '{0}\{1}_{2}.json' -f $jsonlogPath, $(Get-Date -Format 'yyyyMMdd'), ($env:taskID ?? $Service)
-                [array]$output = @(New-Object psobject -Property @{Name = "$Service"; Type = "$level"; RequestID = "$requestID"; Text = "$message"; Time = "$time"; <#InitiatedBy = "$InitiatedBy"; Targetuser = "$TargetUserId"; #>DN = "$DN"; Typeofaction = "$Typeofaction"; Objectclass = "$Objectclass"; ADchange = "$ADchange" })
-                if ((Test-Path -Path $logFilejson -PathType leaf))
-                {
-                    Add-Content -Path $logFilejson -Value ", "
-                }
-                Add-Content -Path $logFilejson -Value $($output | ConvertTo-Json)
-            }
-            $mutex.ReleaseMutex() | Out-Null
-        }
-        Write-Host "$($level) - $($message)" -ForegroundColor $color
     }
 }
