@@ -21,21 +21,24 @@ function Invoke-TransposeTable {
     .NOTES
         Useful for converting between row-major and column-major representations of tabular data.
     #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
     param(
         [Parameter(Mandatory = $true, Position = 0)]
         [Alias("InputObject")]
         [array]$matrix
         )
 
-    $rowCount = $matrix.Count
-    $colCount = ($matrix | Select-Object -First 1).Count
+    # A row with one cell may arrive as the cell itself
+    $rows = @(foreach ($row in $matrix) { , @($row) })
+    $colCount = ($rows | ForEach-Object { $_.Count } | Measure-Object -Maximum).Maximum
 
-    $result = @()
-    for ($i = 0; $i -lt $colCount; $i++) {
-        $row = for ($j = 0; $j -lt $rowCount; $j++) {
-            $matrix[$j][$i]
+    $result = @(
+        for ($i = 0; $i -lt $colCount; $i++)
+        {
+            # The commas keep cells with several parts and empty cells in their place
+            , @(foreach ($row in $rows) { , ($i -lt $row.Count ? $row[$i] : $null) })
         }
-        $result += ,$row
-    }
-    return $result
+    )
+    return , $result
 }

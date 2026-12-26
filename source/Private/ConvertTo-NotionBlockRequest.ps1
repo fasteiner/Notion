@@ -10,7 +10,7 @@ function ConvertTo-NotionBlockRequest
         Another warning names blocks that have children in Notion which were not read.
 
     .PARAMETER Block
-        The blocks to send.
+        The blocks to send, for example from New-NotionParagraphBlock or Get-NotionBlock.
 
     .EXAMPLE
         ConvertTo-NotionBlockRequest -Block $blocks

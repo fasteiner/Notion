@@ -66,7 +66,8 @@ function Send-NotionBlockRequest
         $response = @()
         try
         {
-            $response = @(Invoke-NotionApiCall -Uri "/blocks/$ParentId/children" -Method PATCH -Body $body).Where({ $null -ne $_ })
+            # With a position the API also returns the blocks behind the new ones
+            $response = @(Invoke-NotionApiCall -Uri "/blocks/$ParentId/children" -Method PATCH -Body $body).Where({ $null -ne $_ }, 'First', $part.Count)
         }
         catch
         {
