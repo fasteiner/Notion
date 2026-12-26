@@ -140,7 +140,7 @@ function Add-NotionDatabaseProperty
             $taken = foreach ($entry in $existing.GetEnumerator())
             {
                 $propertyId = [string]$entry.Value.id
-                @($request.Keys).Where({ $_ -ieq $entry.Key -or $_ -ceq $propertyId -or $_ -ceq [uri]::UnescapeDataString($propertyId) })
+                @($request.get_Keys()).Where({ $_ -ieq $entry.Key -or $_ -ceq $propertyId -or $_ -ceq [uri]::UnescapeDataString($propertyId) })
             }
             if ($taken)
             {
@@ -149,7 +149,7 @@ function Add-NotionDatabaseProperty
                         'PropertyExists', [System.Management.Automation.ErrorCategory]::ResourceExists, $id))
                 continue
             }
-            if (-not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.Keys | Sort-Object) -join ', ')"))
+            if (-not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.get_Keys() | Sort-Object) -join ', ')"))
             {
                 continue
             }

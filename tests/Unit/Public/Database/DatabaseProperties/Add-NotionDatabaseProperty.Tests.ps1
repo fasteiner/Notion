@@ -33,6 +33,19 @@ Describe 'Add-NotionDatabaseProperty' {
         Get-SentChange | Should -BeNullOrEmpty
     }
 
+    It 'Should neither overwrite nor lose a property named <_>, like a member of a hashtable' -ForEach 'Keys', 'Count', 'Values' {
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body ('{"object":"database","id":"d1","properties":{"' + $_ + '":{"id":"a1","name":"' + $_ + '","type":"rich_text","rich_text":{}}}}')
+        { Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName $_ -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction Stop } |
+            Should -Throw -ErrorId 'PropertyExists,Add-NotionDatabaseProperty'
+        Get-SentChange | Should -BeNullOrEmpty
+
+        Clear-NotionTestServer
+        1..2 | ForEach-Object { Add-NotionTestResponse -Body $response }
+        $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName $_ -Property (New-NotionCheckboxDatabaseProperty)
+        (Get-SentChange).Text | Should -Match "`"$_`""
+    }
+
     It 'Should not overwrite <_> when the columns arrive as a hashtable' -ForEach 'C1', 'c1', 'Category', 'O]lA' {
         # That is how a database arrives whose names differ only by case
         Mock -ModuleName Notion Invoke-NotionApiCall -ParameterFilter { $method -eq 'GET' } {
