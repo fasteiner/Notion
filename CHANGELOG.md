@@ -100,6 +100,19 @@ change with before and now.
 - **Tests:** no Notion token is needed any more, a local web server answers for the API. Every example in the help, the
   README, the wiki and `docs` is run.
 
+### Removed
+
+- **Breaking:** `New-NotionBlock`. Use the command of the block type, for example `New-NotionParagraphBlock`.
+- **Breaking:** `Add-NotionHeaderToBlock`, which never worked. Use `New-NotionHeadingBlock` and `Add-NotionBlock`.
+- **Breaking:** `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`. The API cannot
+  create these blocks.
+- **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
+- **Breaking:** `New-NotionRichText -MarkdownText`, which was never implemented, and `[rich_text]::ConvertFromMarkdown()`,
+  which created text the API rejects.
+- **Breaking:** the four `notion_…unfurl_attribute` classes, `Create()` of `notion_table_block`, and `ToJson()` of
+  `rich_text_mention` and `rich_text_mention_database`. Nothing used them, or they always failed.
+- The unused Active Directory parameters of the internal log function.
+
 ### Added
 
 - **Query a database:** `Get-NotionDatabaseEntry` with `-Filter`, `-Sort`, `-Property` and `-First`. `New-NotionFilter` and
@@ -142,19 +155,6 @@ change with before and now.
 - `addChild()` and `addChildren()` work on every block class.
 - `Invoke-NotionApiCall` has `-QueryParameter`, `-Form` and `-Raw`, and warns when Notion ends a list early.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0.
-
-### Removed
-
-- **Breaking:** `New-NotionBlock`. Use the command of the block type, for example `New-NotionParagraphBlock`.
-- **Breaking:** `Add-NotionHeaderToBlock`, which never worked. Use `New-NotionHeadingBlock` and `Add-NotionBlock`.
-- **Breaking:** `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`. The API cannot
-  create these blocks.
-- **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
-- **Breaking:** `New-NotionRichText -MarkdownText`, which was never implemented, and `[rich_text]::ConvertFromMarkdown()`,
-  which created text the API rejects.
-- **Breaking:** the four `notion_…unfurl_attribute` classes, `Create()` of `notion_table_block`, and `ToJson()` of
-  `rich_text_mention` and `rich_text_mention_database`. Nothing used them, or they always failed.
-- The unused Active Directory parameters of the internal log function.
 
 ### Fixed
 
