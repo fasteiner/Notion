@@ -90,7 +90,7 @@ class notion_heading_block : notion_block
             }
             default
             {
-                Write-Error "Invalid heading level: $level. Supported levels are 1 to 4." -Category InvalidData -TargetObject $level 
+                throw [System.ArgumentOutOfRangeException]::new("level", $level, "Supported heading levels are 1 to 4.")
             }
         }
         return $heading

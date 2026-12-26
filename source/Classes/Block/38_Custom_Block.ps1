@@ -49,6 +49,11 @@ class notion_custom_block : notion_block
         $this.custom_block = [custom_block_structure]::new()
     }
 
+    [bool] CanBeCreated()
+    {
+        return $false
+    }
+
     static [notion_custom_block] ConvertFromObject($Value)
     {
         if ($Value -is [notion_custom_block])
