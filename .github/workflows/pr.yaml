@@ -35,4 +35,6 @@ jobs:
           versionSpec: '5.12.x'
 
       - name: 🧪 Build and test
-        run: ./build.ps1 -ResolveDependency -Tasks build, test
+        # A PowerShell of its own: the runner sets $ErrorActionPreference to 'stop' in the first one,
+        # and the tests expect what a user has.
+        run: pwsh -NoProfile -Command "./build.ps1 -ResolveDependency -Tasks build, test"
