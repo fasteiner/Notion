@@ -1,32 +1,29 @@
-class to_do_structure
+class to_do_structure : notion_text_block_structure
 {
-    [rich_text[]] $rich_text
     [bool] $checked = $false
-    [notion_color] $color = "default"
-    [notion_block[]] $children = @()
-    # TODO: Implement addchildren
 
-    to_do_structure()
+    to_do_structure() : base()
     {
     }
 
-
-    to_do_structure($rich_text, [bool] $checked = $false, $color = "default")
+    to_do_structure($rich_text, [bool] $checked, $color) : base($rich_text, $color)
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
         $this.checked = $checked
-        $this.color = [Enum]::Parse([notion_color], $color)
     }
 
-    static [to_do_structure] ConvertFromObject ($Value)
+    static [to_do_structure] ConvertFromObject($Value)
     {
-        $notion_to_do_obj = [to_do_structure]::new()
-        $notion_to_do_obj.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
-        $notion_to_do_obj.checked = $Value.checked
-        $notion_to_do_obj.color = [Enum]::Parse([notion_color], $Value.color ?? "default")
-        return $notion_to_do_obj
+        if ($Value -is [to_do_structure])
+        {
+            return $Value
+        }
+        $structure = [to_do_structure]::new()
+        $structure.SetTextProperties($Value)
+        $structure.checked = [bool]$Value.checked
+        return $structure
     }
 }
+
 class notion_to_do_block : notion_block
 # https://developers.notion.com/reference/block#to-do
 {

@@ -1,41 +1,33 @@
-class paragraph_structure
+class paragraph_structure : notion_text_block_structure
 {
-    [rich_text[]] $rich_text
-    [notion_color] $color = "default"
-    # Only used by the tabs of a tab block
+    # Only allowed when the paragraph is a tab, a direct child of a tab block
     [notion_icon] $icon
-    [notion_block[]] $children = @()
-    
 
-    paragraph_structure()
+    paragraph_structure() : base()
     {
     }
 
-    paragraph_structure($rich_text)
+    paragraph_structure($rich_text) : base($rich_text)
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
     }
 
-    paragraph_structure($rich_text, $color)
+    paragraph_structure($rich_text, $color) : base($rich_text, $color)
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
-        $this.color = [Enum]::Parse([notion_color], $color)
-    }
-
-    [void] addRichText($rich_text)
-    {
-        $this.rich_text += [rich_text]::ConvertFromObjects($rich_text)
     }
 
     static [paragraph_structure] ConvertFromObject($Value)
     {
-        $Paragraph = [paragraph_structure]::new()
-        $Paragraph.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
-        $Paragraph.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
-        $Paragraph.icon = [notion_icon]::ConvertFromObject($Value.icon)
-        return $Paragraph
+        if ($Value -is [paragraph_structure])
+        {
+            return $Value
+        }
+        $structure = [paragraph_structure]::new()
+        $structure.SetTextProperties($Value)
+        $structure.icon = [notion_icon]::ConvertFromObject($Value.icon)
+        return $structure
     }
 }
+
 class notion_paragraph_block : notion_block
 # https://developers.notion.com/reference/block#paragraph
 {
@@ -59,7 +51,7 @@ class notion_paragraph_block : notion_block
 
     [void] addRichText($richtext)
     {
-        $this.paragraph = [Paragraph_structure]::addRichText($richtext)
+        $this.paragraph.addRichText($richtext)
     }
 
     static [notion_paragraph_block] ConvertFromObject($Value)
