@@ -64,6 +64,7 @@ $ExportableTypes = @(
     [notion_workspace_parent]
     [notion_PDF_block]
     [notion_people_user]
+    [notion_person]
     [notion_quote_block]
     [notion_rollup]
     [notion_select]
@@ -162,4 +163,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )

@@ -5,4 +5,5 @@ enum notion_formula_type
     date
     number
     string
+    unsupported
 }
