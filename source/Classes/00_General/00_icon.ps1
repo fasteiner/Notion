@@ -73,7 +73,16 @@ class notion_icon
         $icon_type = $Value.type
         if (-not $icon_type)
         {
-            $icon_type = @("emoji", "custom_emoji", "icon").Where({ $Value.$_ }, "First")[0]
+            $icon_type = @("emoji", "custom_emoji", "icon", "external", "file").Where({ $Value.$_ }, "First")[0]
+            if (-not $icon_type)
+            {
+                throw [System.ArgumentException]::new("This is no icon. Use an emoji, a URL, New-NotionIcon, Get-NotionCustomEmoji or an object of the Notion API.")
+            }
+            # the file classes read the type from the object; the one of the caller is not changed
+            $Value = [pscustomobject]@{
+                type       = $icon_type
+                $icon_type = $Value.$icon_type
+            }
         }
 
         switch ($icon_type)
