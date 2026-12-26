@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Query a database:** `Get-NotionDatabaseEntry` returns the entries of a database, with `-Filter`, `-Sort`, `-Property` and `-First` (#82).
 - **Filters and sorts:** `New-NotionFilter` and `New-NotionSort` create the new classes `notion_property_filter`, `notion_compound_filter` and `notion_sort`; a hashtable in the format of the API works too (#82).
 - **Search:** `Search-Notion` finds pages and databases by title (#43).
+- **`Get-NotionCustomEmoji`** lists the custom emojis of the workspace, or finds one by its exact name.
+  The result can be used as an icon.
+- **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
+- Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
+  type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - Database properties have a `description`, and so do the options of select, multi-select and status properties.
 - Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
@@ -97,6 +102,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
 - **Breaking:** `ConvertTo-NotionObject` throws for a value that is no Notion object (text, a number,
   a hashtable without `object` and `id`) and for an error answer of Notion.
+- **Breaking:** the `type` of an emoji is a string now, the enum `notion_icon_type` is gone.
+- **Breaking:** `[notion_icon]::Create()` throws when neither a URL nor an expiry time is given.
+  Before, it wrote an error and returned `$null`.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
