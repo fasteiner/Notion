@@ -5,6 +5,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
+- `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
+
+### Changed
+
+- Date mentions keep a day as a day (`2022-12-16`), and have a `time_zone`.
+- `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
+
+### Removed
+
+- `ToJson()` of `rich_text_mention` and `rich_text_mention_database`, which always failed.
+
+### Fixed
+
+- Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text.
+- `[rich_text]::ConvertFromMarkdown()` creates text the API accepts, and no longer loses characters or fails on `@`.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

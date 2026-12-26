@@ -9,7 +9,7 @@ class notion_annotation
     [notion_color] $color = "default"
     notion_annotation()
     {
-        
+
     }
     # notion_annotation with format option
     # [notion_annotation]::new("bold")
@@ -25,7 +25,7 @@ class notion_annotation
         $this.strikethrough = $annotations.strikethrough
         $this.underline = $annotations.underline
         $this.code = $annotations.code
-        $this.color = [Enum]::Parse([notion_color], $annotations.color)
+        $this.color = [Enum]::Parse([notion_color], ($annotations.color ?? "default"))
     }
     notion_annotation([bool]$bold, [bool]$italic, [bool]$strikethrough, [bool]$underline, [bool]$code, [notion_color]$color)
     {
@@ -52,7 +52,6 @@ class notion_annotation
 
     static [notion_annotation] ConvertFromObject($Value)
     {
-        Write-Verbose "[notion_annotation]::ConvertFromObject($($Value | ConvertTo-Json))"
         if (!$Value)
         {
             return $null
@@ -63,7 +62,7 @@ class notion_annotation
         $annotation.strikethrough = $Value.strikethrough
         $annotation.underline = $Value.underline
         $annotation.code = $Value.code
-        $annotation.color = [Enum]::Parse([notion_color], $Value.color)
+        $annotation.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
         return $annotation
     }
 }

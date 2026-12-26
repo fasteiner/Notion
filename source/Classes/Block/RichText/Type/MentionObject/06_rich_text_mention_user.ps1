@@ -2,7 +2,7 @@ class rich_text_mention_user : rich_text_mention_base
 # https://developers.notion.com/reference/rich-text#mention
 {
     [notion_user] $user
-    
+
 
     rich_text_mention_user():base("user")
     {

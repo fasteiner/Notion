@@ -41,7 +41,7 @@ class rich_text
         $this.annotations = $annotations
         $this.plain_text = $plain_text
     }
-    
+
     rich_text([notion_rich_text_type] $type, [notion_annotation] $annotations, [string] $plain_text, $href)
     {
         if ($plain_text.Length -gt 2000)
@@ -72,8 +72,14 @@ class rich_text
             }
             "mention"
             {
-                # not implemented exeption
-                throw [System.NotImplementedException]::new("Rich text mention creation is not implemented yet.") 
+                # content: a mention target, e.g. [rich_text_mention_page]::new($pageId)
+                $mention = [rich_text_mention]::new($content)
+                $mention.href = $href
+                if ($annotations)
+                {
+                    $mention.annotations = $annotations
+                }
+                return $mention
             }
             "equation"
             {
@@ -93,168 +99,125 @@ class rich_text
         return $null
     }
 
+    # Supports **bold**, *italic*, `code`, [text](url), $$equation$$, \(equation\) and @<user id>.
+    # Everything else stays text, no character is lost.
     static [rich_text[]] ConvertFromMarkdown([string] $markdownInput)
     {
-        #TODO: test
         $resultList = @()
-        $regexPattern = '(\$\$(.+?)\$\$|\\\((.+?)\\\)|\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)\]\((.+?)\)|@(\w+)|([^*`@$\[]+))'
-        $matches = [regex]::Matches($markdownInput, $regexPattern)
-
-        foreach ($match in $matches)
+        $pattern = @(
+            '\$\$(?<equation>.+?)\$\$'
+            '\\\((?<equation>.+?)\\\)'
+            '\*\*(?<bold>.+?)\*\*'
+            '\*(?<italic>.+?)\*'
+            '`(?<code>.+?)`'
+            '\[(?<text>[^\]]+)\]\((?<url>[^)]+)\)'
+            '@(?<user>[0-9a-fA-F]{8}-?(?:[0-9a-fA-F]{4}-?){3}[0-9a-fA-F]{12})(?![0-9a-zA-Z])'
+            '(?<plain>[^*`@$\[\\]+|[\s\S])'
+        ) -join '|'
+        $plainText = ""
+        foreach ($match in [regex]::Matches($markdownInput, $pattern))
         {
-            $annotationObj = [notion_annotation]::new()
-            $textContent = $null
-            $linkTarget = $null
-
-            if ($match.Groups[2].Success -or $match.Groups[3].Success)
+            $groups = $match.Groups
+            if ($groups["plain"].Success)
             {
-                # LaTeX
-                $latexExpr = $match.Groups[2].Value
-                if (-not $latexExpr)
-                {
-                    $latexExpr = $match.Groups[3].Value 
-                }
-                $resultList += [rich_text_equation]::new($latexExpr)
+                $plainText += $groups["plain"].Value
                 continue
             }
-            elseif ($match.Groups[4].Success)
+            if ($plainText)
             {
-                $textContent = $match.Groups[4].Value
-                $annotationObj.bold = $true
+                $resultList += [rich_text_text]::new($plainText, [notion_annotation]::new())
+                $plainText = ""
             }
-            elseif ($match.Groups[5].Success)
+            if ($groups["equation"].Success)
             {
-                $textContent = $match.Groups[5].Value
-                $annotationObj.italic = $true
+                $resultList += [rich_text_equation]::new($groups["equation"].Value)
             }
-            elseif ($match.Groups[6].Success)
+            elseif ($groups["user"].Success)
             {
-                $textContent = $match.Groups[6].Value
-                $annotationObj.code = $true
+                $mention = [rich_text_mention]::new([rich_text_mention_user]::new($groups["user"].Value))
+                $mention.plain_text = $match.Value
+                $resultList += $mention
             }
-            elseif ($match.Groups[7].Success -and $match.Groups[8].Success)
+            elseif ($groups["url"].Success)
             {
-                $textContent = $match.Groups[7].Value
-                $linkTarget = $match.Groups[8].Value
+                $resultList += [rich_text_text]::new($groups["text"].Value, [notion_annotation]::new(), $groups["url"].Value)
             }
-            elseif ($match.Groups[9].Success)
+            else
             {
-                $mentionName = $match.Groups[9].Value
-                $mentionObj = [rich_text_mention_user]::new($mentionName)  # Beispiel: User-Mention
-                $mentionRichText = [rich_text_mention]::new("user")
-                $mentionRichText.mention = $mentionObj
-                $mentionRichText.plain_text = "@$mentionName"
-                $resultList += $mentionRichText
-                continue
-            }
-            elseif ($match.Groups[10].Success)
-            {
-                $textContent = $match.Groups[10].Value
-            }
-
-            if ($textContent)
-            {
-                $richTextObj = [rich_text]::new("text", $annotationObj, $textContent)
-                if ($linkTarget)
-                {
-                    $richTextObj.href = $linkTarget 
-                }
-                $resultList += $richTextObj
+                $style = @("bold", "italic", "code").Where({ $groups[$_].Success })[0]
+                $annotation = [notion_annotation]::new()
+                $annotation.$style = $true
+                $resultList += [rich_text_text]::new($groups[$style].Value, $annotation)
             }
         }
-
+        if ($plainText)
+        {
+            $resultList += [rich_text_text]::new($plainText, [notion_annotation]::new())
+        }
         return $resultList
     }
 
-
-
+    # Converts one or more values. $null and empty strings are left out.
     static [rich_text[]] ConvertFromObjects([object] $Value)
     {
-        if ($Value -isnot [array])
-        {
-            $Value = @($Value)
-        }
-        $output = @()
-        foreach ($item in $Value)
-        {
-            if ($item -isnot [rich_text])
+        $output = @(
+            foreach ($item in $Value)
             {
-                if ($item -is [string])
+                $richText = [rich_text]::ConvertFromObject($item)
+                if ($null -ne $richText)
                 {
-                    if ($item.Length -gt 0)
-                    {
-                        # Convert string to rich_text_text
-                        $item = [rich_text_text]::new($item)
-                    }
-                    else
-                    {
-                        $item = $null
-                    }
-                }
-                else
-                {
-                    $item = [rich_text]::ConvertFromObject($item)
+                    $richText
                 }
             }
-            $output += $item
-        }
+        )
         return $output
     }
 
-
     static [rich_text] ConvertFromObject($Value)
     {
-        Write-Verbose "[rich_text]::ConvertFromObject($($Value | ConvertTo-Json))"
-        if (!$Value.type)
-        {
-            return $null
-        }
-        if ($Value -is [rich_text])
+        if ($null -eq $Value -or $Value -is [rich_text])
         {
             return $Value
         }
         if ($Value -is [string])
         {
-            if ($Value.Length -gt 0)
-            {
-                # Convert string to rich_text_text
-                return [rich_text_text]::new($Value)
-            }
-            else
-            {
-                return $null
-            }
+            return $Value.Length -gt 0 ? [rich_text_text]::new($Value) : $null
         }
-        $rich_text = $null
-        switch ($Value.type)
+        if ([string]::IsNullOrEmpty($Value.type))
+        {
+            throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing.")
+        }
+        $rich_text = switch ([string]$Value.type)
         {
             "text"
             {
-                $rich_text = [rich_text_text]::ConvertFromObject($Value)
-                break
+                [rich_text_text]::ConvertFromObject($Value)
             }
             "mention"
             {
-                $rich_text = [rich_text_mention]::ConvertFromObject($Value)
-                break
+                [rich_text_mention]::ConvertFromObject($Value)
             }
             "equation"
             {
-                $rich_text = [rich_text_equation]::ConvertFromObject($Value)
-                break
+                [rich_text_equation]::ConvertFromObject($Value)
             }
             default
             {
-                Write-Error "Unknown rich text type: $($Value.type)" -Category InvalidData -TargetObject $Value -RecommendedAction "Please provide a valid rich text type (text, mention or equation)"
+                throw [System.ArgumentException]::new("Unknown rich text type '$($Value.type)'. Known types: text, mention, equation.")
             }
         }
-        $local:annotations = [notion_annotation]::ConvertFromObject($Value.annotations)
-        if ($local:annotations)
+        if ($Value.annotations)
         {
-            $rich_text.annotations = $local:annotations
+            $rich_text.annotations = [notion_annotation]::ConvertFromObject($Value.annotations)
         }
-        $rich_text.plain_text ??= $Value.plain_text
-        $rich_text.href = $Value.href
+        if ($Value.plain_text)
+        {
+            $rich_text.plain_text = $Value.plain_text
+        }
+        if ($Value.href)
+        {
+            $rich_text.href = $Value.href
+        }
         return $rich_text
     }
 }
