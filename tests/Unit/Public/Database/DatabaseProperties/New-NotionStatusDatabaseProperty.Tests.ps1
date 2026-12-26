@@ -101,10 +101,30 @@ Describe 'New-NotionStatusDatabaseProperty' {
         { New-NotionStatusDatabaseProperty -Name (1..1001) } | Should -Throw '*1000*'
     }
 
+    It 'Should never return a part of the options, Notion would remove the others: <Name>' -ForEach @(
+        @{ Name = 'too many'; Options = 1..1001 }
+        @{ Name = 'one without a name'; Options = 'A', @{ color = 'red' }, 'B' }
+    ) {
+        $result = 'nothing'
+        try { $result = New-NotionStatusDatabaseProperty -Name $Options -ErrorAction SilentlyContinue } catch { $failure = $_ }
+
+        $result | Should -Be 'nothing'
+        $failure.FullyQualifiedErrorId | Should -Be 'InvalidOption,New-NotionStatusDatabaseProperty'
+    }
+
     It 'Should put all options into the group, except those with their own' {
         $options = ('A', @{ name = 'B'; group = 'Complete' } | New-NotionStatusDatabaseProperty -Group 'In progress').ToRequest().status.options
 
         $options.group | Should -Be 'In progress', 'Complete'
+    }
+
+    It 'Should send the group as Notion writes it: <Given>' -ForEach @(
+        @{ Given = 'complete'; Sent = 'Complete' }
+        @{ Given = 'TO-DO'; Sent = 'To-do' }
+        @{ Given = 'in Progress'; Sent = 'In progress' }
+    ) {
+        (New-NotionStatusDatabaseProperty -Name 'A' -Group $Given).ToRequest().status.options[0].group | Should -BeExactly $Sent
+        (New-NotionDatabaseProperty -Type status -Name 'A' -Group $Given).ToRequest().status.options[0].group | Should -BeExactly $Sent
     }
 
     It 'Should refuse a group that Notion does not have' {
