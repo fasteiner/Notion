@@ -19,6 +19,16 @@ Describe 'ConvertTo-NotionImageRequest' {
         }
     }
 
+    It 'Should send an uploaded file without its name (cover: <Cover>)' -ForEach @(@{ Cover = $true }, @{ Cover = $false }) {
+        InModuleScope Notion -Parameters @{ Cover = $Cover } {
+            $file = [notion_uploaded_file]::new('u1')
+            $file.name = 'house.png'
+
+            ConvertTo-NotionImageRequest -Value $file -Cover:$Cover | ConvertTo-Json -Compress |
+                Should -Be '{"type":"file_upload","file_upload":{"id":"u1"}}'
+        }
+    }
+
     It 'Should keep null, which removes the image' {
         InModuleScope Notion { ConvertTo-NotionImageRequest -Value $null | Should -BeNullOrEmpty }
     }

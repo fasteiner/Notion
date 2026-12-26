@@ -16,16 +16,8 @@ class notion_files_page_property : PagePropertiesBase
     [hashtable] ToRequest()
     {
         return @{
-            files = @(foreach ($file in $this.files)
-                {
-                    $kind = [string]$file.type
-                    $request = @{ type = $kind; $kind = @{ url = $file.$kind.url } }
-                    if ($file.name)
-                    {
-                        $request.name = $file.name
-                    }
-                    $request
-                })
+            # a file in a property has a name, but the API refuses a caption
+            files = @(foreach ($file in $this.files) { $file.ToRequest() | Select-Object -Property * -ExcludeProperty caption })
         }
     }
 
