@@ -87,7 +87,7 @@ function New-NotionRelationDatabaseProperty
         if (-not $found)
         {
             # Nothing was piped in, for example because the database could not be read. Without an error the definition
-            # would be $null, and Update-NotionDatabase removes a property that is $null.
+            # would be $null, and null means "remove the property" to Notion.
             $ErrorActionPreference = 'Stop'
             throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("A relation needs the other database, but nothing was piped in."),

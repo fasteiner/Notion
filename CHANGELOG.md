@@ -31,8 +31,10 @@ script may have to change.
 - New names, the old ones are aliases: `Add-NotionBlock` (`Add-NotionBlockToPage`), `Update-NotionPage`
   (`Update-NotionPageProperty`), `Remove-NotionPage` (`Move-NotionPageToArchive`), `Update-NotionDatabase`
   (`Edit-NotionDatabase`) and `Remove-NotionDatabase` (`Move-NotionDatabaseToArchive`).
-- `Update-NotionPage` asks before it moves a page to the trash, `Update-NotionDatabase` before it removes a property. Use
-  `-Confirm:$false` in scripts. `Restore-NotionPage` does not ask any more.
+- `Update-NotionPage` asks before it moves a page to the trash. Use `-Confirm:$false` in scripts.
+  `Restore-NotionPage` does not ask any more.
+- `Update-NotionDatabase` never removes a property. A definition that is `$null` is the error `PropertyIsNull` and nothing is
+  changed, because `$null` often comes from a command that failed. Use `Remove-NotionDatabaseProperty`, which asks first.
 - `Update-NotionPage`: only `-PageId` can be given without its name. `$null` removes the icon or the cover, an empty text
   clears the title.
 - `Get-NotionPageProperty` returns a title, text, relation or people as one complete property, not one object for each
@@ -201,7 +203,7 @@ script may have to change.
 - `New-NotionPage` works below a page again. Before, it created an empty page there.
 - `Update-NotionPage` sends the title as a property, and `-InTrash $false` brings a page back.
 - `Remove-NotionDatabase` moves the database to the trash. Before, it did nothing.
-- `Update-NotionDatabase` removes properties given as `$null` and sends only what was given. A property that cannot be
+- `Update-NotionDatabase` sends only what was given. A property that cannot be
   converted stops the command.
 - `Add-NotionDatabaseProperty` and `Remove-NotionDatabaseProperty` work, take databases from the pipeline and have `-WhatIf`.
   A property that exists is not overwritten.

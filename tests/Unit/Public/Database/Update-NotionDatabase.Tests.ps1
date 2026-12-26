@@ -45,32 +45,28 @@ Describe 'Update-NotionDatabase' {
         (Get-NotionTestRequest).Body.description[0].text.content | Should -Be 'What to buy'
     }
 
-    It 'Should add a property and remove the one set to null' {
-        Add-NotionTestResponse -Body $response
-
-        $null = Update-NotionDatabase -DatabaseId $databaseId -Confirm:$false -Properties @{
-            Price = @{ type = 'number'; number = @{ format = 'dollar' } }
-            Old   = $null
+    It 'Should refuse <Name> and send nothing, not even the other changes' -ForEach @(
+        @{ Name = 'a property that is null'; Removed = 'Old'; Properties = { @{ Price = @{ type = 'number'; number = @{ format = 'dollar' } }; Old = $null } } }
+        @{ Name = 'several of them'; Removed = 'A, B'; Properties = { @{ B = $null; A = $null } } }
+        @{ Name = 'a property named Count'; Removed = 'Count'; Properties = { @{ Count = $null } } }
+        @{ Name = 'null in the properties of a database'; Removed = 'Price'; Properties = {
+                Add-NotionTestResponse -Body $response
+                $database = Get-NotionDatabase -DatabaseId $databaseId
+                $database.properties.Price = $null
+                Clear-NotionTestServer
+                # The comma keeps PowerShell from unrolling it
+                , $database.properties
+            }
         }
+    ) {
+        $values = & $Properties
 
-        $sent = (Get-NotionTestRequest).Body.properties
-        $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'Old', 'Price'
-        $sent.Old | Should -BeNullOrEmpty
-        $sent.Price.number.format | Should -Be 'dollar'
-    }
+        Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -Properties $values -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable failure | Should -BeNullOrEmpty
 
-    It 'Should remove a property that was set to null in the properties of a database' {
-        Add-NotionTestResponse -Body $response
-        $database = Get-NotionDatabase -DatabaseId $databaseId
-        $database.properties.Price = $null
-        Clear-NotionTestServer
-        Add-NotionTestResponse -Body $response
-
-        $null = Update-NotionDatabase -DatabaseId $databaseId -Properties $database.properties -Confirm:$false
-
-        $sent = (Get-NotionTestRequest).Body.properties
-        $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'Name', 'Price'
-        $sent.Price | Should -BeNullOrEmpty
+        $failure[-1].FullyQualifiedErrorId | Should -Be 'PropertyIsNull,Update-NotionDatabase'
+        "$($failure[-1])" | Should -Match "$databaseId was not changed.*: $Removed\."
+        "$($failure[-1])" | Should -Match 'Remove-NotionDatabaseProperty'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
     It 'Should never remove a property it does not know, and warn' {
@@ -124,37 +120,10 @@ Describe 'Update-NotionDatabase' {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
-    It 'Should pass one answer on for all properties, so that "No to All" counts' {
-        Mock -ModuleName Notion Confirm-NotionHighImpact { $Answer.Asked = 1 + $Answer.Asked; $Answer.Asked -gt 2 }
-
-        Update-NotionDatabase -DatabaseId $databaseId -Properties @{ A = $null; B = $null } | Should -BeNullOrEmpty
-        Get-NotionTestRequest | Should -BeNullOrEmpty
-
-        # The third question is the first yes, so the count went on from one property to the next
-        Add-NotionTestResponse -Body $response
-        $null = Update-NotionDatabase -DatabaseId $databaseId -Properties @{ A = $null; B = $null; C = $null }
-        @((Get-NotionTestRequest).Body.properties.PSObject.Properties.Name) | Should -HaveCount 1
-    }
-
-    It 'Should keep the property when the answer is no, and send the other changes' {
-        Add-NotionTestResponse -Body $response
+    It 'Should send nothing when the answer for the trash is no' {
         Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
 
-        $null = Update-NotionDatabase -DatabaseId $databaseId -Title 'A' -Properties @{ Old = $null; Site = @{ type = 'url'; url = @{} } }
-
-        Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 1 -Exactly
-        $sent = (Get-NotionTestRequest).Body
-        $sent.properties.PSObject.Properties.Name | Should -Be 'Site'
-        $sent.title[0].text.content | Should -Be 'A'
-    }
-
-    It 'Should send nothing when the answer for <Name> is no' -ForEach @(
-        @{ Name = 'the only change'; Arguments = @{ Properties = @{ Old = $null } } }
-        @{ Name = 'the trash'; Arguments = @{ InTrash = $true; Title = 'A' } }
-    ) {
-        Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
-
-        Update-NotionDatabase -DatabaseId $databaseId @Arguments | Should -BeNullOrEmpty
+        Update-NotionDatabase -DatabaseId $databaseId -InTrash $true -Title 'A' | Should -BeNullOrEmpty
 
         Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 1 -Exactly
         Get-NotionTestRequest | Should -BeNullOrEmpty
@@ -177,7 +146,7 @@ Describe 'Update-NotionDatabase' {
     }
 
     It 'Should send nothing with -WhatIf' {
-        Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -Properties @{ Old = $null } -WhatIf | Should -BeNullOrEmpty
+        Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -Properties @{ Site = @{ type = 'url'; url = @{} } } -WhatIf | Should -BeNullOrEmpty
 
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
