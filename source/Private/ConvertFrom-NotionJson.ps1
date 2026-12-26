@@ -24,6 +24,7 @@ function ConvertFrom-NotionJson
         [pscustomobject]
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseLiteralInitializerForHashtable", "", Justification = "@{} does not tell upper and lower case apart")]
     [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true, HelpMessage = "The JSON text")]
