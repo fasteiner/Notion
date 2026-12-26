@@ -5,6 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
+
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
 Notion returns is kept, even if the module does not know its type.
@@ -118,7 +122,6 @@ script may have to change.
 
 ### Added
 
-- **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
 - **License:** the module is under the [MIT license](https://github.com/fasteiner/Notion/blob/main/LICENSE) now.
 - **Query a database:** `Get-NotionDatabaseEntry` with `-Filter`, `-Sort`, `-Property` and `-First`. `New-NotionFilter` and
   `New-NotionSort` create filters and sorts; a hashtable in the format of the API works too. An empty filter is refused,
