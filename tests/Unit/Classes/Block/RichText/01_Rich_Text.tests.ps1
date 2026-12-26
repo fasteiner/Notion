@@ -66,11 +66,22 @@ Describe "rich_text" {
     }
 
     Context "ConvertFromObjects" {
-        It "Should turn numbers, booleans and dates into text" {
-            $date = [datetime]::new(2026, 1, 2)
+        It "Should turn values into the same text on a computer with the culture <_>" -ForEach @("en-US", "de-AT") {
+            $values = @(0, 1.5, [decimal]1234.5, $true, [datetime]::new(2026, 12, 26), [datetime]::new(2026, 12, 26, 17, 5, 0))
+            $expected = @("0", "1.5", "1234.5", "True", "2026-12-26", "2026-12-26 17:05")
+            $culture = [cultureinfo]::CurrentCulture
+            try
+            {
+                [cultureinfo]::CurrentCulture = $_
 
-            [rich_text]::ConvertFromObjects(@(0, 1.5, $true, $date)).text.content |
-                Should -Be @("0", (1.5).ToString(), "True", $date.ToString())
+                [rich_text]::ConvertFromObjects($values).text.content | Should -Be $expected
+                $values.ForEach({ [rich_text_text]::new($_).plain_text }) | Should -Be $expected
+                [notion_table_row_block]::new($values).table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be $expected
+            }
+            finally
+            {
+                [cultureinfo]::CurrentCulture = $culture
+            }
         }
 
         It "Should throw for an object that is no rich text" {

@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
 
 ### Removed
 
@@ -87,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
 - Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
-- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text. The text does not depend on the language of the computer: `1.5`, `2026-12-26`, `2026-12-26 17:05`.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
 - People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
 - Columns of a page named `Count` or `Keys` are no longer lost.
@@ -98,6 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 
 ## [0.13.0] - 2025-09-25
 

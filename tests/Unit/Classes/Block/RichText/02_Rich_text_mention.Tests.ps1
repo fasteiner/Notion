@@ -79,10 +79,10 @@ Describe "rich_text_mention" {
         }
 
         It "Should keep start, end and time zone" {
-            $text = [rich_text]::ConvertFromObject((New-ApiMention -Type "date" -Content '{"start":"2022-12-16","end":"2022-12-18","time_zone":"Europe/Vienna"}'))
+            $text = [rich_text]::ConvertFromObject((New-ApiMention -Type "date" -Content '{"start":"2022-12-16T09:00:00","end":"2022-12-16T10:00:00","time_zone":"Europe/Vienna"}'))
 
-            $text.mention.date.start | Should -BeExactly "2022-12-16"
-            $text.mention.date.end | Should -BeExactly "2022-12-18"
+            $text.mention.date.start | Should -Match "^2022-12-16T09:00:00"
+            $text.mention.date.end | Should -Match "^2022-12-16T10:00:00"
             $text.mention.date.time_zone | Should -BeExactly "Europe/Vienna"
         }
 

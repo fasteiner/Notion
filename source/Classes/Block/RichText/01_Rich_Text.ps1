@@ -120,6 +120,27 @@ class rich_text
         return $parts.ToArray()
     }
 
+    # The text of a number, a date or another value. It does not depend on the language of the computer,
+    # so that the same script writes the same text everywhere.
+    static [string] FormatValue($Value)
+    {
+        $culture = [cultureinfo]::InvariantCulture
+        if ($Value -is [datetime] -or $Value -is [System.DateTimeOffset])
+        {
+            $format = $Value.TimeOfDay -eq [timespan]::Zero ? "yyyy-MM-dd" : "yyyy-MM-dd HH:mm"
+            return $Value.ToString($format, $culture)
+        }
+        if ($Value -is [uri])
+        {
+            return $Value.OriginalString
+        }
+        if ($Value -is [System.IFormattable] -and $Value -isnot [enum])
+        {
+            return $Value.ToString($null, $culture)
+        }
+        return "$Value"
+    }
+
     # Converts one or more values. $null and empty strings are left out.
     static [rich_text[]] ConvertFromObjects([object] $Value)
     {
@@ -151,10 +172,9 @@ class rich_text
         {
             return $Value.Length -gt 0 ? [rich_text_text]::new($Value) : $null
         }
-        if ($Value -is [valuetype])
+        if ($Value -is [valuetype] -or $Value -is [uri])
         {
-            # Numbers, booleans and dates
-            return [rich_text_text]::new($Value.ToString())
+            return [rich_text_text]::new([rich_text]::FormatValue($Value))
         }
         if ([string]::IsNullOrEmpty($Value.type))
         {
