@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 
+- `New-NotionDatabaseProperty` and one command for each type of database property, for example
+  `New-NotionSelectDatabaseProperty`. They make the definitions for `New-NotionDatabase`,
+  `Update-NotionDatabase` and `Add-NotionDatabaseProperty`.
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
@@ -84,6 +87,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
+  and databases from the pipeline and has `-WhatIf`.
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent. It moves the database to the
   trash now.
 - The database commands return nothing after a failed request; before, it was an empty database.
@@ -272,6 +278,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
 
+### Removed
+
+- **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
 ### Changed
 
 - Code blocks store the language in lower case, as the API requires it.
@@ -466,6 +475,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Describes project structure, coding and testing conventions.
     - Covers class hierarchy, type usage, PowerShell best practices, and module loading order.
     - Includes inline code examples and module-specific conventions for cmdlets, parameters, and testing.
+
+- **`.markdownlint.json`**
+  - Disabled line length checking as this is unnecessary for this project.
 
 - **`source/Private/Remove-DefaultPropertyNames.ps1`**
 

@@ -5,34 +5,25 @@
 #>
 @{
     UnitTest = @(
-        'Add-NotionDatabaseProperty'
         'Get-NotionBlockChildren'
         'Get-NotionPageProperty'
-        'New-NotionDatabasePropertyObject'
         'New-NotionFile'
         'New-NotionParent'
         'Remove-NullValuesFromObject'
     )
     Synopsis = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Description = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Example = @(
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
     )
     Parameters = @(
         'Copy-NotionVariable'
         'Get-NotionBlockChildren'
-        'New-NotionDatabasePropertyObject'
         'New-NotionFile'
-    )
-    FileName = @(
-        'New-NotionDatabasePropertyObject'
     )
     OutputType = @(
         'Add-NotionHeaderToBlock'
@@ -102,9 +93,6 @@
     )
     # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
     BrokenExample = @(
-        'Add-NotionDatabaseProperty #1'
-        'Add-NotionDatabaseProperty #2'
-        'Add-NotionDatabaseProperty #3'
         'Connect-Notion #1'
         'Get-NotionBlock #2'
         'Get-NotionPageProperty #1'
@@ -118,7 +106,6 @@
             'Add-NotionLogToFile'
         )
         PSAvoidTrailingWhitespace = @(
-            'Add-NotionDatabaseProperty'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
             'Disconnect-Notion'
