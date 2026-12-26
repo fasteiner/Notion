@@ -15,6 +15,19 @@ class notion_pageproperties : hashtable
         ([hashtable] $this).Add($Key, $Value)
     }
 
+    # Reads one value. An error says which property it is about.
+    hidden static [PagePropertiesBase] ConvertValue([string] $name, $Value)
+    {
+        try
+        {
+            return [PagePropertiesBase]::ConvertFromObject($Value)
+        }
+        catch
+        {
+            throw New-NotionPropertyException -Name $name -Exception $_.Exception
+        }
+    }
+
     static [notion_pageproperties] ConvertFromObject($Value)
     {
         $pageproperties = [notion_pageproperties]::new()
@@ -28,14 +41,14 @@ class notion_pageproperties : hashtable
         {
             foreach ($entry in $Value.GetEnumerator())
             {
-                $pageproperties.Add($entry.Key, [PagePropertiesBase]::ConvertFromObject($entry.Value))
+                $pageproperties.Add($entry.Key, [notion_pageproperties]::ConvertValue($entry.Key, $entry.Value))
             }
         }
         else
         {
             foreach ($property in $Value.PSObject.Properties)
             {
-                $pageproperties.Add($property.Name, [PagePropertiesBase]::ConvertFromObject($property.Value))
+                $pageproperties.Add($property.Name, [notion_pageproperties]::ConvertValue($property.Name, $property.Value))
             }
         }
         return $pageproperties
@@ -52,7 +65,7 @@ class notion_pageproperties : hashtable
             {
                 throw [System.ArgumentException]::new("The page property '$($entry.Key)' is null. To clear it, set its value to null, for example `$properties['$($entry.Key)'].number = `$null.")
             }
-            $converted.Add($entry.Key, [PagePropertiesBase]::ConvertFromObject($entry.Value))
+            $converted.Add($entry.Key, [notion_pageproperties]::ConvertValue($entry.Key, $entry.Value))
         }
         return $converted
     }
@@ -64,9 +77,16 @@ class notion_pageproperties : hashtable
         $request = [hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($entry in $this.GetConverted().GetEnumerator())
         {
-            if (-not $entry.Value.IsReadOnly() -and $entry.Value.CanWrite())
+            try
             {
-                $request[$entry.Key] = $entry.Value.ToRequest()
+                if (-not $entry.Value.IsReadOnly() -and $entry.Value.CanWrite())
+                {
+                    $request[$entry.Key] = $entry.Value.ToRequest()
+                }
+            }
+            catch
+            {
+                throw New-NotionPropertyException -Name $entry.Key -Exception $_.Exception
             }
         }
         return $request
@@ -78,7 +98,15 @@ class notion_pageproperties : hashtable
     {
         return @(foreach ($entry in $this.GetConverted().GetEnumerator())
             {
-                if (-not $entry.Value.IsReadOnly() -and -not $entry.Value.CanWrite())
+                try
+                {
+                    $isSkipped = -not $entry.Value.IsReadOnly() -and -not $entry.Value.CanWrite()
+                }
+                catch
+                {
+                    throw New-NotionPropertyException -Name $entry.Key -Exception $_.Exception
+                }
+                if ($isSkipped)
                 {
                     $entry.Key
                 }

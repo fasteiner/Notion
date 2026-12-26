@@ -22,12 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
   page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
 - `Invoke-NotionApiCall -ItemField` reads all pages of a list whose items are not in `results`, such as `templates`.
-
 - `New-NotionDataSource` adds a data source to a database and asks first, because this cannot be undone.
   `Update-NotionDataSource` changes title, icon and columns, `Remove-NotionDataSource` moves it to the trash and
   `Restore-NotionDataSource` brings it back (#81)
 - `New-NotionRelationDatabaseProperty` has `-DataSourceId` for a relation to one data source of a database (#81)
-
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
 - `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
   shows at a column.
@@ -40,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- An error in the properties of a page or a database names the property, and shows how to write a value without a type.
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
 - `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
   the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`

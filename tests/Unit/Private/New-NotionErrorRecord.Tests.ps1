@@ -43,6 +43,14 @@ Describe "New-NotionErrorRecord" {
         $record.Exception.Message | Should -Match "No such host\."
     }
 
+    It "Names the commands that take one of several data sources, also for a relation" {
+        $record = InModuleScope Notion {
+            $content = [pscustomobject]@{ code = "validation_error"; message = "x"; additional_data = [pscustomobject]@{ error_type = "multiple_data_sources_for_database"; database_id = "d1"; child_data_source_ids = @("s1", "s2") } }
+            New-NotionErrorRecord -Method POST -Uri "https://a.b/c" -Response ([pscustomobject]@{ StatusCode = 400; Content = $content; Exception = $null })
+        }
+        $record.Exception.Message | Should -BeLike "*s1, s2*New-NotionRelationDatabaseProperty*"
+    }
+
     It "Takes no ids of data sources from a variable of the caller" {
         $global:sourceIds = @("other")
         try

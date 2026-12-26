@@ -74,7 +74,7 @@ function New-NotionErrorRecord
         {
             $sourceIds = @($Response.Content.additional_data.child_data_source_ids)
             $databaseId = $Response.Content.additional_data.database_id
-            $message += " The database has the data sources $($sourceIds -join ', '). Get-NotionDataSource -DatabaseId $databaseId returns them, Get-NotionDatabaseEntry and New-NotionPage take one of them."
+            $message += " The database has the data sources $($sourceIds -join ', '). Get-NotionDataSource -DatabaseId $databaseId returns them, Get-NotionDatabaseEntry, New-NotionPage and New-NotionRelationDatabaseProperty take one of them."
         }
     }
 

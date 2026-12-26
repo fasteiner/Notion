@@ -42,7 +42,7 @@ class PagePropertiesBase
         $types = @($keys | Where-Object { $_ -ne "unsupported" -and [PagePropertiesBase]::GetPropertyClass($_) })
         if ($types.Count -ne 1)
         {
-            throw [System.ArgumentException]::new("The value is not a page property: 'type' is missing.")
+            throw [System.ArgumentException]::new("The value is not a page property: 'type' is missing. Name the type with the value, for example @{ number = 5 } or @{ select = @{ name = 'Open' } }.")
         }
         return $types[0].ToLowerInvariant()
     }
