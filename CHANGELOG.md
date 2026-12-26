@@ -11,10 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
 - **Build:** GitHub Actions and build modules are pinned to fixed versions.
-- **Tests:** no Notion token is needed any more. The integration tests run only with
-  `NOTION_BEARER_TOKEN` and a test page (`TEST_PAGE_BLOCK`, `TEST_PAGE_PAGE_PROPERTIES`). What the
-  quality tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets
-  shorter.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
 
 ### Fixed
 
