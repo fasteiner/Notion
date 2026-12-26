@@ -19,7 +19,7 @@ class PagePropertiesBase
     # A new type only needs a class that follows this rule. $null: there is no such class.
     hidden static [type] GetPropertyClass([string] $type)
     {
-        if ($type -cnotmatch '^[a-z0-9_]+$')
+        if ($type -notmatch '^[a-z0-9_]+$')
         {
             return $null
         }
@@ -31,6 +31,18 @@ class PagePropertiesBase
         return $class
     }
 
+    # The type of a value in the form of the Notion examples, @{ number = 5 }: the only key with a class.
+    hidden static [string] GetTypeFromKey($Value)
+    {
+        $keys = $Value -is [System.Collections.IDictionary] ? $Value.get_Keys() : $Value.PSObject.Properties.Name
+        $types = @($keys | Where-Object { $_ -ne "unsupported" -and [PagePropertiesBase]::GetPropertyClass($_) })
+        if ($types.Count -ne 1)
+        {
+            throw [System.ArgumentException]::new("The value is not a page property: 'type' is missing.")
+        }
+        return $types[0].ToLowerInvariant()
+    }
+
     static [PagePropertiesBase] ConvertFromObject($Value)
     {
         if ($null -eq $Value -or $Value -is [PagePropertiesBase])
@@ -39,7 +51,8 @@ class PagePropertiesBase
         }
         if (-not $Value.type)
         {
-            throw [System.ArgumentException]::new("The value is not a page property: 'type' is missing.")
+            $kind = [PagePropertiesBase]::GetTypeFromKey($Value)
+            $Value = @{ id = $Value.id; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
         $class = [PagePropertiesBase]::GetPropertyClass($Value.type)
@@ -59,6 +72,10 @@ class PagePropertiesBase
                 }
                 Write-Verbose "Page property '$($Value.id)' of type '$($Value.type)' could not be read: $($_.Exception.Message)"
             }
+        }
+        elseif (-not $Value.id)
+        {
+            throw [System.ArgumentException]::new("Unknown type of a page property: '$($Value.type)'")
         }
         if ($null -eq $property)
         {

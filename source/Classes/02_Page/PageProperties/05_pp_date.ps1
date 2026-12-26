@@ -31,33 +31,40 @@ class notion_date_page_property_structure
         $this.end = $end ? $this.FormatDate($end, "end") : $null
     }
 
+    # A text as the API takes it. [datetime] and text without an offset are the local time here,
+    # with a time zone the local time there. An offset is kept.
     hidden [string] FormatDate($Value, [string]$fieldName)
     {
-        $text = $null
-        # A complete time stays as it is, so that its offset is not lost.
-        if ($Value -is [string] -and -not $this.time_zone -and $Value -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$' -and
-            [datetimeoffset]::TryParse($Value, [ref][datetimeoffset]::MinValue))
+        $culture = [cultureinfo]::InvariantCulture
+        if ($Value -is [System.DateTimeOffset])
         {
-            $text = $Value
+            $Value = $Value.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", $culture)
         }
-        elseif ($Value -and -not $this.time_zone)
-        {
-            $text = ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName -ErrorAction SilentlyContinue
-        }
-        # With a time zone the API wants the local time without an offset.
         elseif ($Value -is [datetime])
         {
-            $text = $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture)
+            if (-not $this.time_zone)
+            {
+                return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName
+            }
+            $Value = $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", $culture)
         }
-        elseif ($Value -match '^\d{4}-\d{2}-\d{2}')
+        $parts = [regex]::Match("$Value", '^\d{4}-\d{2}-\d{2}(?<time>T\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?(?<offset>Z|[+-]\d{2}:\d{2})?)?$')
+        $parsed = [datetime]::MinValue
+        if (-not $parts.Success -or -not [datetime]::TryParse($Value, $culture, [System.Globalization.DateTimeStyles]::None, [ref]$parsed))
         {
-            $text = $Value
+            throw [System.ArgumentException]::new("The $fieldName of the date is '$Value', not a day like 2026-09-15 or a time like 2026-09-15T09:00:00+02:00.")
         }
-        if (-not $text)
+        $hasTime = $parts.Groups["time"].Success
+        $hasOffset = $parts.Groups["offset"].Success
+        if ($this.time_zone -and ($hasOffset -or -not $hasTime))
         {
-            throw [System.ArgumentException]::new("The $fieldName of the date is no date: '$Value'")
+            throw [System.ArgumentException]::new("The $fieldName of the date is '$Value'. With a time zone it has to be a time without an offset, like 2026-09-15T09:00:00.")
         }
-        return $text
+        if ($hasTime -and -not $hasOffset -and -not $this.time_zone)
+        {
+            return ConvertTo-NotionFormattedDateTime -InputDate $parsed -fieldName $fieldName
+        }
+        return $Value
     }
 
     # $null when there is no date

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page and database properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
 - Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
   with `original_type` and `raw`.
 - The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
@@ -18,11 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
 - `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
 - `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
 - **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
 - **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
+- **Breaking:** the `color` of an option is `$null`, not `default`, when it was not given. Notion then keeps the color it has.
 - **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
@@ -38,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
   (before: `0`, `""`, an empty object or an error).
 - **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** a time keeps its offset (`2026-09-15T09:00:00.000+02:00`; before: converted to UTC). Dates are taken as
+  `[datetime]`, `[DateTimeOffset]` or ISO 8601 text; other text is refused.
 - **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
 - **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
   (`person_email` is gone), what the API tells about a bot in `bot`.
@@ -51,6 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
 - `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
 - Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
@@ -60,7 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
-- A time keeps its offset (`2026-09-15T09:00:00.000+02:00`) when it is read and sent back.
 - `Get-NotionPageProperty` returns a title, text, relation, people or rollup as one complete property. Before, it returned
   the parts, or nothing for an empty one. Pages can be piped in.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
@@ -79,6 +86,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The unused Active Directory parameters of the internal log function.
+
+### Changed
+
+- Code blocks store the language in lower case, as the API requires it.
+
+### Fixed
+
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 
