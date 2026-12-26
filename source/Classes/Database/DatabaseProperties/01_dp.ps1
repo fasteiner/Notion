@@ -26,7 +26,6 @@ class notion_databaseproperties : hashtable
     static [notion_databaseproperties] ConvertFromObject($Value)
     {
         $dbproperties = [notion_databaseproperties]::new()
-        $propertynames = @()
         if (!$Value)
         {
             return $dbproperties
@@ -35,19 +34,7 @@ class notion_databaseproperties : hashtable
         {
             return $Value
         }
-        if ($Value -is [hashtable])
-        {
-            if ($Value.Keys.count -eq 0)
-            {
-                return $dbproperties
-            }
-            $propertynames = $Value.Keys
-        }
-        else
-        {
-            $propertynames = Remove-DefaultPropertyNames $Value.PSObject.Properties.Name
-        }
-        foreach ($key in $propertynames)
+        foreach ($key in (Get-NotionPropertyName -InputObject $Value))
         {
             $dbproperties.Add($key, [DatabasePropertiesBase]::ConvertFromObject($Value.$key))
         }

@@ -15,6 +15,8 @@ class notion_select_page_property : PagePropertiesBase {
 
     static [notion_select_page_property] ConvertFromObject($Value)
     {
-        return [notion_select_page_property]::new($Value.select.color, $Value.select.id, $Value.select.name)
+        $select_obj = [notion_select_page_property]::new()
+        $select_obj.select = [notion_select]::ConvertFromObject($Value.select)
+        return $select_obj
     }
 }

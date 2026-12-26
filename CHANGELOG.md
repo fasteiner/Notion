@@ -19,11 +19,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+- **Breaking:** an empty number, date, select, status and formula result is `$null` (before: `0`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-05-01`; before: a UTC timestamp, often of the day before).
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** `notion_rollup_database_property.rollup` holds the definition of the rollup (relation, property and function).
 
 ### Fixed
 
 - A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
 - Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- Property types that the module does not know yet are kept as `notion_unsupported_page_property` and
+  `notion_unsupported_database_property`, with `original_type` and the `raw` data, instead of being lost.
+- Dates have a `time_zone`; formulas and rollups the API cannot compute are read as `unsupported`; a verification can be `expired`.
+- Pages with an empty select or status, a formatted title, a date formula or a verification can be read.
+- People properties keep the people. Rollup numbers are no longer rounded. Properties named `Count` or `Keys` are no longer lost.
+- One property that cannot be converted no longer makes the whole page or database unreadable.
 
 ## [0.13.0] - 2025-09-25
 

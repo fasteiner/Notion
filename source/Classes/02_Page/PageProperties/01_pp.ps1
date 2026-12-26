@@ -20,16 +20,7 @@ class notion_pageproperties : hashtable
     static [notion_pageproperties] ConvertFromObject($Value)
     {
         $pageproperties = [notion_pageproperties]::new()
-        $propertynames = @()
-        if ($Value -is [hashtable])
-        {
-            $propertynames = $Value.Keys
-        }
-        else
-        {
-            $propertynames = Remove-DefaultPropertyNames $Value.PSObject.Properties.Name
-        }        
-        foreach ($key in $propertynames)
+        foreach ($key in (Get-NotionPropertyName -InputObject $Value))
         {
             $pageproperties.Add($key, [PagePropertiesBase]::ConvertFromObject($Value.$key))
         }

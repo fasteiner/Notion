@@ -34,6 +34,11 @@ class notion_status
 
     static [notion_status] ConvertFromObject($Value)
     {
-        return [notion_status]::new($Value.color, $Value.id, $Value.name)
+        if ($null -eq $Value)
+        {
+            # nothing is chosen
+            return $null
+        }
+        return [notion_status]::new(($Value.color ?? "default"), $Value.id, $Value.name)
     }
 }
