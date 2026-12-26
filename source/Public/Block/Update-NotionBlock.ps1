@@ -58,9 +58,10 @@ function Update-NotionBlock
         {
             $id = $Block.id
             $type = [string]$Block.type
-            # The children have their own endpoint, the width of a table is fixed when it is created
+            # The children have their own endpoint, the width of a table is fixed when it is created.
+            # The API rejects the kind of a file, and a file hosted by Notion.
             $body = @{
-                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width, type, file
                 in_trash = $Block.in_trash
             }
         }
