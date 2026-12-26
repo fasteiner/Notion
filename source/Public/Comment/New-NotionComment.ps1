@@ -1,33 +1,68 @@
-function New-NotionComment {
+function New-NotionComment
+{
     <#
     .SYNOPSIS
-        Instantiates a new Notion comment object.
-    
+        Creates a local Notion comment object without sending it to the API.
+
     .DESCRIPTION
-        This function creates a new local Notion comment object without sending it to the API.
-    
-    .PARAMETER ParentId
-        The ID of the parent (page or discussion) where the comment should be associated.
-    
+        Builds a notion_comment object on this computer. Send it with Add-NotionComment -Comment.
+        A comment belongs either to a page or block (-Parent) or to an existing discussion (-DiscussionId).
+
+    .PARAMETER Parent
+        The page or block of the comment: a notion_parent (New-NotionParent), or a hashtable such as
+        @{ page_id = "..." } or @{ block_id = "..." }.
+
+    .PARAMETER DiscussionId
+        The ID of the discussion the comment replies to.
+
     .PARAMETER RichText
-        The content of the comment in plain text format.
-    
+        The content of the comment: a string, rich text objects (New-NotionRichText) or an array of both.
+
+    .PARAMETER CreatedTime
+        The creation time to store in the local object. Default: now. Notion sets its own when the comment is added.
+
+    .PARAMETER LastEditedTime
+        The last edited time to store in the local object. Default: the creation time.
+
+    .PARAMETER CreatedBy
+        The author to store in the local object. Notion sets its own when the comment is added.
+
     .EXAMPLE
-        $comment = New-NotionComment -ParentId "12345678-abcd-efgh-ijkl-123456789012" -RichText "This is a test comment."
-    
+        $comment = New-NotionComment -Parent @{ page_id = "12345678-abcd-efgh-ijkl-123456789012" } -RichText "This is a test comment."
+        $comment | Add-NotionComment
+
+        Creates a comment for a page and adds it.
+
+    .EXAMPLE
+        New-NotionComment -DiscussionId $discussionId -RichText (New-NotionRichText -Text "Done" -Annotations (New-NotionRichTextAnnotation -Bold))
+
+        Creates a reply to a discussion with bold text.
+
     .OUTPUTS
-        Returns a new Notion comment object.
+        [notion_comment]
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates a local object only, nothing is sent')]
     [CmdletBinding()]
     [OutputType([notion_comment])]
     param (
-        [object]$parent,
-        [string]$discussion_id,
-        [string]$created_time,
-        [string]$last_edited_time,
-        [notion_user]$created_by,
-        [object[]]$rich_text
+        [Parameter(HelpMessage = "The page or block of the comment")]
+        [object]$Parent,
+        [Parameter(HelpMessage = "The ID of the discussion the comment replies to")]
+        [Alias("discussion_id")]
+        [string]$DiscussionId,
+        [Parameter(HelpMessage = "The content of the comment")]
+        [Alias("rich_text")]
+        [object[]]$RichText,
+        [Parameter(HelpMessage = "The creation time to store in the local object")]
+        [Alias("created_time")]
+        [string]$CreatedTime,
+        [Parameter(HelpMessage = "The last edited time to store in the local object")]
+        [Alias("last_edited_time")]
+        [string]$LastEditedTime,
+        [Parameter(HelpMessage = "The author to store in the local object")]
+        [Alias("created_by")]
+        [notion_user]$CreatedBy
     )
-    #TODO: Test
-    return [notion_comment]::new($parent, $discussion_id, $created_time, $last_edited_time, $created_by, $rich_text)
+
+    return [notion_comment]::new($Parent, $DiscussionId, $CreatedTime, $LastEditedTime, $CreatedBy, $RichText)
 }
