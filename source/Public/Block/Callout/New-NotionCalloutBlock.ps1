@@ -2,48 +2,65 @@ function New-NotionCalloutBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion callout block object.
+        Creates a callout block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_callout_block class.
-        Every parameter is optional. Without any parameter an empty callout is created.
+        Creates the object of a callout block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
     .PARAMETER RichText
-        The rich text content for the callout block.
+        The text: one or more strings or rich text objects (see New-NotionRichText).
+        Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Icon
-        The icon for the callout block: an emoji, the URL of an image, or an icon object.
+        The icon: an emoji, the URL of an image or an icon object.
 
     .PARAMETER Color
-        The color for the callout block.
-        
-    .EXAMPLE
-    New-NotionCalloutBlock -RichText "Hello" -Icon ":bulb:" -Color "yellow"
-    
-    .EXAMPLE
-    New-NotionCalloutBlock -RichText "Hello"
+        The color of the text or its background.
+
+    .PARAMETER Children
+        The blocks inside this block.
 
     .EXAMPLE
-    New-NotionCalloutBlock
-    
+        New-NotionCalloutBlock -RichText "Remember this" -Color blue
+
+        Creates a blue callout block.
+
+    .EXAMPLE
+        "one", "two" | New-NotionCalloutBlock
+
+        Creates two blocks.
+
     .OUTPUTS
         notion_callout_block
+
+    .LINK
+        https://developers.notion.com/reference/block#callout
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
     [OutputType([notion_callout_block])]
     param (
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Rich text content array for the callout block.')]
-        [Object[]] $RichText,
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [Alias('Text', 'Content')]
+        [object[]]$RichText,
 
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Icon (object). Can be an emoji or a file.')]
-        $Icon,
+        [Parameter()]
+        [object]$Icon,
 
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Color of the callout block.')]
-        [notion_color] $Color = [notion_color]::Default
+        [Parameter()]
+        [notion_color]$Color = [notion_color]::default,
+
+        [Parameter()]
+        [notion_block[]]$Children
     )
-    if ($PSBoundParameters.Count -eq 0)
+
+    process
     {
-        return [notion_callout_block]::new()
+        $block = [notion_callout_block]::new($RichText, $Icon, $Color)
+        if ($Children)
+        {
+            $block.addChildren($Children)
+        }
+        $block
     }
-    return [notion_callout_block]::new($RichText, $Icon, $Color)
 }

@@ -1,37 +1,34 @@
-class callout_structure
+class callout_structure : notion_text_block_structure
 {
-    [rich_text[]] $rich_text
     # icon: emoji or file
     [notion_icon] $icon
-    [notion_color] $color = "default"
 
-    callout_structure()
+    callout_structure() : base()
     {
     }
 
-    callout_structure($rich_text)
+    callout_structure($rich_text) : base($rich_text)
     {
-        #$this.rich_text = @([rich_text_text]::new($text))
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
-        $this.color = [notion_color]::default
     }
 
-    callout_structure($rich_text, $icon, $color)
+    callout_structure($rich_text, $icon, $color) : base($rich_text, $color)
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
         $this.icon = [notion_icon]::Create($icon)
-        $this.color = [Enum]::Parse([notion_color], ($color ?? "default"))
     }
 
     static [callout_structure] ConvertFromObject($Value)
     {
-        $callout_structure = [callout_structure]::new()
-        $callout_structure.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
-        $callout_structure.icon = [notion_icon]::ConvertFromObject($Value.icon)
-        $callout_structure.color = [Enum]::Parse([notion_color], $Value.color)
-        return $callout_structure
+        if ($Value -is [callout_structure])
+        {
+            return $Value
+        }
+        $structure = [callout_structure]::new()
+        $structure.SetTextProperties($Value)
+        $structure.icon = [notion_icon]::Create($Value.icon)
+        return $structure
     }
 }
+
 class notion_callout_block : notion_block
 # https://developers.notion.com/reference/block#callout
 {

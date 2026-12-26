@@ -2,64 +2,54 @@ function New-NotionCodeBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion code block object.
+        Creates a code block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_code_block class.
-        You can create an empty code block, provide code text and language, or provide code text, caption, and language.
+        Creates the object of a code block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
-    .PARAMETER Text
-        The code text to be included in the code block.
+    .PARAMETER RichText
+        The code: one or more strings or rich text objects (see New-NotionRichText).
 
     .PARAMETER Caption
-        The caption (rich_text[] or object) to be displayed above the code block.
+        The caption: a string or rich text objects.
 
     .PARAMETER Language
-        The programming language for syntax highlighting in the code block. Defaults to "plain text".
+        The programming language, for example powershell, json or c#. Defaults to "plain text".
 
     .EXAMPLE
-        New-NotionCodeBlock -Text '$a = 1' -Language 'powershell'
-        
-        Creates a code block with the specified text and language.
+        New-NotionCodeBlock -RichText '$a = 1' -Language powershell
+
+        Creates a block with PowerShell code.
 
     .EXAMPLE
-        New-NotionCodeBlock -Text '$a = 1' -Caption 'Example' -Language 'powershell'
+        Get-Content -Path ./script.ps1 -Raw | New-NotionCodeBlock -Language powershell -Caption "script.ps1"
 
-        Creates a code block with the specified text, caption, and language.
-
-    .EXAMPLE
-        New-NotionCodeBlock
-
-        Creates an empty code block.
+        Creates a block with the content of a file.
 
     .OUTPUTS
-        [notion_code_block]
+        notion_code_block
 
-    .NOTES
-    https://developers.notion.com/reference/block#code
+    .LINK
+        https://developers.notion.com/reference/block#code
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
     [OutputType([notion_code_block])]
     param (
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Code text for the code block.')]
-        [Alias('Code', 'Content')]
-        $Text,
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [Alias('Text', 'Code', 'Content')]
+        [object[]]$RichText,
 
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Caption to be displayed above the code block.')]
-        $Caption,
+        [Parameter()]
+        [object]$Caption,
 
-        [Parameter(ParameterSetName = 'Default', HelpMessage = 'Programming language for syntax highlighting in the code block.Values are abap | arduino | bash | basic | c | clojure | coffeescript | c++ | c# | css | dart | diff | docker | elixir | elm | erlang | flow | fortran | f# | gherkin | glsl | go | graphql | groovy | haskell | html | java | javascript | json | julia | kotlin | latex | less | lisp | livescript | lua | makefile | markdown | markup | matlab | mermaid | nix | objective|c | ocaml | pascal | perl | php | plain text | powershell | prolog | protobuf | python | r | reason | ruby | rust | sass | scala | scheme | scss | shell | sql | swift | typescript | vb.net | verilog | vhdl | visual basic | webassembly | xml | yaml | java/c/c++/c#')]
-        $Language
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [string]$Language = 'plain text'
     )
 
-    if ($PSBoundParameters.Count -eq 0)
+    process
     {
-        return [notion_code_block]::new()
+        [notion_code_block]::new($RichText, $Caption, $Language)
     }
-    # The API requires a language
-    if ([string]::IsNullOrEmpty($Language))
-    {
-        $Language = 'plain text'
-    }
-    return [notion_code_block]::new($Text, $Caption, $Language)
 }

@@ -1,6 +1,8 @@
 class column_structure
 {
     [notion_block[]] $children = @()
+    # Share of the width of the column list, between 0 and 1
+    [nullable[double]] $width_ratio
 
     column_structure()
     {
@@ -17,12 +19,10 @@ class column_structure
         {
             return $Value
         }
-        # The API returns an empty object, the content is in the children (GET /blocks/{block_id}/children)
-        if ($Value.children)
-        {
-            return [column_structure]::new(@($Value.children))
-        }
-        return [column_structure]::new()
+        # The API returns no children here, they have to be read (GET /blocks/{block_id}/children)
+        $structure = [column_structure]::new(@($Value.children).Where({ $null -ne $_ }))
+        $structure.width_ratio = $Value.width_ratio
+        return $structure
     }
 }
 

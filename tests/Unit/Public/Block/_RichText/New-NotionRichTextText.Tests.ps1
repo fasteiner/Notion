@@ -98,6 +98,16 @@ Describe "New-NotionRichTextText" {
                 ($json | ConvertFrom-Json).text.link.url | Should -Be "https://example.com/"
             }
 
+            It "Should keep the escaping of a uri object" {
+                (New-NotionRichTextText -Text "a" -Link ([uri]"https://example.com/a%20b")).text.link.url | Should -Be "https://example.com/a%20b"
+            }
+
+            It "Should accept annotations without a color" {
+                $result = New-NotionRichTextText -Text "a" -Annotations @{ bold = $true }
+                $result.annotations.bold | Should -BeTrue
+                "$($result.annotations.color)" | Should -Be "default"
+            }
+
             It "Should send no link if there is none" -ForEach @(@{ link = $null }, @{ link = "" }) {
                 $json = New-NotionRichTextText -Text "Hello" -Link $link | Remove-NullValuesFromObject | ConvertTo-Json -Depth 10 -EnumsAsStrings
                 ($json | ConvertFrom-Json).text.PSObject.Properties.Name | Should -Not -Contain "link"

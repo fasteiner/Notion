@@ -1,76 +1,78 @@
-function Update-NotionBlock 
+function Update-NotionBlock
 {
     <#
     .SYNOPSIS
-        Updates a Notion block with new properties.
-    
-    .DESCRIPTION
-        This function updates a block in Notion using the Notion API. It allows modifying properties of the block via its ID or a Notion_Block object.
-    
-    .PARAMETER BlockId
-        The ID of the Notion block to update.
-    
-    .PARAMETER Block
-        A Notion_Block object representing the block to update.
-    
-    .PARAMETER Properties
-        A hashtable of properties to update on the Notion block.
-    
-    .EXAMPLE
-        Update-NotionBlock -BlockId "abc123" -Properties @{"text" = "Updated content"}
-        Updates the specified Notion block's text content.
-    
-    .EXAMPLE
-        $Block = Get-NotionBlock -BlockId "abc123"
-        # Update the block's properties
+        Updates a block in Notion.
 
-        Update-NotionBlock -Block $Block
-        Updates the specified Notion block using a Notion_Block object.
-    
+    .DESCRIPTION
+        Replaces the content of a block. The children of the block are not changed, see Add-NotionBlock and Remove-NotionBlock.
+
+    .PARAMETER BlockId
+        The id of the block.
+
+    .PARAMETER Properties
+        The new content, for example @{ paragraph = @{ rich_text = @(...) } }.
+
+    .PARAMETER Block
+        A changed block, for example from Get-NotionBlock.
+
+    .EXAMPLE
+        $block = Get-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc"
+        $block.to_do.checked = $true
+        $block | Update-NotionBlock
+
+        Checks a to-do.
+
+    .EXAMPLE
+        Update-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc" -Properties @{ to_do = @{ checked = $true } }
+
+        Does the same without reading the block.
+
     .OUTPUTS
-        Returns a [Notion_Block] object representing the updated block.
-    
+        notion_block
+
     .LINK
         https://developers.notion.com/reference/update-a-block
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType([notion_block])]
     param (
-        [Parameter(Mandatory=$true, ParameterSetName = "ById")]
-        [Alias("id")]
+        [Parameter(Mandatory, Position = 0, ParameterSetName = 'ById')]
+        [Alias('Id')]
+        [ValidateNotNullOrEmpty()]
         [string]$BlockId,
 
-        [Parameter(Mandatory=$true, ParameterSetName = "ByObject")]
-        [Notion_Block]$Block,
+        [Parameter(Mandatory, Position = 1, ParameterSetName = 'ById')]
+        [hashtable]$Properties,
 
-        [Parameter(Mandatory=$true, ParameterSetName = "ById")]
-        [hashtable]$Properties
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'ByObject')]
+        [ValidateNotNull()]
+        [notion_block]$Block
     )
 
-    process {
-        $body = @{}
-        if ($PSCmdlet.ParameterSetName -eq "ByObject") 
+    process
+    {
+        $id = $BlockId
+        $body = $Properties
+        if ($PSCmdlet.ParameterSetName -eq 'ByObject')
         {
-            $BlockId = $Block.Id
-            $body = $Block | Select-Object -ExcludeProperty created_by, created_time, children
-        }
-        else{
-            $body = $Properties
-        }
-        
-        $Uri = "/blocks/$BlockId"
-        
-        if ($PSCmdlet.ShouldProcess($BlockId, "Update Notion block")) 
-        {
-            try 
-            {
-                $body = $body | Remove-NullValuesFromObject
-                $Response = Invoke-NotionApiCall -Uri $Uri -Method Patch -Body $body
-                return [Notion_Block]::ConvertFromObject($Response)
-            } catch 
-            {
-                Write-Error "Failed to update block: $_"
+            $id = $Block.id
+            $type = [string]$Block.type
+            # The children have their own endpoint, the width of a table is fixed when it is created
+            $body = @{
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width
+                in_trash = $Block.in_trash
             }
         }
+        if (-not $PSCmdlet.ShouldProcess($id, 'Update block'))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -Uri "/blocks/$id" -Method PATCH -Body $body
+        if ($null -eq $response)
+        {
+            return   # Invoke-NotionApiCall already wrote the error
+        }
+        [notion_block]::ConvertFromObject($response)
     }
 }

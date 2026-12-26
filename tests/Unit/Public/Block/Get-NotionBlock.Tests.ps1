@@ -75,8 +75,8 @@ Describe "Get-NotionBlock" {
             $block = Get-NotionBlock -BlockId "page"
             Mock Invoke-NotionApiCall { $script:updateBody = $body; return $null }
             Update-NotionBlock -Block $block -Confirm:$false -ErrorAction SilentlyContinue
-            $updateBody.PSObject.Properties.Name | Should -Not -Contain "children"
-            $updateBody.id | Should -Be "page"
+            ($updateBody | ConvertTo-Json -Depth 20) | Should -Not -BeLike "*children*"
+            $updateBody.child_page.title | Should -Be "Page"
         }
     }
 }

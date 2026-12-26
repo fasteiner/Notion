@@ -2,43 +2,59 @@ function New-NotionQuoteBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion quote block object.
+        Creates a quote block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_quote_block class.
-        You can create an empty quote block or provide rich text and a color for the quote.
+        Creates the object of a quote block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
     .PARAMETER RichText
-        The rich text content for the quote block.
+        The text: one or more strings or rich text objects (see New-NotionRichText).
+        Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Color
-        The color for the quote block. Default is "default".
+        The color of the text or its background.
+
+    .PARAMETER Children
+        The blocks inside this block.
 
     .EXAMPLE
-        New-NotionQuoteBlock -RichText "This is a quote." -Color "gray"
+        New-NotionQuoteBlock -RichText "To be or not to be" -Color blue
+
+        Creates a blue quote block.
 
     .EXAMPLE
-        New-NotionQuoteBlock
+        "one", "two" | New-NotionQuoteBlock
+
+        Creates two blocks.
 
     .OUTPUTS
         notion_quote_block
+
+    .LINK
+        https://developers.notion.com/reference/block#quote
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding()]
+    [OutputType([notion_quote_block])]
     param (
-        [Parameter(ParameterSetName = 'WithText', Mandatory = $true)]
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [Alias('Text', 'Content')]
         [object[]]$RichText,
 
-        [Parameter(ParameterSetName = 'WithText')]
-        [object]$Color = "default"
+        [Parameter()]
+        [notion_color]$Color = [notion_color]::default,
+
+        [Parameter()]
+        [notion_block[]]$Children
     )
 
-    if ($PSCmdlet.ParameterSetName -eq 'WithText')
+    process
     {
-        $obj = [notion_quote_block]::new($RichText, $Color)
+        $block = [notion_quote_block]::new($RichText, $Color)
+        if ($Children)
+        {
+            $block.addChildren($Children)
+        }
+        $block
     }
-    else
-    {
-        $obj = [notion_quote_block]::new()
-    }
-    return $obj
 }

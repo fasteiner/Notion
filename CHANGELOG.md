@@ -7,43 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **New-NotionBlock**
-  Passes text, color, caption, URL, icon, language, children and table data on to the block of the chosen type.
-- **New-NotionNumberedListItemBlock**
-  Added the parameter `-Color`.
-- **New-NotionCalloutBlock**
-  `-Icon` also accepts the URL of an image or an icon object.
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+- `Add-NotionBlock` inserts blocks at the start (`-Position Start`) or after a block (`-After`), into a page or a block (`-BlockId`), and without notifications (`-Silent`).
+- The commands that create blocks accept input from the pipeline, and `-Children` where a block can have children.
+- `New-NotionTableBlock` creates a table from any objects, for example `Get-Process | Select-Object Name, Id | New-NotionTableBlock`.
+- `New-NotionSyncedBlock` creates an original with `-Children` or a copy with `-SyncedFrom`.
+- `New-NotionColumnBlock` has the parameter `-WidthRatio`, `New-NotionNumberedListItemBlock` the parameter `-Color`. The icon of a callout can be the URL of an image.
 
 ### Changed
 
-- **notion_column_list_block**, **notion_column_block**
-  The properties `column_list` and `column` are objects with a list `children`, as in the API.
-- **rich_text_text**
-  `text.link` is an object with the property `url`, as in the API, not a string.
-- **Get-NotionBlock**
-  Returns the children of the block, and their children up to `-maxDepth`, in the property `children`.
-  The content of child pages inside the block is not read. `-maxDepth 0` returns only the block.
-- **New-NotionBlock**
-  Returns only the block, no more debug texts. Types that cannot be created write an error.
+- The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
+- `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
+- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+- `Add-NotionBlockToPage` is now `Add-NotionBlock`. The old name is an alias.
+- Parameters of the block commands are written in PascalCase and the text is always `-RichText`. The old names are aliases.
+- The properties `column_list` and `column` are objects with a list `children`, as in the API.
+- `text.link` of a rich text is an object with the property `url`, as in the API, not a string.
+- `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations.
+- `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+
+### Removed
+
+- `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
+- `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
+- `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
+- `New-NotionRichText -MarkdownText`, which was never implemented.
 
 ### Fixed
 
-- **New-NotionCalloutBlock**, **New-NotionCodeBlock**
-  Lost the text when color, icon or language were not given. The language of a code block defaults to `plain text`.
-- **New-NotionBulletedListItemBlock**
-  Failed without a color.
-- **New-NotionParagraphBlock**
-  Lost the color when it was given as `[notion_color]::blue`.
-- **New-NotionColumnBlock**, **New-NotionColumnListBlock**
-  Failed when they were given children.
-- **New-NotionPdfBlock**, **New-NotionVideoBlock**, **New-NotionImageBlock**
-  Lost the file when it was passed directly with `-File`.
-- **New-NotionRichText**, **New-NotionRichTextText**
-  Links in a text are sent in the form the API expects.
-- **Add-NotionBlockToPage**
-  Adds more than 100 blocks in several requests. If one fails, an error says how many blocks were added.
-- **Update-NotionBlock**
-  No longer sends the children of a block that was read with `Get-NotionBlock`.
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- Table cells with several texts and empty table cells are sent correctly.
+- `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters are split, as the API requires.
+- Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
+- Bulleted list items without a color, columns with children, and links in a text did not work.
+- PDF, video and image blocks lost a file passed directly with `-File`.
+- `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
+- Annotations without a color, for example `@{ bold = $true }`, failed.
+- `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
 
 ## [0.13.0] - 2025-09-25
 
