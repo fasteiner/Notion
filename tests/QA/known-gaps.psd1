@@ -7,7 +7,6 @@
     UnitTest = @(
         'Add-NotionDatabaseProperty'
         'Add-NotionDatabaseToParent'
-        'Add-NotionPageToDatabase'
         'Get-NotionBlockChildren'
         'Get-NotionDatabase'
         'Get-NotionPage'
@@ -17,7 +16,6 @@
         'Move-NotionPageToArchive'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
-        'New-NotionPage'
         'New-NotionParent'
         'Remove-NotionDatabase'
         'Remove-NotionPage'
@@ -43,7 +41,6 @@
         'Get-NotionBlockChildren'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
-        'New-NotionPage'
     )
     FileName = @(
         'New-NotionDatabasePropertyObject'
@@ -119,7 +116,6 @@
         'Add-NotionDatabaseProperty #1'
         'Add-NotionDatabaseProperty #2'
         'Add-NotionDatabaseProperty #3'
-        'Add-NotionPageToDatabase #1'
         'Connect-Notion #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
@@ -129,7 +125,6 @@
         'Move-NotionDatabaseToArchive #1'
         'Move-NotionPageToArchive #1'
         'New-NotionFile #4'
-        'New-NotionPage #1'
         'New-NotionParent #1'
         'Remove-NotionPage #1'
     )
@@ -140,7 +135,6 @@
         PSAvoidTrailingWhitespace = @(
             'Add-NotionDatabaseProperty'
             'Add-NotionDatabaseToParent'
-            'Add-NotionPageToDatabase'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
             'Disconnect-Notion'
@@ -156,7 +150,6 @@
             'New-NotionDatabase'
             'New-NotionEmoji'
             'New-NotionFile'
-            'New-NotionPage'
             'Remove-NotionDatabase'
             'Remove-NotionPage'
             'Remove-NullValuesFromObject'
@@ -165,12 +158,10 @@
             'Update-NotionPageProperty'
         )
         PSAvoidUsingWriteHost = @(
-            'New-NotionPage'
             'Remove-NullValuesFromObject'
         )
         PSUseBOMForUnicodeEncodedFile = @(
             'New-NotionEmoji'
-            'New-NotionPage'
         )
         PSUseOutputTypeCorrectly = @(
             'New-NotionEmoji'

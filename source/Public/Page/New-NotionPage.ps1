@@ -5,157 +5,181 @@ function New-NotionPage
         Creates a new Notion page.
 
     .DESCRIPTION
-        The New-NotionPage function creates a new Notion page with specified properties, children blocks, icon, and cover image.
-        If no parent object is provided, the page will be created at the root (workspace) level.
+        The New-NotionPage function creates a page below another page, or a new entry in a database.
+        Content, icon and cover can be given right away. If one of the values cannot be used, the function
+        writes an error and creates nothing.
 
-    .PARAMETER parent_obj
-        The parent object of the page. If empty, the page will be created at the root (workspace) level.
+        Notion takes at most 100 blocks with a new page. Further blocks are added right after it.
 
-    .PARAMETER properties
-        The properties of the page. This should be a hashtable.
+    .PARAMETER Parent
+        The parent of the page: a page, a database or a parent object (see New-NotionParent).
+        Pages and databases can be piped in.
 
-    .PARAMETER children
-        An array of blocks within this page.
+    .PARAMETER Properties
+        The properties of the page as a hashtable: the name of the property and its value.
+        Below a page only the title is possible, other properties are left out with a warning.
 
-    .PARAMETER icon
-        The icon of the page.
+    .PARAMETER Children
+        The content of the page: an array of blocks.
 
-    .PARAMETER cover
-        The cover image of the page (see notion_file).
+    .PARAMETER Icon
+        The icon of the page: an emoji, the URL of an image or an icon object (see New-NotionEmoji and New-NotionFile).
 
-    .PARAMETER title
-        The title of the page. This will overwrite the title property if it exists.
+    .PARAMETER Cover
+        The cover image of the page: the URL of an image or a file object (see New-NotionFile).
+
+    .PARAMETER Title
+        The title of the page: a text or rich text objects. It replaces a title given in the properties.
+
+    .INPUTS
+        [notion_page], [notion_database], [notion_parent]
+
+    .OUTPUTS
+        [notion_page]
+        The new page. Nothing with -WhatIf, and nothing if the page was not created.
 
     .EXAMPLE
-        New-NotionPage -parent_obj $parent -properties @{Property1="Value1"} -title "New Page Title"
+        $parent = New-NotionParent -Type "page_id" -Id "12345678-90ab-cdef-1234-567890abcdef"
+        New-NotionPage -Parent $parent -Title "Meeting notes" -Icon "https://example.com/icon.png" -Children (New-NotionParagraphBlock -RichText "Agenda")
 
-        Creates a new Notion page with the specified parent object, properties, and title "New Page Title".
+        Creates a page with an icon and a paragraph below the given page.
 
     .EXAMPLE
-        $parent = New-NotionParent -Type "workspace"
-        New-NotionPage -parent_obj $parent -title "My New Page" -properties @{ Status = @{ select = @{ name = "Draft" } } } -children @([notion_paragraph_block]::new("This is a new page.")) -Icon (New-NotionEmoji -Emoji "📄") -Cover (New-NotionFile -Type "external" -Url "https://example.com/cover.jpg")
+        $database = Get-NotionDatabase -DatabaseId "12345678-90ab-cdef-1234-567890abcdef"
+        $database | New-NotionPage -Title "Tuscan kale" -Properties @{ Price = @{ type = "number"; number = 2.5 } }
 
-        Creates a new Notion page under the specified workspace parent with properties, children blocks, an icon, and a cover image.
+        Creates an entry in the database.
 
-    .NOTES
-        This function requires the Invoke-NotionApiCall function to be defined.
+    .EXAMPLE
+        Get-NotionPage -PageId $pageId | New-NotionPage -Title "Holiday" -Cover "https://www.notion.so/images/page-cover/webb4.jpg" -WhatIf
+
+        Shows what would be created and creates nothing.
 
     .LINK
         https://developers.notion.com/reference/post-page
     #>
-    [CmdletBinding()]
+    [Alias('Add-NotionPageToDatabase')]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_page])]
     param (
-        [Parameter(Mandatory = $true, HelpMessage = "The parent object of the page")] #, if empty it will be created at the root (workspace) level")]
-        [object] $parent_obj,
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, HelpMessage = "The parent of the page: a page, a database or a parent object")]
+        [Alias('parent_obj', 'parent_database')]
+        [object]$Parent,
+
         [Parameter(HelpMessage = "The properties of the page")]
-        [hashtable] $properties = @{},
-        [Parameter(HelpMessage = "An array of blocks within this page")]
-        $children = @(),
-        [Parameter(HelpMessage = "The icon of the page(type notion_file or notion_emoji). e.g. 🍸")]
-        $Icon,
-        [Parameter(HelpMessage = "The cover image of the page (see notion_file) e.g. @{type = ""external""; url = ""https://www.notion.so/images/page-cover/webb4.jpg"" }")]
-        $Cover,
-        [Parameter(HelpMessage = "The title of the page. (Will overwrite the title-property if it exists)")]
-        $Title
+        [hashtable]$Properties = @{},
+
+        [Parameter(HelpMessage = "The blocks of the page")]
+        [object[]]$Children = @(),
+
+        [Parameter(HelpMessage = "The icon of the page, e.g. an emoji")]
+        [object]$Icon,
+
+        [Parameter(HelpMessage = "The cover image of the page, e.g. a URL")]
+        [object]$Cover,
+
+        [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
+        [AllowEmptyString()]
+        [object[]]$Title
     )
-    try
+
+    process
     {
-        if (-not (Test-NotionApiSettings $MyInvocation.MyCommand.Name))
+        try
         {
+            $parentObject = [notion_parent]::ConvertFromObject($Parent)
+            if (-not $parentObject)
+            {
+                throw "The parent has to be a page, a database or a parent object (see New-NotionParent)."
+            }
+            $body = @{ parent = $parentObject }
+
+            $pageProperties = [notion_pageproperties]::ConvertFromObject($Properties)
+            $request = $pageProperties.ToRequest()
+            $skipped = $pageProperties.GetSkipped()
+            foreach ($entry in $pageProperties.GetEnumerator())
+            {
+                $isTitle = $entry.Value -is [notion_title_page_property]
+                if ($isTitle -and $PSBoundParameters.ContainsKey('Title'))
+                {
+                    $request.Remove($entry.Key)
+                    $skipped = $skipped.Where({ $_ -cne $entry.Key })
+                }
+                elseif (-not $isTitle -and $parentObject.type -eq 'page_id' -and $request.ContainsKey($entry.Key))
+                {
+                    # A page below a page has only a title
+                    $request.Remove($entry.Key)
+                    $skipped += $entry.Key
+                }
+            }
+            if ($PSBoundParameters.ContainsKey('Title'))
+            {
+                # The title property can have any name, but its id is always "title"
+                $request['title'] = [notion_title_page_property]::new($Title.Where({ $_ })).ToRequest()
+            }
+            $body.properties = $request
+            if ($skipped)
+            {
+                Write-Warning "These properties cannot be set for the new page: $(($skipped | Sort-Object) -join ', ')"
+            }
+
+            if ($Icon)
+            {
+                $iconObject = [notion_icon]::ConvertFromObject($Icon)
+                # An icon of an unknown type can be read, but not sent
+                if (-not $iconObject -or "$($iconObject.type)" -eq 'unsupported')
+                {
+                    throw "The icon cannot be used."
+                }
+                $body.icon = $iconObject | Remove-NullValuesFromObject
+            }
+            if ($Cover)
+            {
+                $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
+                if (-not $coverObject -or "$($coverObject.type)" -eq 'unsupported')
+                {
+                    throw "The cover cannot be used."
+                }
+                $body.cover = $coverObject | Remove-NullValuesFromObject
+            }
+
+            [notion_block[]]$blocks = foreach ($child in $Children)
+            {
+                $block = $child -is [notion_block] ? $child : [notion_block]::ConvertFromObject($child)
+                if (-not $block)
+                {
+                    throw "One of the children is not a block."
+                }
+                $block
+            }
+            if ($blocks)
+            {
+                $body.children = @(ConvertTo-NotionBlockRequest -Block ($blocks | Select-Object -First 100))
+            }
+        }
+        catch
+        {
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The page was not created. $($_.Exception.Message)", $_.Exception),
+                    'InvalidPage', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Parent))
             return
         }
 
-        $body = @{}
-    
-        # if $parent_obj is not provided, add page to Workspace (not supported by Notion API at the moment)
-        #$parent_obj ??= [notion_workspace_parent]::new()
-
-        if ($parent_obj -isnot [notion_parent])
+        $target = "$($parentObject.type) $($parentObject."$($parentObject.type)")"
+        if (-not $PSCmdlet.ShouldProcess($target, "Create page"))
         {
-            $parent_obj = [notion_parent]::ConvertFromObject($parent_obj)
+            return
         }
-        $body.Add("parent", $parent_obj)
-
-        if (($parent.Type -eq "page_id") -and ($properties -gt 0))
+        $response = Invoke-NotionApiCall -method POST -uri "/pages" -body $body
+        if ($null -eq $response)
         {
-            Write-Warning "the new page is a child of an existing page, title is the only valid property!"
-            $properties = @{}
+            return
         }
-
-        if (($properties.count -gt 0) -and ($properties -isnot [notion_pageproperties]))
+        # First the page, so the caller has it even if adding the other blocks fails
+        [notion_page]::ConvertFromObject($response)
+        if ($blocks.Count -gt 100)
         {
-            $properties = [notion_pageproperties]::ConvertFromObject($properties)
+            $null = Add-NotionBlockToPage -pageID $response.id -Block ($blocks | Select-Object -Skip 100)
         }
-
-        if ($title -and (-not $properties.title))
-        {
-            # #BUG: [notion_title_page_property]::new($title) geht so nicht
-            # $titleobj = [rich_text]::new([notion_rich_text_type]::text, [notion_annotation]::new())
-            # $titleobj.plain_text = $title
-            # $properties.Add("Title", $titleobj)
-            $properties.Add("title", [notion_title_page_property]::new($title))
-        }
-        elseif ($title -and $properties.Title)
-        {
-            $properties.Title = [notion_title_page_property]::new($title)
-        }
-        $body.Add("properties", $properties)
-
-        if ($children)
-        {
-            [array]$childrenList += $children.ForEach({
-                    if ($_ -is [notion_block])
-                    {
-                        $_
-                    }
-                    else
-                    {
-                        [notion_block]::ConvertFromObject($_)
-                    }
-                })
-            $childrenRequest = @(ConvertTo-NotionBlockRequest -Block $childrenList)
-        }
-    
-        if ($icon)
-        {
-            $icon = [notion_icon]::ConvertFromObject($icon)
-            $body.Add("icon", $icon)
-            Write-Debug "New-NotionPage: `n Icon: `n$($icon | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
-        }
-
-        if ($cover)
-        {
-            if ($cover -isnot [notion_file])
-            {
-                $cover = [notion_file]::ConvertFromObject($cover)
-            }
-            $body.Add("cover", $cover)
-            Write-Debug "New-NotionPage: `n Cover: `n$($Cover | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
-        }
-    }
-    catch
-    {
-        Write-Host -ForegroundColor Green "TS"
-        Write-Host -ForegroundColor Cyan $properties
-        Write-Error $_.Exception.Message
-        Write-Host -ForegroundColor Magenta ($body | ConvertTo-Json)
-        Write-Host -ForegroundColor Green "--"
-    }
-    try
-    {
-        Write-Verbose "New-NotionPage: `n Body before Remove-NullValuesFromObject: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
-        $body = $body | Remove-NullValuesFromObject
-        if ($childrenRequest)
-        {
-            $body | Add-Member -MemberType NoteProperty -Name "children" -Value $childrenRequest
-        }
-        Write-Debug "New-NotionPage: `n Body: `n$($body | ConvertTo-Json -Depth 10 -EnumsAsStrings)"
-        $response = Invoke-NotionAPICall -Method POST -uri "/pages" -Body $body
-        return [notion_page]::ConvertFromObject($response)
-    }
-    catch
-    {
-        Write-Error $_.Exception.Message
     }
 }

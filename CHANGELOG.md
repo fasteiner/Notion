@@ -32,6 +32,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
+
+### Changed
+
+- `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
+  has `-WhatIf` and `-Confirm`. The old parameter names `parent_obj` and `parent_database` still work.
+- **Breaking:** `Add-NotionPageToDatabase` is an alias of `New-NotionPage` now and needs a parent.
+- **Breaking:** `New-NotionPage` writes the error `InvalidPage` instead of sending an incomplete page.
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+
+- **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
+  Linux, Windows and macOS, and exactly the package that was built is published. The job with the
+  Gallery key installs nothing.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
+
+### Fixed
+
+- `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
+  used, it creates nothing. More than 100 blocks are added in several requests.
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+### Added
+
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -195,6 +240,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+
+- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- Table cells with several texts and empty table cells are sent correctly.
+
+### Changed
+
+- Code blocks store the language in lower case, as the API requires it.
+
+### Fixed
 
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
