@@ -27,6 +27,11 @@ function New-NotionLinkToPageBlock
 
         Creates a block that links to the database.
 
+    .EXAMPLE
+        [PSCustomObject]@{ Id = "11111111-1111-4111-8111-111111111111" } | New-NotionLinkToPageBlock
+
+        Creates a block that links to the page from the pipeline, for example the result of Get-NotionPage.
+
     .OUTPUTS
         [notion_link_to_page_block]
 
@@ -36,7 +41,8 @@ function New-NotionLinkToPageBlock
     [CmdletBinding(DefaultParameterSetName = "Page")]
     [OutputType([notion_link_to_page_block])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = "Page", HelpMessage = "The id of the page")]
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = "Page", ValueFromPipelineByPropertyName = $true, HelpMessage = "The id of the page")]
+        [Alias("Id")]
         [ValidateNotNullOrEmpty()]
         [string] $PageId,
 

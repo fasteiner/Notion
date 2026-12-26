@@ -1,4 +1,4 @@
-function New-NotionTab
+﻿function New-NotionTab
 {
     <#
     .SYNOPSIS

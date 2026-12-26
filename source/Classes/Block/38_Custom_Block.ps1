@@ -39,6 +39,7 @@ class custom_block_structure
 
 class notion_custom_block : notion_block
 # https://developers.notion.com/reference/block#custom-block
+# Can only be read for now: there is no command that creates it.
 {
     [notion_blocktype] $type = "custom_block"
     [custom_block_structure] $custom_block
@@ -46,14 +47,6 @@ class notion_custom_block : notion_block
     notion_custom_block()
     {
         $this.custom_block = [custom_block_structure]::new()
-    }
-
-    notion_custom_block([string] $definition_id, [object[]] $data_sources)
-    {
-        $this.custom_block = [custom_block_structure]::ConvertFromObject(@{
-                definition_id = $definition_id
-                data_sources  = $data_sources
-            })
     }
 
     static [notion_custom_block] ConvertFromObject($Value)

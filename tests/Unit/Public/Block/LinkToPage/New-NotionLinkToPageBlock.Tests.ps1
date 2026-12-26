@@ -40,6 +40,11 @@ Describe "New-NotionLinkToPageBlock" {
         $sent.link_to_page.PSObject.Properties.Name.Count | Should -Be 2
     }
 
+    It "links to every page from the pipeline" {
+        $blocks = [PSCustomObject]@{ id = "1" }, [PSCustomObject]@{ id = "2" } | New-NotionLinkToPageBlock
+        $blocks.link_to_page.page_id | Should -Be @("1", "2")
+    }
+
     It "refuses two targets at once" {
         { New-NotionLinkToPageBlock -PageId "1" -DatabaseId "2" } | Should -Throw
     }

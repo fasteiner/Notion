@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Block types `audio`, `heading_4`, `tab`, `link_to_page` and `custom_block` with the commands `New-NotionAudioBlock`,
-  `New-NotionTab`, `New-NotionTabBlock`, `New-NotionLinkToPageBlock` and `New-NotionCustomBlock`; `New-NotionHeadingBlock`
-  accepts level 4. Meeting notes (`meeting_notes`, `transcription`) can be read.
+- Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
+  `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
+  Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
 - Database properties `button`, `place` and `verification`, page properties `button` and `place`.
 
 ## [0.13.0] - 2025-09-25
