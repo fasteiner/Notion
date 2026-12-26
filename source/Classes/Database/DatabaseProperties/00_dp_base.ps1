@@ -25,7 +25,7 @@ class DatabasePropertiesBase
     # A new type only needs a class that follows this rule. $null: there is no such class.
     hidden static [type] GetPropertyClass([string] $type)
     {
-        if ($type -cnotmatch '^[a-z0-9_]+$')
+        if ($type -notmatch '^[a-z0-9_]+$')
         {
             return $null
         }
@@ -37,15 +37,32 @@ class DatabasePropertiesBase
         return $class
     }
 
+    # The type of a property in the form of the Notion examples, @{ number = @{} }: the only key with a class.
+    hidden static [string] GetTypeFromKey($Value)
+    {
+        $keys = $Value -is [System.Collections.IDictionary] ? $Value.get_Keys() : $Value.PSObject.Properties.Name
+        $types = @($keys | Where-Object { $_ -ne "unsupported" -and [DatabasePropertiesBase]::GetPropertyClass($_) })
+        if ($types.Count -ne 1)
+        {
+            throw [System.ArgumentException]::new("The value is not a database property: 'type' is missing.")
+        }
+        return $types[0].ToLowerInvariant()
+    }
+
     static [DatabasePropertiesBase] ConvertFromObject($Value)
     {
         if ($Value -is [DatabasePropertiesBase])
         {
             return $Value
         }
-        if ($null -eq $Value -or -not $Value.type)
+        if ($null -eq $Value)
         {
-            throw [System.ArgumentException]::new("The value is not a database property: 'type' is missing.")
+            throw [System.ArgumentException]::new("The value is not a database property: it is null.")
+        }
+        if (-not $Value.type)
+        {
+            $kind = [DatabasePropertiesBase]::GetTypeFromKey($Value)
+            $Value = @{ id = $Value.id; name = $Value.name; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
         $class = [DatabasePropertiesBase]::GetPropertyClass($Value.type)
@@ -65,6 +82,10 @@ class DatabasePropertiesBase
                 }
                 Write-Verbose "Database property '$($Value.name)' of type '$($Value.type)' could not be read: $($_.Exception.Message)"
             }
+        }
+        elseif (-not $Value.id)
+        {
+            throw [System.ArgumentException]::new("Unknown type of a database property: '$($Value.type)'")
         }
         if ($null -eq $property)
         {
@@ -87,13 +108,22 @@ class DatabasePropertiesBase
         return @{ $this.type = $this.($this.type) }
     }
 
-    # The API refuses an id that is null.
+    # Notion removes the options that are missing in a list, and keeps all of them without a list.
+    # So $null (not given) is not sent as an empty list, and no color is not sent as "default".
     hidden static [hashtable] GetOptionsRequest($options)
     {
+        if ($null -eq $options)
+        {
+            return @{}
+        }
         return @{
             options = @(foreach ($option in $options)
                 {
-                    $request = @{ name = $option.name; color = $option.color }
+                    $request = @{ name = $option.name }
+                    if ($null -ne $option.color)
+                    {
+                        $request.color = $option.color
+                    }
                     if ($option.id)
                     {
                         $request.id = $option.id

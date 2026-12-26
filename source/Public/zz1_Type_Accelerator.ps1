@@ -147,6 +147,7 @@ $ExportableTypes = @(
     [notion_created_by_page_property]
     [notion_created_time_page_property]
     [notion_date_page_property]
+    [notion_date_page_property_structure]
     [notion_email_page_property]
     [notion_files_page_property]
     [notion_formula_page_property]

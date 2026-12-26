@@ -6,6 +6,8 @@ BeforeDiscovery {
     $emptyTypes = 'checkbox', 'created_by', 'created_time', 'date', 'email', 'files', 'last_edited_by', 'last_edited_time',
     'people', 'phone_number', 'rich_text', 'title', 'url'
 
+    $manifest = Join-Path -Path @(Get-Module -Name Notion)[0].ModuleBase -ChildPath 'Notion.psd1'
+
     # Value: as the API returns it (https://developers.notion.com/reference/property-object), Request: what is sent back.
     $option = '{"id":"o1","name":"High","color":"red","description":null}'
     $sent = '{"id":"o1","name":"High","color":"red"}'
@@ -117,7 +119,62 @@ Describe 'Database properties in a request' {
         $property.ToRequest().select.options[0].name | Should -Be 'High'
     }
 
+    # Notion removes the options that are not in the list. Only a missing list keeps them.
+    It 'does not send the options of a <Type> that the caller did not give: <Case>' -ForEach $(
+        foreach ($type in 'select', 'multi_select', 'status')
+        {
+            @{ Type = $type; Case = 'only a name'; Value = @{ type = $type; name = 'Prio' } }
+            @{ Type = $type; Case = 'an empty configuration'; Value = @{ type = $type; $type = @{} } }
+            @{ Type = $type; Case = 'the form without a type'; Value = @{ $type = @{} } }
+        }
+    ) {
+        $request = [notion_databaseproperties]::ConvertFromObject(@{ Priority = $Value }).ToRequest()
+        $request['Priority'][$Type].get_Count() | Should -Be 0
+        $request['Priority'].name | Should -Be $Value.name
+    }
+
+    It 'does not send options for a new, empty <_>' -ForEach 'select', 'multi_select', 'status' {
+        ("notion_$($_)_database_property" -as [type])::new().ToRequest()[$_].ContainsKey('options') | Should -BeFalse
+    }
+
+    It 'sends an empty list of a <_> when the caller gave one' -ForEach 'select', 'multi_select', 'status' {
+        $request = [DatabasePropertiesBase]::ConvertFromObject(@{ type = $_; $_ = @{ options = @() } }).ToRequest()
+        $request[$_].ContainsKey('options') | Should -BeTrue
+        $request[$_].options.Count | Should -Be 0
+    }
+
+    # "default" would change the color of an option that exists.
+    It 'sends the color of a <_> only when the caller gave one' -ForEach 'select', 'multi_select', 'status' {
+        $value = @{ type = $_; $_ = @{ options = @(@{ name = 'High' }, @{ name = 'Low'; color = 'blue' }) } }
+        $options = [DatabasePropertiesBase]::ConvertFromObject($value).ToRequest()[$_].options
+        $options[0].ContainsKey('color') | Should -BeFalse
+        $options[1].color | Should -Be 'blue'
+    }
+
+    It 'takes a property without the type, as in the examples of Notion' {
+        $given = @{ number = @{ format = 'euro' } }
+        $property = [DatabasePropertiesBase]::ConvertFromObject($given)
+        $property.type | Should -Be 'number'
+        $property.number.format | Should -Be 'euro'
+        $given.Keys | Should -Be 'number'
+    }
+
+    It 'takes the type of the caller in any case' {
+        [DatabasePropertiesBase]::ConvertFromObject(@{ type = 'Date' }).type | Should -BeExactly 'date'
+    }
+
+    It 'keeps columns apart whose names differ only in case' {
+        $properties = Read-Properties '{"Price":{"id":"a","name":"Price","type":"date","date":{}}}'
+        $properties['price'] = $null
+        $request = $properties.ToRequest()
+        $request.get_Count() | Should -Be 2
+        $request['Price'] | Should -Not -BeNullOrEmpty
+        $request['price'] | Should -BeNullOrEmpty
+    }
+
     It 'refuses <Case>' -ForEach @(
+        @{ Case = 'an unknown type of the caller'; Value = @{ type = 'numbr'; numbr = @{} } }
+        @{ Case = 'two configurations without a type'; Value = @{ number = @{}; date = @{} } }
         @{ Case = 'a wrong format'; Value = @{ type = 'number'; number = @{ format = 'shells' } } }
         @{ Case = 'a number without a configuration'; Value = @{ type = 'number' } }
         @{ Case = 'a formula without a configuration'; Value = @{ type = 'formula' } }
@@ -135,6 +192,11 @@ Describe 'Database properties in a request' {
 }
 
 Describe 'Finding the class of a database property' {
+    It 'works in a new session outside of the module' -ForEach @(@{ Manifest = $manifest }) {
+        $command = "Import-Module '$Manifest'; [DatabasePropertiesBase]::ConvertFromObject(@{ id = 'a'; type = 'number'; number = @{ format = 'euro' } }).GetType().Name"
+        & (Get-Process -Id $PID).Path -NoProfile -Command $command | Should -Be 'notion_number_database_property'
+    }
+
     It 'finds the class of <_> by its name' -ForEach $knownTypes {
         [DatabasePropertiesBase]::GetPropertyClass($_).Name | Should -Be "notion_$($_)_database_property"
     }

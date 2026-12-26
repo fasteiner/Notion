@@ -69,7 +69,8 @@ class notion_databaseproperties : hashtable
     # stands only for those of GetRemovals(). Without those of GetSkipped().
     [hashtable] ToRequest()
     {
-        $request = @{}
+        # The names of two columns can differ only in case.
+        $request = [hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($entry in ([hashtable]$this).GetEnumerator())
         {
             if ($null -eq $entry.Value)
