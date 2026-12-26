@@ -87,6 +87,48 @@ Describe 'Get-NotionPageProperty' {
         (Get-NotionPageProperty -PageId 'p1' -PropertyId 'roll').rollup.array.number | Should -Be 8, 5
     }
 
+    It 'keeps the values of a rollup Notion does not calculate, and says so' {
+        Add-Answer '{"id":"roll","type":"rollup","rollup":{"type":"unsupported","unsupported":{},"function":"show_unique"},"next_url":null}' '{"object":"property_item","id":"n","type":"number","number":8},{"object":"property_item","id":"n","type":"number","number":5}'
+
+        $property = Get-NotionPageProperty -PageId 'p1' -PropertyId 'roll' -WarningVariable warnings 3>$null
+
+        $property.rollup.type | Should -Be 'unsupported'
+        $property.rollup.function | Should -Be 'show_unique'
+        $property.rollup.array.number | Should -Be 8, 5
+        $warnings | Should -Match 'show_unique'
+    }
+
+    It 'asks for <Expected> when the property is <Given>' -ForEach @(
+        @{ Given = 'Done?'; Expected = 'Done%3F' }
+        @{ Given = 'C#'; Expected = 'C%23' }
+        @{ Given = 'In/Out'; Expected = 'In%2FOut' }
+        @{ Given = '100%'; Expected = '100%25' }
+        @{ Given = 'f%5C%3Ap'; Expected = 'f%5C%3Ap' }
+    ) {
+        InModuleScope Notion -Parameters @{ Given = $Given; Expected = $Expected } {
+            Mock Invoke-NotionApiCall { @{ object = 'property_item'; id = 'a'; type = 'number'; number = 1 } }
+            $null = Get-NotionPageProperty -PageId 'p1' -PropertyId $Given
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter { $Uri -ceq "/pages/p1/properties/$Expected" }
+        }
+    }
+
+    It 'takes page ids from the pipeline' {
+        Add-NotionTestResponse -Body '{"object":"property_item","id":"a","type":"number","number":1}'
+        Add-NotionTestResponse -Body '{"object":"property_item","id":"a","type":"number","number":2}'
+
+        ('p1', 'p2' | Get-NotionPageProperty -PropertyId 'a').number | Should -Be 1, 2
+    }
+
+    It 'keeps the whole answer when the value cannot be read' {
+        Add-Answer '{"id":"roll","type":"rollup","rollup":{"type":"array","array":[],"function":"new_function"},"next_url":null}' '{"object":"property_item","id":"n","type":"number","number":8}'
+
+        $property = Get-NotionPageProperty -PageId 'p1' -PropertyId 'roll'
+
+        $property | Should -BeOfType [notion_unsupported_page_property]
+        $property.raw.object | Should -Be 'list'
+        $property.raw.results[0].number | Should -Be 8
+    }
+
     It 'takes pages and property ids from the pipeline' {
         Add-NotionTestResponse -Body '{"object":"property_item","id":"a","type":"number","number":1}'
         Add-NotionTestResponse -Body '{"object":"property_item","id":"a","type":"number","number":2}'

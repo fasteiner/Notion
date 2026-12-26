@@ -102,6 +102,32 @@ Describe 'What cannot be sent' {
     }
 }
 
+# https://developers.notion.com/reference/request-limits: Notion refuses the whole request.
+Describe 'More than 100 entries in a <Type>' -ForEach @(
+    @{ Type = 'relation'; Entry = @{ id = 'p1' } }
+    @{ Type = 'people'; Entry = @{ object = 'user'; id = 'u1' } }
+    @{ Type = 'multi_select'; Entry = @{ name = 'High' } }
+    @{ Type = 'files'; Entry = @{ name = 'a.pdf'; type = 'external'; external = @{ url = 'https://example.com/a.pdf' } } }
+    @{ Type = 'title'; Entry = @{ type = 'text'; text = @{ content = 'a' } } }
+    @{ Type = 'rich_text'; Entry = @{ type = 'text'; text = @{ content = 'a' } } }
+) {
+    It 'are named and left out when they come from Notion' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ id = 'a'; type = $Type; $Type = @($Entry) * 101 } })
+        $properties.GetSkipped() | Should -Be 'Long'
+        $properties.ToRequest().get_Count() | Should -Be 0
+    }
+
+    It 'are refused when they come from the caller' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ type = $Type; $Type = @($Entry) * 101 } })
+        { $properties.ToRequest() } | Should -Throw '*100*'
+    }
+
+    It 'are too many, 100 are not' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Long = @{ id = 'a'; type = $Type; $Type = @($Entry) * 100 } })
+        $properties.ToRequest()['Long'][$Type].Count | Should -Be 100
+    }
+}
+
 Describe 'Changed values' {
     It 'sends the new option when only the name is changed' {
         $properties = Read-Properties '{"State":{"id":"a","type":"select","select":{"id":"o1","name":"Open","color":"red"}}}'
