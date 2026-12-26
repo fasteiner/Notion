@@ -28,29 +28,5 @@ function ConvertTo-NotionTextRequest
         [object[]]$Text
     )
 
-    $texts = foreach ($item in $Text)
-    {
-        if ($null -eq $item -or $item -is [rich_text])
-        {
-            $item
-            continue
-        }
-        if ($item -is [string] -or $item -is [System.ValueType])
-        {
-            if ("$item")
-            {
-                [rich_text_text]::new("$item")
-            }
-            continue
-        }
-        # The examples of Notion leave out the type of a text
-        $value = $item.type -or -not $item.text ? $item : @{ type = 'text'; text = $item.text; annotations = $item.annotations }
-        $richText = [rich_text]::ConvertFromObject($value)
-        if (-not $richText)
-        {
-            throw "'$item' is neither a text nor a rich text object."
-        }
-        $richText
-    }
-    [PagePropertiesBase]::GetTextRequest(@($texts).Where({ $null -ne $_ }))
+    [PagePropertiesBase]::GetTextRequest([rich_text]::ConvertFromObjects($Text))
 }

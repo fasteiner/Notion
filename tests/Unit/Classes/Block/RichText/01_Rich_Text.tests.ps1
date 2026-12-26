@@ -56,6 +56,35 @@ Describe "rich_text" {
             { [rich_text]::ConvertFromObject(@{ content = "lost" }) } | Should -Throw "*type*"
         }
 
+        # The examples of Notion leave out the type
+        It "Should recognise <Type> without a type, given as <Form>" -ForEach @(
+            foreach ($form in "a hashtable", "an object from JSON")
+            {
+                @{ Form = $form; Type = "text"; Json = '{"text":{"content":"Avocado"},"annotations":{"bold":true}}' }
+                @{ Form = $form; Type = "equation"; Json = '{"equation":{"expression":"E = mc^2"},"annotations":{"bold":true}}' }
+                @{ Form = $form; Type = "mention"; Json = '{"mention":{"type":"page","page":{"id":"p1"}},"annotations":{"bold":true}}' }
+                @{ Form = $form; Type = "mention"; Json = '{"mention":{"page":{"id":"p1"}},"annotations":{"bold":true}}' }
+            }
+        ) {
+            $value = $Json | ConvertFrom-Json -AsHashtable:($Form -eq "a hashtable")
+
+            $text = [rich_text]::ConvertFromObject($value)
+
+            $text.type | Should -Be $Type
+            $text.annotations.bold | Should -BeTrue
+            $request = $text.ToRequest()
+            "$($request.text.content)$($request.equation.expression)$($request.mention.page.id)" | Should -BeIn "Avocado", "E = mc^2", "p1"
+        }
+
+        It "Should throw for <Name>" -ForEach @(
+            @{ Name = "two contents without a type"; Value = @{ text = @{ content = "a" }; equation = @{ expression = "b" } } }
+            @{ Name = "a text that is null"; Value = @{ text = $null } }
+            @{ Name = "a mention without a known target"; Value = @{ mention = @{ foo = @{ id = "1" } } } }
+            @{ Name = "a mention with two targets"; Value = @{ mention = @{ page = @{ id = "1" }; database = @{ id = "2" } } } }
+        ) {
+            { [rich_text]::ConvertFromObject($Value) } | Should -Throw "*type*"
+        }
+
         It "Should not write a warning for nested objects" {
             $value = '{"type":"mention","mention":{"type":"user","user":{"id":"1","person":{"email":"a@example.com"}}},"plain_text":"@A"}' | ConvertFrom-Json
 

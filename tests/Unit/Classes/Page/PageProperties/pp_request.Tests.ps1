@@ -176,6 +176,17 @@ Describe 'A list that Notion can have cut off' {
     }
 }
 
+# https://developers.notion.com/reference/post-page
+Describe 'A property in the form of the Notion examples' {
+    It 'sends a <Type> whose text has no type' -ForEach @{ Type = 'title' }, @{ Type = 'rich_text' } {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Name = @{ $Type = @(@{ text = @{ content = 'Tuscan kale' } }) } })
+
+        $sent = $properties.ToRequest()['Name'].$Type[0]
+        $sent.type | Should -Be 'text'
+        $sent.text.content | Should -Be 'Tuscan kale'
+    }
+}
+
 Describe 'Mentions in a title and a text' {
     BeforeAll {
         $annotations = @{ bold = $true; italic = $false; strikethrough = $false; underline = $false; code = $false; color = 'default' }
