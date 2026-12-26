@@ -9,7 +9,7 @@ function Get-NotionPageProperty
         leave out people and mentions. This command returns all of them, as one property.
 
     .PARAMETER PageId
-        The ID of the page.
+        The ID of the page. A page from Get-NotionPage can be piped in.
 
     .PARAMETER PropertyId
         The ID of the property as Notion returns it, such as "f%5C%3Ap". The title always has the ID "title".
