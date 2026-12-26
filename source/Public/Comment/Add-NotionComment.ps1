@@ -187,8 +187,8 @@ function Add-NotionComment
             Write-Error "A comment needs rich text." -Category InvalidArgument -ErrorId "NotionCommentNoRichText"
             return
         }
-        # Notion refuses null values, for example annotations of a plain string
-        $body.rich_text = @($content | Remove-NullValuesFromObject)
+        # Only the fields Notion accepts: no plain_text, no annotations set to null
+        $body.rich_text = @($content.ForEach({ $_.ToRequest() }))
 
         if ($DisplayNameType -eq "custom" -and -not $DisplayName)
         {

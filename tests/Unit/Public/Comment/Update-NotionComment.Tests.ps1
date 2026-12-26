@@ -91,6 +91,15 @@ Describe "Update-NotionComment" {
         "$updateError" | Should -Not -BeLike "*created by this integration*"
     }
 
+    It "Should send a number and a link as Notion expects them" {
+        $null = Update-NotionComment -CommentId "c1" -RichText 5, @{ type = "text"; text = @{ content = "site"; link = @{ url = "https://example.com" } } }
+
+        Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+            $Body.rich_text.Count -eq 2 -and $Body.rich_text[0].text.content -eq "5" -and $Body.rich_text[1].text.link.url -eq "https://example.com" -and
+            $Body.rich_text[1].PSObject.Properties.Name -notcontains "plain_text"
+        }
+    }
+
     It "Should end with an error that names the rich text and patch nothing" {
         $result = Update-NotionComment -CommentId "c1" -RichText @{ type = "nonsense" } -ErrorAction SilentlyContinue -ErrorVariable textError
 

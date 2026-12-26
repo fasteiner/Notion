@@ -153,6 +153,31 @@ Describe "Add-NotionComment" {
             }
         }
 
+        It "Should keep a number in the text" {
+            $null = Add-NotionComment -PageId "page-1" -RichText "Open tickets: ", 5
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $Body.rich_text.Count -eq 2 -and $Body.rich_text[1].text.content -eq "5"
+            }
+        }
+
+        It "Should send a link as Notion expects it" {
+            $null = Add-NotionComment -PageId "page-1" -RichText @{ type = "text"; text = @{ content = "site"; link = @{ url = "https://example.com" } } }
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $Body.rich_text[0].type -eq "text" -and $Body.rich_text[0].text.link.url -eq "https://example.com" -and
+                $Body.rich_text[0].PSObject.Properties.Name -notcontains "plain_text"
+            }
+        }
+
+        It "Should split a text over 2,000 characters into pieces Notion accepts" {
+            $null = Add-NotionComment -PageId "page-1" -RichText ("x" * 2001)
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $Body.rich_text.Count -eq 2 -and $Body.rich_text[0].text.content.Length -eq 2000 -and $Body.rich_text[1].text.content -eq "x"
+            }
+        }
+
         It "Should refuse empty rich text" {
             { Add-NotionComment -PageId "page-1" -RichText "" -ErrorAction Stop } | Should -Throw
             Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0
