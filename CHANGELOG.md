@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionTableBlock` creates a table from any objects, for example `Get-Process | Select-Object Name, Id | New-NotionTableBlock`.
 - `New-NotionSyncedBlock` creates an original with `-Children` or a copy with `-SyncedFrom`.
 - `New-NotionColumnBlock` has the parameter `-WidthRatio`, `New-NotionNumberedListItemBlock` the parameter `-Color`. The icon of a callout can be the URL of an image.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
@@ -77,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
 - `New-NotionRichText`: the first positional parameter is the text, not the annotations.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+- Code blocks store the language in lower case, as the API requires it.
 
 ### Removed
 
@@ -84,6 +86,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
 - `New-NotionRichText -MarkdownText`, which was never implemented.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
@@ -117,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 

@@ -4,6 +4,9 @@ name: 🔍 Build & Verify
 # jobs are green. No secret is needed: the tests answer for Notion themselves.
 on:
   pull_request:
+  push:
+    branches:
+      - 'hackathon/2026-12'
   workflow_call:
 
 permissions:
