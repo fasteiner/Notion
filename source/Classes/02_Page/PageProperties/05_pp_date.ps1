@@ -34,7 +34,7 @@ class notion_date_page_property_structure
     hidden [string] FormatDate($Value, [string]$fieldName)
     {
         $text = $null
-        if (-not $this.time_zone)
+        if ($Value -and -not $this.time_zone)
         {
             $text = ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName -ErrorAction SilentlyContinue
         }
