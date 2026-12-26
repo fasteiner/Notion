@@ -56,4 +56,11 @@ Describe 'New-NotionSelectDatabaseProperty' {
         { New-NotionSelectDatabaseProperty -Name 'A', 'B' -Id 'abc' } | Should -Throw -ErrorId 'IdNeedsOneName,New-NotionSelectDatabaseProperty'
         { New-NotionSelectDatabaseProperty -Name 'A' -Color 'red_background' } | Should -Throw
     }
+
+    It 'Should keep the description of an option' {
+        $option = (@{ name = 'A'; description = 'About A' }, 'B' | New-NotionSelectDatabaseProperty).ToRequest().select.options
+
+        $option[0].description | Should -Be 'About A'
+        $option[1].Keys | Should -Be 'name'
+    }
 }

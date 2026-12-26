@@ -1,71 +1,57 @@
-function Get-NotionBlockChildren 
+function Get-NotionBlockChildren
 {
     <#
     .SYNOPSIS
-    Retrieves the children blocks of a specified Notion block.
+        Reads the blocks inside a Notion block or page.
 
     .DESCRIPTION
-    The `Get-NotionBlockChildren` function retrieves all child blocks of a given Notion block by its ID or object representation. It uses the Notion API to fetch the child blocks and converts the response into an array of `notion_block` objects.
+        The Get-NotionBlockChildren function returns the blocks directly inside a block or a page, all of them and in
+        their order. It does not read what is inside these blocks, Get-NotionBlock does that.
 
     .PARAMETER Block
-    Specifies the Notion block object whose children should be retrieved. This parameter is part of the "Block" parameter set and is mandatory when used.
+        The block whose children are read. Blocks can be piped in.
 
     .PARAMETER BlockId
-    Specifies the unique identifier of the Notion block whose children should be retrieved. This parameter is part of the "Id" parameter set and is mandatory when used.
+        The ID of the block or page whose children are read. IDs and pages can be piped in.
 
-    .PARAMETERSETNAME Block
-    The "Block" parameter set allows specifying a Notion block object to derive the `BlockId` for the API call.
+    .EXAMPLE
+        Get-NotionBlockChildren -BlockId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787"
 
-    .PARAMETERSETNAME Id
-    The "Id" parameter set allows specifying the `BlockId` directly to retrieve the children.
+        Reads the blocks inside the block or page with this ID.
+
+    .EXAMPLE
+        Get-NotionPage -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" | Get-NotionBlockChildren
+
+        Reads the blocks of a page.
+
+    .INPUTS
+        [notion_block], [notion_page], [string]
 
     .OUTPUTS
-    [notion_block[]]
-    Returns an array of `notion_block` objects representing the child blocks of the specified Notion block.
-
-    .NOTES
-    - The function supports two parameter sets for flexibility: specifying a block object or its ID directly.
-    - Ensure that the Notion API is properly configured and authorized for use.
-
-    .EXAMPLE
-    Get-NotionBlockChildren -BlockId "12345abcde"
-
-    Retrieves the child blocks of the Notion block with the ID `12345abcde`.
-
-    .EXAMPLE
-    $block = Get-NotionBlock -Id "67890fghij"
-    Get-NotionBlockChildren -Block $block
-
-    Retrieves the child blocks of the specified Notion block object.
-
-    .EXAMPLE
-    "12345abcde", "67890fghij" | ForEach-Object { Get-NotionBlockChildren -BlockId $_ }
-
-    Retrieves the child blocks for multiple Notion blocks by their IDs using pipeline input.
+        [notion_block]
+        The blocks inside the block.
 
     .LINK
-    https://developers.notion.com/reference/get-block-children
-    
+        https://developers.notion.com/reference/get-block-children
     #>
-
-    [OutputType([notion_block[]])]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = "Id")]
+    [OutputType([notion_block])]
     param (
-        [Parameter(Mandatory = $true, ParameterSetName = "Block" , HelpMessage = "The block to get the children from")]
+        [Parameter(Mandatory = $true, ParameterSetName = "Block", ValueFromPipeline = $true, HelpMessage = "The block to get the children from")]
         [notion_block] $Block,
-        [Parameter(Mandatory = $true, ParameterSetName = "Id" , HelpMessage = "The block Id to get the children from")]
-        [alias("Id")]
+
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = "Id", ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the block to get the children from")]
+        [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string] $BlockId
     )
 
-    process {
-        if ($PSCmdlet.ParameterSetName -eq "Block") 
+    process
+    {
+        $id = $PSCmdlet.ParameterSetName -eq "Block" ? $Block.id : $BlockId
+        foreach ($child in Invoke-NotionApiCall -Uri "/blocks/$id/children" -Method GET)
         {
-            $BlockId = $Block.id
+            [notion_block]::ConvertFromObject($child)
         }
-
-        $uri = "/blocks/$BlockId/children"
-        $response = Invoke-NotionApiCall -uri $uri -method "GET"
-        return [notion_block[]]@($response.foreach({[notion_block]::ConvertFromObject($_)}))
     }
 }

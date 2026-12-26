@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Get-NotionBlockChildren` takes blocks, pages and IDs from the pipeline.
 - Database properties have a `description`, and so do the options of select, multi-select and status properties.
 - Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
 - Number formats `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
@@ -60,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `New-NotionParent` needs `-Type`, and `-Id` for every type except `workspace`.
 - **Breaking:** the options in the definition of a database are `notion_select_option`, `notion_multi_select_option` and
   `notion_status_option`, derived from the old classes. An option without an id and a name throws.
 - Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
@@ -116,6 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty` and `New-NotionStatusDatabaseProperty` keep the
+  description and the group of an option, they were lost without a message.
 - The copy of a synced block is sent without the content of the original, and without a warning.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
