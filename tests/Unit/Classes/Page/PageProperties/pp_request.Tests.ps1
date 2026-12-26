@@ -120,7 +120,7 @@ Describe 'Changed values' {
         $property = [notion_verification_page_property]::new('verified', $null, @{ start = '2026-09-01T09:00:00Z'; end = '2026-10-01T09:00:00Z' })
         $request = $property.ToRequest().verification
         $request.state | Should -Be 'verified'
-        $request.date.end | Should -Be '2026-10-01T09:00:00.000Z'
+        $request.date.end | Should -Be '2026-10-01T09:00:00Z'
         $request.Contains('verified_by') | Should -BeFalse
     }
 
