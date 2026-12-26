@@ -1,6 +1,8 @@
 # The options in the definition of a select, multi-select or status property.
 # They have a description. The value of a page has none, it uses the base classes.
 # https://developers.notion.com/reference/property-object#select-options
+#
+# description: $null is not sent, Notion keeps what it has. An empty text removes the description.
 
 class notion_option_reader
 {
@@ -11,12 +13,6 @@ class notion_option_reader
         {
             throw [System.ArgumentException]::new("An option needs an 'id' or a 'name'.")
         }
-    }
-
-    # $null and not an empty text: Notion refuses an empty description
-    static [object] ReadDescription($Value)
-    {
-        return ([string]::IsNullOrEmpty($Value.description)) ? $null : [string] $Value.description
     }
 }
 
@@ -35,7 +31,7 @@ class notion_select_option : notion_select
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
-        $option.description = [notion_option_reader]::ReadDescription($Value)
+        $option.description = $Value.description
         return $option
     }
 }
@@ -55,7 +51,7 @@ class notion_multi_select_option : notion_multi_select_item
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
-        $option.description = [notion_option_reader]::ReadDescription($Value)
+        $option.description = $Value.description
         return $option
     }
 }
@@ -64,6 +60,7 @@ class notion_status_option : notion_status
 {
     [object] $description
     # The name of the group: To-do, In progress or Complete. $null: it is not known.
+    # A new name moves the option. The list groups of the property is read only, Notion ignores changes there.
     [object] $group
     # The group in Notion, to notice a change
     hidden [object] $read_group
@@ -79,7 +76,7 @@ class notion_status_option : notion_status
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
-        $option.description = [notion_option_reader]::ReadDescription($Value)
+        $option.description = $Value.description
         $option.group = $Value.group
         return $option
     }

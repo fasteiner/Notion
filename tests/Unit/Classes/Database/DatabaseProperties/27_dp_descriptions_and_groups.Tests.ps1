@@ -164,6 +164,13 @@ Describe "Descriptions and groups in a request" {
         $null -eq $request.status.options[0].description | Should -BeTrue
     }
 
+    It "removes the description of an option given with an empty text to <_>" -ForEach "select", "multi_select", "status" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Column = @{ type = $_; $_ = @{ options = @(@{ name = "A"; description = "" }) } } })
+        $option = $properties.ToRequest().Column.$_.options[0]
+        $option.ContainsKey("description") | Should -BeTrue
+        $null -eq $option.description | Should -BeTrue
+    }
+
     It "does not send <_>, the API refuses it" -ForEach "location", "last_visited_time" {
         $column = '{"Column":{"id":"a","name":"Column","type":"' + $_ + '","' + $_ + '":{}}}'
         $properties = [notion_databaseproperties]::ConvertFromObject(($column | ConvertFrom-Json))
