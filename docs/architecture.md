@@ -13,7 +13,7 @@ This page describes how the module is built and what every change has to follow.
 ## Classes
 
 - **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. Exceptions (`synced_block`, `heading_1` to `heading_4`) are listed in a small table next to the lookup. A test makes sure that the lookup also works after a fresh `Import-Module`.
-- **Unknown types are kept.** `notion_unknown_block`, `notion_unknown_page_property` and `notion_unknown_database_property` have `type`, `id` and `raw` (the unchanged answer). `type` is a string everywhere and holds what Notion says, so `$block.type -eq 'quote'` keeps working.
+- **Unknown types are kept.** `notion_unsupported_block`, `notion_unsupported_page_property` and `notion_unsupported_database_property` have `type` (`unsupported`), `original_type` (the name Notion uses), `id` and `raw` (the unchanged answer). Known types with content that cannot be read end up there as well.
 - Reading one value never makes a whole page unreadable, and never returns `$null` for something that exists.
 - **Writing leaves unknown parts out**, and the command writes a warning. An unknown database column must never become `null` in a request: `null` deletes the column and its data.
 - Empty stays empty: `null` from Notion is `$null`, not `0` and not `""`.

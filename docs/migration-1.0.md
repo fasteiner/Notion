@@ -40,5 +40,5 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | A failed request returned `$null`, sometimes without an error. | It writes an error. With `-ErrorAction Stop` the command stops. |
 | Empty numbers were `0`, empty texts `""`. | Empty values are `$null`. |
 | All-day dates became a time in UTC. | They stay a date. |
-| Unknown types were lost. | They are returned as `notion_unknown_…` with the original data. |
+| Unknown types were lost. | They are returned as `notion_unsupported_…` with the original data. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
