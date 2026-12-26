@@ -69,6 +69,7 @@ $ExportableTypes = @(
     [notion_paragraph_block]
     [notion_parent]
     [notion_database_parent]
+    [notion_data_source_parent]
     [notion_page_parent]
     [notion_block_parent]
     [notion_workspace_parent]
@@ -124,6 +125,7 @@ $ExportableTypes = @(
 
     # Database
     [notion_database]
+    [notion_data_source]
 
     # Filters and sorts of a database query
     [notion_filter]

@@ -5,4 +5,5 @@ enum notion_parent_type
     page_id
     workspace
     block_id
+    data_source_id
 }
