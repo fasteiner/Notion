@@ -79,6 +79,43 @@ Describe "rich_text" {
         }
     }
 
+    Context "ToRequest" {
+        BeforeAll {
+            function ConvertTo-RequestJson
+            {
+                param ($Text)
+
+                return $Text.ToRequest() | ConvertTo-Json -Depth 20 -Compress
+            }
+        }
+
+        It "Should send type, content and annotations of a text, but no read-only fields" {
+            $value = '{"type":"text","text":{"content":"a","link":null},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"blue"},"plain_text":"a","href":null}' | ConvertFrom-Json
+
+            ConvertTo-RequestJson ([rich_text]::ConvertFromObject($value)) |
+                Should -BeExactly '{"type":"text","text":{"content":"a"},"annotations":{"bold":true,"italic":false,"strikethrough":false,"underline":false,"code":false,"color":"blue"}}'
+        }
+
+        It "Should send a link as an object" {
+            $value = '{"type":"text","text":{"content":"a","link":{"url":"https://example.com"}},"plain_text":"a","href":"https://example.com"}' | ConvertFrom-Json
+
+            ConvertTo-RequestJson ([rich_text]::ConvertFromObject($value)) |
+                Should -BeExactly '{"type":"text","text":{"content":"a","link":{"url":"https://example.com"}}}'
+        }
+
+        It "Should send the link of a text that was created with new()" {
+            [rich_text_text]::new("a", $null, "https://example.com").ToRequest().text.link.url | Should -Be "https://example.com"
+        }
+
+        It "Should send an equation" {
+            ConvertTo-RequestJson ([rich_text_equation]::new("E = mc^2")) | Should -BeExactly '{"type":"equation","equation":{"expression":"E = mc^2"}}'
+        }
+
+        It "Should send plain_text when there is no content object" {
+            ConvertTo-RequestJson ([rich_text]::new("text", $null, "a")) | Should -BeExactly '{"type":"text","text":{"content":"a"}}'
+        }
+    }
+
     Context "ConvertFromMarkdown" {
         It "Should create sendable text objects with annotations" {
             $texts = [rich_text]::ConvertFromMarkdown("a **b** *c* ``d``")

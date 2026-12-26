@@ -128,4 +128,15 @@ class rich_text_text : rich_text
         $rich_text.plain_text = $rich_text.text.content
         return $rich_text
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        if ($null -eq $this.text)
+        {
+            return $null
+        }
+        $link = $this.text.link
+        $url = $link -is [string] ? $link : $link.url
+        return [rich_text]::NewTextRequest($this.text.content, ($url ? $url : $this.href))
+    }
 }

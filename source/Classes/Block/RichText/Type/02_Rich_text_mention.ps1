@@ -35,6 +35,13 @@ class rich_text_mention_base
         }
         return [rich_text_mention_unsupported]::new($typeName, $Value)
     }
+
+    # The content the API accepts in a request, e.g. { "id": "..." } for a page.
+    # $null: the API only returns this type (link_preview, link_mention) or the type is unknown.
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return $null
+    }
 }
 
 class rich_text_mention_unsupported : rich_text_mention_base
@@ -75,5 +82,22 @@ class rich_text_mention : rich_text
         $rich_text.plain_text = $Value.plain_text
         $rich_text.href = $Value.href
         return $rich_text
+    }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        $content = $this.mention ? $this.mention.GetRequestContent() : $null
+        if ($null -eq $content)
+        {
+            return $null
+        }
+        $typeName = [string]$this.mention.type
+        return [PSCustomObject]@{
+            type    = "mention"
+            mention = [PSCustomObject]@{
+                type      = $typeName
+                $typeName = $content
+            }
+        }
     }
 }

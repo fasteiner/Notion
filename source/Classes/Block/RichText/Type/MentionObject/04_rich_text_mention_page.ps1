@@ -41,4 +41,9 @@ class rich_text_mention_page : rich_text_mention_base
     {
         return [rich_text_mention_page]::new([rich_text_mention_page_structure]::ConvertFromObject($Value))
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return [PSCustomObject]@{ id = $this.page.id }
+    }
 }

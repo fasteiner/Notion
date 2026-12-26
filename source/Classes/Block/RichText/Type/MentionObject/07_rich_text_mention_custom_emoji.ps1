@@ -17,4 +17,9 @@ class rich_text_mention_custom_emoji : rich_text_mention_base
     {
         return [rich_text_mention_custom_emoji]::new([custom_emoji_structure]::ConvertFromObject($Value))
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return [PSCustomObject]@{ id = $this.custom_emoji.id }
+    }
 }

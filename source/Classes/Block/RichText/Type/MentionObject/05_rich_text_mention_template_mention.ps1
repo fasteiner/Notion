@@ -77,4 +77,13 @@ class rich_text_mention_template_mention : rich_text_mention_base
     {
         return [rich_text_mention_template_mention]::new([string]$Value."$($Value.type)")
     }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        $name = $this.template_mention.type
+        return [PSCustomObject]@{
+            type  = $name
+            $name = $this.template_mention.$name
+        }
+    }
 }
