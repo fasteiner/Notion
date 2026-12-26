@@ -43,6 +43,10 @@ that was made from a table, use `-BlockId` and `-Properties`. (#164)
 
 ### Changed
 
+- `Get-NotionCustomEmoji -Name` writes an error for a name that does not exist. Before, it returned nothing.
+  Use `-ErrorAction SilentlyContinue` to test for a name.
+- The help says where an empty value clears something: icon, cover, page properties, the text of a block, and the filter, the
+  sort orders and the quick filters of a view. It also says how to check a value that comes from another command.
 - An error in the properties of a page or a database names the property, and shows how to write a value without a type.
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning

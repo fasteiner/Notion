@@ -19,7 +19,8 @@ function Update-NotionDataSource
         command asks before it does that.
 
     .PARAMETER Icon
-        The new icon: an emoji, a URL or an icon object. $null removes it.
+        The new icon: an emoji, a URL or an icon object. $null removes the icon.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER InTrash
         $true moves the data source to the trash after a confirmation, $false brings it back.

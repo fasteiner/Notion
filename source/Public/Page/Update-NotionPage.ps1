@@ -21,6 +21,9 @@ function Update-NotionPage
         its type clears the property, for example @{ Price = @{ type = "number"; number = $null } }.
         Properties that only Notion can set are left out.
 
+        An empty list or $null in the field clears the property, also a relation, people, files, a text or a date.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
+
     .PARAMETER InTrash
         $true moves the page to the trash after a confirmation, $false brings it back.
         For Notion, this is the same as archiving.
@@ -34,9 +37,11 @@ function Update-NotionPage
 
     .PARAMETER Icon
         The new icon: an emoji, the URL of an image or an icon object. $null removes the icon.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER Cover
         The new cover: the URL of an image or a file object. $null removes the cover.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER Template
         Applies a template: "default" for the default template of the database, the id of a template, or a template
@@ -64,6 +69,15 @@ function Update-NotionPage
         Update-NotionPage -PageId $pageId -Title "New title" -Properties @{ Price = @{ type = "number"; number = 2.5 } }
 
         Changes the title and one property.
+
+    .EXAMPLE
+        $filter = New-NotionFilter -Property "Name" -Type title -Operator equals -Value "Kitchen"
+        $entry = Get-NotionDatabaseEntry -DatabaseId $databaseId -Filter $filter -ErrorAction Stop
+        if (-not $entry) { throw "There is no entry with this name." }
+        Update-NotionPage -PageId $pageId -Properties @{ Project = @{ relation = @($entry) } }
+
+        Links the page to an entry of another database. Without the check, the relation would be cleared if the entry does
+        not exist.
 
     .EXAMPLE
         Get-NotionPage -PageId $pageId | Update-NotionPage -Icon $null -Cover $null -IsLocked $true

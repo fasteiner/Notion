@@ -11,6 +11,9 @@ function Update-NotionBlock
         A block with text needs its text. To change only other fields, use BlockId and Properties, also to set a field
         back to its default if the object was made from a table without it. A block from Get-NotionBlock has all fields.
 
+        A block object with an empty text empties the text in Notion. If the text comes from another command, read it first
+        with -ErrorAction Stop and check it: a command that fails or finds nothing gives $null, which is an empty text.
+
     .PARAMETER BlockId
         The id of the block to update.
 
