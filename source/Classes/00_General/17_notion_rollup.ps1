@@ -9,13 +9,6 @@ class notion_rollup
 
     }
 
-    notion_rollup ($type_value, $function, $type)
-    {
-        $this.$type = $type_value
-        $this.function = [Enum]::Parse([notion_rollup_function_type], $function)
-        $this.type = [Enum]::Parse([notion_rollup_type], $type)
-    }
-
     # Factory method to create a new notion_rollup object
     static [notion_rollup] Create($type, $function, $data = $null)
     {
@@ -79,8 +72,7 @@ class notion_rollup
             }
             default
             {
-                Write-Error -Message "Unsupported rollup type: $type" -Category InvalidArgument -RecommendedAction "Use a supported rollup type"
-                return $null
+                throw [System.ArgumentException]::new("Unknown rollup type: '$type'")
             }
         }
 
@@ -92,9 +84,9 @@ class notion_rollup
     # Factory method to convert from generic object to specific notion_rollup derived class
     static [notion_rollup] ConvertFromObject($Value)
     {
-        if (!$value.type)
+        if ($null -eq $Value -or $Value -is [notion_rollup])
         {
-            return $null
+            return $Value
         }
         $rollup_obj = $null
         switch ($value.type)
@@ -119,6 +111,10 @@ class notion_rollup
             {
                 $rollup_obj = [notion_rollup_unsupported]::ConvertFromObject($Value)
             }
+            default
+            {
+                throw [System.ArgumentException]::new("Unknown rollup type: '$($Value.type)'")
+            }
         }
         $rollup_obj.function = [Enum]::Parse([notion_rollup_function_type], $Value.function)
         $rollup_obj.type = [Enum]::Parse([notion_rollup_type], $Value.type)
@@ -128,7 +124,8 @@ class notion_rollup
 
 class notion_rollup_array: notion_rollup
 {
-    [Object[]] $array
+    # The values of the related pages, page properties without an id
+    [PagePropertiesBase[]] $array = @()
 
     notion_rollup_array()
     {
@@ -137,7 +134,7 @@ class notion_rollup_array: notion_rollup
 
     notion_rollup_array($array)
     {
-        $this.array = $array
+        $this.array = @(foreach ($item in $array) { [PagePropertiesBase]::ConvertFromObject($item) })
     }
 
     static [notion_rollup_array] ConvertFromObject($Value)
@@ -148,7 +145,7 @@ class notion_rollup_array: notion_rollup
 
 class notion_rollup_date: notion_rollup
 {
-    [string] $date
+    [notion_date_page_property_structure] $date
 
     notion_rollup_date()
     {
@@ -157,7 +154,7 @@ class notion_rollup_date: notion_rollup
 
     notion_rollup_date($date)
     {
-        $this.date = ConvertTo-NotionFormattedDateTime -InputDate $date -fieldName "date"
+        $this.date = [notion_date_page_property_structure]::ConvertFromObject($date)
     }
 
     static [notion_rollup_date] ConvertFromObject($Value)
@@ -188,7 +185,7 @@ class notion_rollup_incomplete: notion_rollup
 
 class notion_rollup_number: notion_rollup
 {
-    [int] $number
+    [Nullable[double]] $number
 
     notion_rollup_number()
     {
@@ -225,5 +222,3 @@ class notion_rollup_unsupported: notion_rollup
         return [notion_rollup_unsupported]::new($Value.unsupported)
     }
 }
-
-    

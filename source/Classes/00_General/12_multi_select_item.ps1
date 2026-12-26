@@ -14,19 +14,22 @@ class notion_multi_select_item
     notion_multi_select_item([notion_property_color]$color, $name)
     {
         $this.color = [Enum]::Parse([notion_property_color], $color)
-        $this.id = [guid]::NewGuid().ToString()
         $this.name = $name
     }
 
-    notion_multi_select_item($id,[notion_property_color]$color, $name)
+    notion_multi_select_item($id, $color, $name)
     {
-        $this.color = [Enum]::Parse([notion_property_color], $color)
-        $this.id = $id
+        $this.color = $color ?? [notion_property_color]::default
+        $this.id = $id ?? [NullString]::Value
         $this.name = $name
     }
 
     static [notion_multi_select_item] ConvertFromObject($Value)
     {
+        if ($null -eq $Value -or $Value -is [notion_multi_select_item])
+        {
+            return $Value
+        }
         return [notion_multi_select_item]::new($Value.id, $Value.color, $Value.name)
-    }       
+    }
 }

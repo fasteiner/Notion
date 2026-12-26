@@ -1,8 +1,8 @@
 class notion_unique_id
 # https://developers.notion.com/reference/page-property-values#unique-id
 {
-    [int] $number
-    [string] $prefix = $null
+    [Nullable[int]] $number
+    [string] $prefix
 
     notion_unique_id()
     {
@@ -17,7 +17,7 @@ class notion_unique_id
     notion_unique_id($number, $prefix)
     {
         $this.number = $number
-        $this.prefix = $prefix
+        $this.prefix = $prefix ?? [NullString]::Value
     }
 
     static [notion_unique_id] ConvertFromObject($Value)

@@ -25,13 +25,17 @@ class notion_select
 
     notion_select ($color, $id, $name)
     {
-        $this.color = [Enum]::Parse([notion_color], $color)
-        $this.id = $id
+        $this.color = $color ?? [notion_color]::default
+        $this.id = $id ?? [NullString]::Value
         $this.name = $name
     }
 
     static [notion_select] ConvertFromObject($Value)
     {
+        if ($null -eq $Value -or $Value -is [notion_select])
+        {
+            return $Value
+        }
         return [notion_select]::new($Value.color, $Value.id, $Value.name)
     }
 }
