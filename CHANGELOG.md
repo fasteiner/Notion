@@ -120,6 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks store the language in lower case, as the API requires it.
 ### Fixed
 
+- `Get-NotionDatabaseEntry -Filter` refuses an empty value, such as `$null`. It was ignored, and all
+  entries were returned.
+- The example of `Update-NotionDatabase` that adds an option stops if the database or the property cannot
+  be read. Before, it could remove all other options.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.

@@ -206,3 +206,54 @@ Describe 'Update-NotionDatabase' {
         Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }
+
+Describe 'The example of Update-NotionDatabase that adds an option' {
+    BeforeAll {
+        Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1"
+        Import-Module "$PSScriptRoot/../../../Helpers/NotionExample.psm1"
+        $code = (Get-NotionExample -ProjectPath "$PSScriptRoot/../../../..").Where({ $_.Name -like 'Update-NotionDatabase #*' -and $_.Code -match 'Fruit' }).Code
+        Start-NotionTestServer
+        $databaseId = 'd1'
+
+        # The answer of Notion for a database with one select property.
+        function Add-Database ([string]$PropertyName)
+        {
+            Add-NotionTestResponse -Body @{
+                object = 'database'; id = 'd1'; title = @(); description = @()
+                parent = @{ type = 'page_id'; page_id = 'p1' }
+                properties = @{ $PropertyName = @{ id = 'a'; name = $PropertyName; type = 'select'; select = @{ options = @(@{ id = 'o1'; name = 'Bread'; color = 'red' }) } } }
+            }
+        }
+    }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach { Clear-NotionTestServer }
+
+    It 'Should keep the options there are' {
+        Add-Database -PropertyName 'Aisle'
+        Add-Database -PropertyName 'Aisle'
+
+        $null = & ([scriptblock]::Create($code))
+
+        $request = @(Get-NotionTestRequest)
+        $request[1].Method | Should -Be 'PATCH'
+        $request[1].Body.properties.Aisle.select.options.name | Should -Be @('Bread', 'Fruit')
+    }
+
+    It 'Should change nothing when the property has another name' {
+        Add-Database -PropertyName 'aisle'
+        Add-Database -PropertyName 'aisle'
+
+        { & ([scriptblock]::Create($code)) } | Should -Throw '*Aisle*'
+
+        @(Get-NotionTestRequest).Method | Should -Be @('GET')
+    }
+
+    It 'Should change nothing when the database cannot be read' {
+        Add-NotionTestError -Status 404 -Code 'object_not_found' -Message 'Could not find database'
+        Add-Database -PropertyName 'Aisle'
+
+        { & ([scriptblock]::Create($code)) 6>$null } | Should -Throw '*Could not find database*'
+
+        @(Get-NotionTestRequest).Method | Should -Be @('GET')
+    }
+}
