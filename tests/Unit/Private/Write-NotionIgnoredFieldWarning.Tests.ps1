@@ -25,6 +25,27 @@ Describe 'Write-NotionIgnoredFieldWarning' {
         "$output" | Should -BeLike "*'select.options.colour'*"
     }
 
+    It 'Should be silent for what Notion adds to <Name>' -ForEach @(
+        @{ Name = 'a table'; Class = 'notion_block'; Value = @{ type = 'table'; table = @{ table_width = 1; merged_cells = @() } } }
+        @{ Name = 'a relation'; Class = 'DatabasePropertiesBase'; Value = @{ type = 'relation'; relation = @{ database_id = 'd1'; data_source_id = 's1'; type = 'single_property'; single_property = @{} } } }
+    ) {
+        InModuleScope Notion -Parameters @{ Class = $Class; Value = $Value } {
+            param ($Class, $Value)
+            & { $null = ($Class -as [type])::ConvertFromObject($Value) } 3>&1 | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Should warn when <Name> would be lost' -ForEach @(
+        @{ Name = 'the merged cells of a table'; Field = 'table.merged_cells'; Class = 'notion_block'; Value = @{ type = 'table'; table = @{ table_width = 1; merged_cells = @(@{ row = 0 }) } } }
+        @{ Name = 'the only target of a relation'; Field = 'relation.data_source_id'; Class = 'DatabasePropertiesBase'; Value = @{ type = 'relation'; relation = @{ data_source_id = 's1'; type = 'single_property'; single_property = @{} } } }
+    ) {
+        $output = InModuleScope Notion -Parameters @{ Class = $Class; Value = $Value } {
+            param ($Class, $Value)
+            & { $null = ($Class -as [type])::ConvertFromObject($Value) } 3>&1
+        }
+        "$output" | Should -BeLike "*'$Field'*"
+    }
+
     It 'Should warn about a field of a block once, also inside another block' {
         $output = InModuleScope Notion {
             & { $null = [notion_block]::ConvertFromObject(@{ type = 'toggle'; toggle = @{ rich_text = @(); children = @(@{ type = 'to_do'; to_do = @{ rich_text = @(); done = $true } }) } }) } 3>&1

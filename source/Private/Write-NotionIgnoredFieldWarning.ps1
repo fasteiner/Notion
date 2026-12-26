@@ -61,7 +61,13 @@ function Write-NotionIgnoredFieldWarning
         {
             Write-NotionIgnoredFieldWarning -Value $Value.$field -Result $Result.$field -Name "$Name.$field"
         }
-        elseif ($field -notin 'object', 'type')
+        elseif ($field -in 'object', 'type' -or ($Value.$field -is [array] -and $Value.$field.Count -eq 0) -or
+            ($field -eq 'data_source_id' -and $Value.database_id))
+        {
+            # Nothing is lost: an empty list, and the second ID that Notion returns for the target of a relation
+            continue
+        }
+        else
         {
             Write-Warning "The field '$Name.$field' is not known and was ignored. Known are: $(($known | Sort-Object) -join ', ')."
         }
