@@ -83,4 +83,15 @@ Describe 'New-NotionMultiSelectDatabaseProperty' {
         (New-NotionMultiSelectDatabaseProperty -Name (1..1000)).multi_select.options | Should -HaveCount 1000
         { New-NotionMultiSelectDatabaseProperty -Name (1..1001) } | Should -Throw '*1000*'
     }
+
+    It 'Should never return a part of the options, Notion would remove the others: <Name>' -ForEach @(
+        @{ Name = 'too many'; Options = 1..1001 }
+        @{ Name = 'one without a name'; Options = 'A', @{ color = 'red' }, 'B' }
+    ) {
+        $result = 'nothing'
+        try { $result = New-NotionMultiSelectDatabaseProperty -Name $Options -ErrorAction SilentlyContinue } catch { $failure = $_ }
+
+        $result | Should -Be 'nothing'
+        $failure.FullyQualifiedErrorId | Should -Be 'InvalidOption,New-NotionMultiSelectDatabaseProperty'
+    }
 }
