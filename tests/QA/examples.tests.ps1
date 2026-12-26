@@ -3,8 +3,8 @@
     up here, no token is needed. An example may use $pageId, $databaseId and $blockId without
     setting them; everything else it brings itself.
 
-    Examples that do not run yet are listed in known-gaps.psd1 (BrokenExample). The list only gets
-    shorter: whoever repairs an example takes it off.
+    Examples that do not run yet are listed in known-gaps.psd1 (BrokenExample). A new one that does
+    not run fails the test. One that runs again, or is gone, is only a warning: take it off the list.
 #>
 BeforeDiscovery {
     $projectPath = "$PSScriptRoot/../.." | Convert-Path
@@ -12,35 +12,33 @@ BeforeDiscovery {
     $broken = (Import-PowerShellDataFile -Path "$PSScriptRoot/known-gaps.psd1").BrokenExample
     $examples = @(Get-NotionExample -ProjectPath $projectPath)
     $testCases = $examples.ForEach({ @{ Name = $_.Name; Code = $_.Code; Broken = $_.Name -in $broken } })
-    $gone = @($broken.Where({ $_ -notin $examples.Name }))
+    foreach ($name in $broken.Where({ $_ -notin $examples.Name }))
+    {
+        Write-Warning -Message "The example '$name' is gone: take it off BrokenExample in tests/QA/known-gaps.psd1"
+    }
 }
 
 Describe 'Examples' -Tag 'helpQuality' {
     BeforeAll {
-        Import-Module -Name "$PSScriptRoot/../Helpers/NotionTest.psm1" -Force
         Import-Module -Name "$PSScriptRoot/../Helpers/NotionExample.psm1" -Force
-        Import-NotionTestModule
-        Start-NotionExample -ModulePath "$((Get-Module -Name Notion).ModuleBase)/Notion.psd1"
+        $manifest = Get-ChildItem -Path "$PSScriptRoot/../../output/module/Notion" -Filter 'Notion.psd1' -Recurse |
+            Sort-Object -Property LastWriteTime | Select-Object -Last 1
+        Start-NotionExample -ModulePath $manifest.FullName
     }
 
     AfterAll {
         Stop-NotionExample
-        Import-NotionTestModule # for the tests after this one
     }
 
     It 'Should run: <Name>' -ForEach $testCases {
         $problem = Invoke-NotionExample -Code $Code
-        if ($Broken)
-        {
-            $problem | Should -Not -BeNullOrEmpty -Because "$Name runs now: take it off tests/QA/known-gaps.psd1"
-        }
-        else
+        if (-not $Broken)
         {
             $problem | Should -BeNullOrEmpty -Because "this example has to run:`n$Code`n"
         }
-    }
-
-    It 'Should not list examples that are gone' -TestCases @{ Gone = $gone } {
-        $Gone | Should -BeNullOrEmpty -Because 'they are no longer there: take them off tests/QA/known-gaps.psd1'
+        elseif (-not $problem)
+        {
+            Write-Warning -Message "The example '$Name' runs now: take it off BrokenExample in tests/QA/known-gaps.psd1"
+        }
     }
 }

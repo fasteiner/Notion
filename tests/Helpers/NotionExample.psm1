@@ -1,7 +1,8 @@
 <#
     Runs the examples of the help and of the documentation, without Notion and without a token
-    (tests/QA/examples.tests.ps1). Everything runs in a PowerShell of its own that cannot ask for
-    input, so a missing value is an error and never a test that waits.
+    (tests/QA/examples.tests.ps1). Everything runs in a process of its own: the module registers its
+    classes for the whole process, and the other tests keep theirs. It cannot ask for input, so a
+    missing value is an error and never a test that waits.
 #>
 
 $script:powershell = $null
@@ -45,13 +46,13 @@ function Get-NotionExample
 
 function Start-NotionExample
 {
-    # The PowerShell the examples run in: the built module with answers of its own.
-    # The module registers its classes for the whole process, so it is loaded only once.
+    # The process the examples run in: the built module with answers of its own.
     param ([Parameter(Mandatory = $true)][string]$ModulePath)
 
     Stop-NotionExample
-    Remove-Module -Name Notion -Force -ErrorAction SilentlyContinue
     $script:powershell = [powershell]::Create()
+    $script:powershell.Runspace = [runspacefactory]::CreateOutOfProcessRunspace($null)
+    $script:powershell.Runspace.Open()
     $null = $script:powershell.AddScript({
             param ($ModulePath)
 
@@ -68,11 +69,9 @@ function Start-NotionExample
             }
 
             & (Get-Module -Name Notion) {
-                function script:Invoke-NotionApiCall
-                {
-                    # Only the parameters of the real command, so a wrong one is found here, too.
-                    param ($uri, [securestring]$APIKey, $APIVersion, $method = 'GET', $body, $fileName, $pageSize, $first, $QueryParameter, $Form)
-
+                # In place of the real command, with its parameters: a wrong one is found here, too.
+                $parameters = [System.Management.Automation.ProxyCommand]::GetParamBlock((Get-Command -Name Invoke-NotionApiCall))
+                $answer = {
                     $id = '01234567-89ab-cdef-0123-456789abcdef'
                     $text = @(@{
                             type = 'text'; text = @{ content = 'Example'; link = $null }; plain_text = 'Example'; href = $null
@@ -94,6 +93,7 @@ function Start-NotionExample
                     }
                     $answer | ConvertTo-Json -Depth 20 | ConvertFrom-Json
                 }
+                Set-Item -Path function:script:Invoke-NotionApiCall -Value ([scriptblock]::Create("[CmdletBinding()]`nparam ($parameters)`n$answer"))
             }
         }).AddArgument($ModulePath)
     $null = $script:powershell.Invoke()
@@ -153,8 +153,7 @@ function Invoke-NotionExample
 function Stop-NotionExample
 {
     if (-not $script:powershell) { return }
-    $script:powershell.Commands.Clear()
-    $null = $script:powershell.AddScript({ Remove-Module -Name Notion -Force }).Invoke()
+    $script:powershell.Runspace.Dispose()
     $script:powershell.Dispose()
     $script:powershell = $null
 }

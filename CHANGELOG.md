@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
-  `tests/QA/known-gaps.psd1`; the list only gets shorter.
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
