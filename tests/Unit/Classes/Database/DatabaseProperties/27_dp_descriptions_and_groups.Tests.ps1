@@ -131,11 +131,19 @@ Describe "Descriptions and groups in a request" {
         $request.status.options[1].Keys | Should -Not -Contain "description"
     }
 
-    It "sends the group of an existing option only if it was changed, because groups can have other names in Notion" {
+    It "sends the group of an option that was read, because the option is new in another database" {
         $properties["Column"].status.options[1].group = "In progress"
-        $request = $properties.ToRequest().Column
-        $request.status.options[0].Keys | Should -Not -Contain "group"
-        $request.status.options[1].group | Should -Be "In progress"
+        $options = $properties.ToRequest().Column.status.options
+        $options.group | Should -Be @("Complete", "In progress")
+    }
+
+    It "sends a group that was renamed in Notion only if it was changed, because Notion takes only the original names" {
+        $renamed = [notion_databaseproperties]::ConvertFromObject(($json.Replace('"name":"Complete"', '"name":"Shipped"') | ConvertFrom-Json))
+        $option = $renamed["Column"].status.options[0]
+        $option.group | Should -Be "Shipped"
+        $renamed.ToRequest().Column.status.options[0].Keys | Should -Not -Contain "group"
+        $option.group = "To-do"
+        $renamed.ToRequest().Column.status.options[0].group | Should -Be "To-do"
     }
 
     It "sends no description if the caller gave none, because null would delete the one in Notion" {

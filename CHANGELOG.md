@@ -149,8 +149,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An uploaded file keeps umlauts in its name. Image, PDF, video and audio blocks and callout icons with a file that has a
   name can be sent; the API refuses the name there (#86)
 
-- `Add-NotionDatabaseProperty` keeps the description of a property, and the groups of a status property that was read from
-  another database. Before, all its options ended up in "To-do" without a message.
+- `Add-NotionDatabaseProperty`, `New-NotionDatabase` and `Update-NotionDatabase` keep the groups of a status property that was
+  read from another database. Before, all its options ended up in "To-do" without a message.
+- `Add-NotionDatabaseProperty` keeps the description of a property.
 - `New-NotionStatusDatabaseProperty` takes options that were read from a group with a name of its own.
 
 - `New-NotionTableBlock` and `New-NotionTableRowBlock` read rich text in the form of the API, also without a type. Before, the cell contained `System.Collections.Hashtable`. Other objects in a cell are written as text instead of being an error.

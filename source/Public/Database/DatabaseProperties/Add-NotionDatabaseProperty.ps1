@@ -98,19 +98,11 @@ function Add-NotionDatabaseProperty
             foreach ($option in $request[$type].options)
             {
                 $option.Remove('id')
-                # ToRequest() leaves out the group of an option with an ID, because it does not change there.
-                # Here the option is new, and without a group Notion would put it into "To-do".
+                # ToRequest() leaves out a group that was renamed in Notion
                 $source = $definition.$type.options[$number++]
                 if ($source.group -and -not $option.group)
                 {
-                    if ($source.group -cin 'To-do', 'In progress', 'Complete')
-                    {
-                        $option.group = $source.group
-                    }
-                    else
-                    {
-                        $lost.Add("$($source.name) ($($source.group))")
-                    }
+                    $lost.Add("$($source.name) ($($source.group))")
                 }
             }
             if ($lost.Count -gt 0)
