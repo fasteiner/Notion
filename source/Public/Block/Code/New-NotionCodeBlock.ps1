@@ -50,6 +50,8 @@ function New-NotionCodeBlock
 
     process
     {
-        [notion_code_block]::new($RichText, $Caption, $Language)
+        $block = [notion_code_block]::new($RichText, $Caption, $Language)
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

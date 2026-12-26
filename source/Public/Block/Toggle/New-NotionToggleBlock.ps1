@@ -55,6 +55,7 @@ function New-NotionToggleBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

@@ -37,6 +37,8 @@ function New-NotionEmbedBlock
 
     process
     {
-        [notion_embed_block]::new($Url, $Caption)
+        $block = [notion_embed_block]::new($Url, $Caption)
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

@@ -46,10 +46,10 @@ function New-NotionAudioBlock
 
     process
     {
-        if ($PSCmdlet.ParameterSetName -eq "File")
-        {
-            return [notion_audio_block]::new((ConvertTo-NotionBlockFile -Value $File -Type audio))
-        }
-        return [notion_audio_block]::new($Url, $Caption)
+        $block = $PSCmdlet.ParameterSetName -eq "File" ?
+        [notion_audio_block]::new((ConvertTo-NotionBlockFile -Value $File -Type audio)) :
+        [notion_audio_block]::new($Url, $Caption)
+        $block.SetNotGivenParameters($PSBoundParameters)
+        return $block
     }
 }

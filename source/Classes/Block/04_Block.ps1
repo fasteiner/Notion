@@ -107,6 +107,23 @@ class notion_block
         [notion_block]::notGiven.AddOrUpdate($this, $defaults)
     }
 
+    # For the commands that make a block: the fields that have a default because the parameter was not given.
+    # The text is always sent. An empty block has an empty text.
+    hidden [void] SetNotGivenParameters([System.Collections.IDictionary] $Parameter)
+    {
+        $defaults = @{}
+        foreach ($property in $this."$($this.type)".PSObject.Properties)
+        {
+            # is_toggleable belongs to -Toggleable, has_row_header to -HasRowHeader
+            $name = ($property.Name -replace "^is_").Replace("_", "")
+            if ($property.Name -notin "rich_text", "children" -and $name -notin $Parameter.get_Keys() -and "$($property.Value)" -in "", "False", "default", "plain text")
+            {
+                $defaults[$property.Name] = "$($property.Value)"
+            }
+        }
+        [notion_block]::notGiven.AddOrUpdate($this, $defaults)
+    }
+
     # $false for blocks the API cannot create: pages and databases have their own endpoints,
     # link previews and files stored by Notion can only be read, blocks of unknown types have no field with their content,
     # and some need their children
