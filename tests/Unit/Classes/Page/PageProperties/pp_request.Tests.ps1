@@ -102,6 +102,65 @@ Describe 'What cannot be sent' {
     }
 }
 
+# https://developers.notion.com/reference/retrieve-a-page: a page has at most 25 people and mentions of a property.
+Describe 'A list that Notion can have cut off' {
+    BeforeAll {
+        $user = @{ object = 'user'; id = 'u1' }
+        $mention = @{ type = 'mention'; mention = @{ type = 'user'; user = $user }; plain_text = '@Alex' }
+        $text = @{ type = 'text'; text = @{ content = 'a' }; plain_text = 'a' }
+        function Read-Column($Type, $Entries)
+        {
+            [notion_pageproperties]::ConvertFromObject(@{ Column = @{ id = 'a'; type = $Type; $Type = @($Entries) } })
+        }
+    }
+
+    It 'is not sent: 25 people' {
+        $properties = Read-Column 'people' (@($user) * 25)
+        $properties.GetSkipped() | Should -Be 'Column'
+        $properties.ToRequest().get_Count() | Should -Be 0
+    }
+
+    It 'is not sent either after somebody was added' {
+        $properties = Read-Column 'people' (@($user) * 25)
+        $properties['Column'].people += [notion_user]::new('u2')
+        $properties.GetSkipped() | Should -Be 'Column'
+    }
+
+    It 'is complete with 24 people' {
+        $properties = Read-Column 'people' (@($user) * 24)
+        $properties.GetSkipped() | Should -BeNullOrEmpty
+        $properties.ToRequest()['Column'].people.Count | Should -Be 24
+    }
+
+    It 'is sent when the caller made it' {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ Column = @{ people = @($user) * 30 } })
+        $properties.ToRequest()['Column'].people.Count | Should -Be 30
+        [notion_people_page_property]::new(@($user) * 30).CanWrite() | Should -BeTrue
+    }
+
+    It 'is not sent: a <_> with 25 mentions' -ForEach 'title', 'rich_text' {
+        (Read-Column $_ ((@($mention) * 25) + $text)).GetSkipped() | Should -Be 'Column'
+        (Read-Column $_ ((@($mention) * 24) + $text)).GetSkipped() | Should -BeNullOrEmpty
+        (Read-Column $_ (@($text) * 30)).GetSkipped() | Should -BeNullOrEmpty
+    }
+
+    It 'does not show in the JSON' {
+        $json = (Read-Column 'people' (@($user) * 25))['Column'] | ConvertTo-Json -Depth 5 | ConvertFrom-Json
+        $json.PSObject.Properties.Name | Sort-Object | Should -Be 'id', 'people', 'type'
+    }
+}
+
+Describe 'A mention without its target' {
+    It 'is not sent, and the property is named' {
+        $property = [notion_rich_text_page_property]::new(@())
+        $property.id = 'a'
+        $piece = [rich_text_mention]::new()
+        $piece.mention = [rich_text_mention_page]::new()
+        $property.rich_text = @($piece)
+        $property.CanWrite() | Should -BeFalse
+    }
+}
+
 Describe 'Changed values' {
     It 'sends the new option when only the name is changed' {
         $properties = Read-Properties '{"State":{"id":"a","type":"select","select":{"id":"o1","name":"Open","color":"red"}}}'
@@ -142,6 +201,15 @@ Describe 'Changed values' {
         $request.get_Count() | Should -Be 2
         $request['Title'].ContainsKey('rich_text') | Should -BeTrue
         $request['title'].ContainsKey('title') | Should -BeTrue
+    }
+
+    It 'refuses a <Type> without a name and an id, instead of clearing the value' -ForEach @(
+        @{ Type = 'select'; Value = @{ color = 'red' } }
+        @{ Type = 'status'; Value = @{ color = 'red' } }
+        @{ Type = 'multi_select'; Value = @(@{ color = 'red' }) }
+    ) {
+        $properties = [notion_pageproperties]::ConvertFromObject(@{ State = @{ $Type = $Value } })
+        { $properties.ToRequest() } | Should -Throw '*name*'
     }
 
     It 'takes a value without a class' {
