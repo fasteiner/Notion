@@ -64,6 +64,12 @@ Describe "Invoke-NotionApiCall" {
             $sent[0].Headers."Notion-Version" | Should -Be "2022-06-28"
         }
 
+        It "Removes white space around the key" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "user" }))
+            $null = Invoke-NotionApiCall "/users/me" -APIKey (ConvertTo-SecureString -String " $plainKey`r`n" -AsPlainText -Force)
+            $sent[0].Headers.Authorization | Should -BeExactly "Bearer $plainKey"
+        }
+
         It "Uses its own API version for one call only" {
             Set-Answer (New-Answer ([pscustomobject]@{ object = "page" })), (New-Answer ([pscustomobject]@{ object = "page" }))
             $null = Invoke-NotionApiCall "/pages/1" -APIVersion "2025-09-03"
@@ -238,6 +244,13 @@ Describe "Invoke-NotionApiCall" {
             $result.Count | Should -Be 200
             @($said).Count | Should -Be 1
             $said | Should -Match "query_result_limit_reached"
+        }
+
+        It "Sends a <method> request once, even if Notion has more items than the answer holds" -ForEach @{ method = "PATCH" }, @{ method = "PUT" }, @{ method = "DELETE" } {
+            Set-Answer (New-ListAnswer (New-Item100 1 3) "c1"), (New-ListAnswer (New-Item100 4 3))
+            $result = Invoke-NotionApiCall "/blocks/1/children" -Method $method -Body @{ children = @() }
+            $result.id | Should -Be 1, 2, 3
+            $sent.Count | Should -Be 1
         }
 
         It "Follows the cursor of an endpoint it does not know" {

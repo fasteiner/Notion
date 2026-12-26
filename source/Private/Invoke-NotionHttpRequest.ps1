@@ -78,9 +78,16 @@ function Invoke-NotionHttpRequest
     }
     catch
     {
-        $answer.Exception = $_.Exception
+        # Only the reason: .NET quotes a header that it cannot send.
+        $exception = $_.Exception
+        $reason = $exception.Message
+        foreach ($value in $Headers.Values)
+        {
+            $reason = $reason.Replace([string]$value, "...").Replace(([string]$value -replace "^Bearer "), "...")
+        }
+        $answer.Exception = [System.Net.Http.HttpRequestException]::new($reason)
         # Invoke-NotionApiCall reports the failure. A second record of it in $Error would only be in the way.
-        while ($global:Error.Count -and ($global:Error[0].TargetObject -is [System.Net.Http.HttpRequestMessage] -or $global:Error[0].Exception -eq $answer.Exception))
+        while ($global:Error.Count -and ($global:Error[0].TargetObject -is [System.Net.Http.HttpRequestMessage] -or $global:Error[0].Exception -eq $exception))
         {
             $global:Error.RemoveAt(0)
         }

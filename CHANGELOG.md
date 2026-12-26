@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `Invoke-NotionApiCall` returns dates as the text that Notion sent, with their time zone, instead of a local `DateTime`.
 - **Breaking:** `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream instead of the console.
 - `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
+- The key is checked before it is sent, white space around it is removed.
 - `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
 - Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
 

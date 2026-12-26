@@ -8,7 +8,8 @@ function Invoke-NotionApiCall
         All commands of this module call Notion through this command.
 
         Lists come back complete: Notion returns at most 100 items per answer, and the command follows its cursor
-        until there are no more, or until -First is reached. An empty list returns nothing.
+        until there are no more, or until -First is reached. An empty list returns nothing. PUT, PATCH and DELETE requests
+        are sent once and return the items of that answer.
 
         If Notion ends a list early (request_status "incomplete"), the command writes a warning.
 
@@ -43,6 +44,7 @@ function Invoke-NotionApiCall
 
     .PARAMETER Form
         The fields of a multipart/form-data request, for example a file. It replaces the body.
+        PowerShell opens a file for reading and writing, so a write-protected file has to be copied first.
 
     .PARAMETER FileName
         A log file that gets one line for each request: the method, the address and the status.
@@ -138,6 +140,17 @@ function Invoke-NotionApiCall
                 ))
         }
 
+        $plainKey = ($APIKey | ConvertFrom-SecureString -AsPlainText).Trim()
+        if ($plainKey -notmatch "^[A-Za-z0-9._~+/=-]+$")
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The API key is empty or has characters that no key of Notion has, for example a line break."),
+                    "APIKeyNotValid",
+                    [System.Management.Automation.ErrorCategory]::AuthenticationError,
+                    $Uri
+                ))
+        }
+
         $address = Resolve-NotionUri -Uri $Uri -AnyHost:$PSBoundParameters.ContainsKey("APIKey")
         if (-not $address)
         {
@@ -150,7 +163,7 @@ function Invoke-NotionApiCall
         }
 
         $headers = @{
-            "Authorization"  = "Bearer $($APIKey | ConvertFrom-SecureString -AsPlainText)"
+            "Authorization"  = "Bearer $plainKey"
             "Accept"         = "application/json"
             "Notion-Version" = $APIVersion ? $APIVersion : "2022-06-28"
         }
@@ -220,7 +233,8 @@ function Invoke-NotionApiCall
             {
                 $items.Add($item)
             }
-            if (-not $content.has_more -or ($First -and $items.Count -ge $First))
+            # Only reading goes on: a request that changes something must not be sent again.
+            if ($Method -notin "GET", "POST" -or -not $content.has_more -or ($First -and $items.Count -ge $First))
             {
                 break
             }
