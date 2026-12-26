@@ -130,9 +130,13 @@ function New-NotionDatabaseProperty
     {
         if (-not $command.Parameters.ContainsKey($parameter))
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
+            # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
+            # SilentlyContinue would ignore the throw.
+            $ErrorActionPreference = 'Stop'
+            throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("A property of the type '$Type' has no parameter -$parameter."),
-                    'ParameterDoesNotFitType', [System.Management.Automation.ErrorCategory]::InvalidArgument, $parameter))
+                    "ParameterDoesNotFitType,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $parameter)
         }
     }
     foreach ($parameter in $command.Parameters.Values)
@@ -140,9 +144,10 @@ function New-NotionDatabaseProperty
         # Without this, PowerShell would ask for the value and a script would wait forever
         if ($parameter.Attributes.Mandatory -contains $true -and -not $PSBoundParameters.ContainsKey($parameter.Name))
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $ErrorActionPreference = 'Stop'
+            throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("A property of the type '$Type' needs -$($parameter.Name)."),
-                    'ParameterMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
+                    "ParameterMissing,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type)
         }
     }
     try
@@ -153,6 +158,7 @@ function New-NotionDatabaseProperty
     {
         # Ends the statement of the caller, too. Else @{ Total = New-NotionDatabaseProperty ... } would go on with $null,
         # and Update-NotionDatabase removes a property that is $null.
-        $PSCmdlet.ThrowTerminatingError($_)
+        $ErrorActionPreference = 'Stop'
+        throw $_
     }
 }

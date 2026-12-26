@@ -78,9 +78,13 @@ function New-NotionStatusDatabaseProperty
             catch
             {
                 # Always ends the command: Notion removes the options that are missing in a list
-                $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
+                # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
+                # SilentlyContinue would ignore the throw.
+                $ErrorActionPreference = 'Stop'
+                throw [System.Management.Automation.ErrorRecord]::new(
                         [System.ArgumentException]::new($_.Exception.Message, $_.Exception),
-                        'InvalidOption', [System.Management.Automation.ErrorCategory]::InvalidArgument, $item))
+                        "InvalidOption,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $item)
             }
         }
     }
@@ -88,9 +92,10 @@ function New-NotionStatusDatabaseProperty
     {
         if ($Id -and $options.Count -ne 1)
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $ErrorActionPreference = 'Stop'
+            throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
-                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
+                    "IdNeedsOneName,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id)
         }
         if ($options.Count -gt 0)
         {

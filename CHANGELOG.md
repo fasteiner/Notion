@@ -163,14 +163,15 @@ script may have to change.
 
 ### Fixed
 
-- A property definition that fails, such as `New-NotionDatabaseProperty -Type formula` with an empty formula, ends the whole
-  statement. In a script without `try`, `Update-NotionDatabase -Confirm:$false` went on with `$null` and removed the property
-  with its values. The same for an option without a name and for a relation to a database that could not be read.
+- A property definition that fails, such as `New-NotionDatabaseProperty -Type formula` with an empty formula, ends the script
+  unless the error is caught. Before, a script without `try` went on with `$null`, and
+  `Update-NotionDatabase -Confirm:$false` removed the property with its values. The same for an option without a name and for
+  a relation to a database that could not be read.
 - `Set-NotionPageMarkdown` emptied the page when the file or the text had only spaces and line breaks. That is an error now,
-  use `-Clear` to empty a page. With a missing or empty file, `Set-NotionPageMarkdown` and `Add-NotionPageMarkdown` send
-  nothing any more.
-- A color that does not exist in a rich text, such as `grey`, is an error that ends the whole statement. Before, the text
-  was lost, and a property of a page was cleared. Upper and lower case of a color do not matter.
+  use `-Clear` to empty a page. With a missing or empty file, `Set-NotionPageMarkdown` and `Add-NotionPageMarkdown` sent a
+  broken request, which Notion refused; they send nothing now.
+- A color that does not exist in a rich text, such as `grey`, ends the script in the same way. Before, the text was lost, and
+  a property of a page was cleared. Upper and lower case of a color do not matter.
 - **Adding blocks:** `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock` failed, because read-only fields were sent.
   Blocks that Notion does not accept are left out with a warning. `Add-NotionBlock` keeps to the limits of a request and
   sends more in several requests; if one fails, an error says what was added.
