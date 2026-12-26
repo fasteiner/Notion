@@ -84,7 +84,7 @@ function ConvertTo-NotionPageRequest
         # The title property can have any name, but its id is always "title"
         $request['title'] = @{ title = @(ConvertTo-NotionTextRequest -Text $Title) }
     }
-    if ($request.Count -gt 0)
+    if ($request.get_Count() -gt 0)
     {
         $body.properties = $request
     }
