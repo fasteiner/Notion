@@ -18,7 +18,7 @@ class code_structure
             throw "Invalid language: $language"
         }
         $this.rich_text = [rich_text]::ConvertFromObjects($text)
-        $this.language = $language
+        $this.language = $language.ToLowerInvariant()
     }
 
     code_structure($text, $caption, [string] $language)
@@ -29,19 +29,23 @@ class code_structure
         }
         $this.rich_text = [rich_text]::ConvertFromObjects($text)
         $this.caption = [rich_text]::ConvertFromObjects($caption)
-        $this.language = $language
+        $this.language = $language.ToLowerInvariant()
     }
 
+    # The API reference lists fewer languages than the API accepts and returns,
+    # the complete list is part of the official SDK (LanguageRequest).
     static [bool] IsValidLanguage([string]$language)
     {
         $validLanguages = @(
-            "abap", "arduino", "bash", "basic", "c", "clojure", "coffeescript", "c++", "c#", "css", "dart", "diff", 
-            "docker", "elixir", "elm", "erlang", "flow", "fortran", "f#", "gherkin", "glsl", "go", "graphql", 
-            "groovy", "haskell", "html", "java", "javascript", "json", "julia", "kotlin", "latex", "less", "lisp", 
-            "livescript", "lua", "makefile", "markdown", "markup", "matlab", "mermaid", "nix", "objective-c", 
-            "ocaml", "pascal", "perl", "php", "plain text", "powershell", "prolog", "protobuf", "python", "r", 
-            "reason", "ruby", "rust", "sass", "scala", "scheme", "scss", "shell", "sql", "swift", "typescript", 
-            "vb.net", "verilog", "vhdl", "visual basic", "webassembly", "xml", "yaml", "java/c/c++/c#"
+            "abap", "abc", "agda", "arduino", "ascii art", "assembly", "bash", "basic", "bnf", "c", "c#", "c++",
+            "clojure", "coffeescript", "coq", "css", "dart", "dhall", "diff", "docker", "ebnf", "elixir", "elm",
+            "erlang", "f#", "flow", "fortran", "gherkin", "glsl", "go", "graphql", "groovy", "haskell", "hcl", "html",
+            "idris", "java", "javascript", "json", "julia", "kotlin", "latex", "less", "lisp", "livescript",
+            "llvm ir", "lua", "makefile", "markdown", "markup", "mathematica", "matlab", "mermaid", "nix",
+            "notion formula", "objective-c", "ocaml", "pascal", "perl", "php", "plain text", "powershell", "prolog",
+            "protobuf", "purescript", "python", "r", "racket", "reason", "ruby", "rust", "sass", "scala", "scheme",
+            "scss", "shell", "smalltalk", "solidity", "sql", "swift", "toml", "typescript", "vb.net", "verilog",
+            "vhdl", "visual basic", "webassembly", "xml", "yaml", "java/c/c++/c#"
         )
         return $validLanguages -contains $language
     }
@@ -50,14 +54,14 @@ class code_structure
     {
         return $this.language
     }
-    
+
     setLanguage([string] $language)
     {
         if (-not [code_structure]::IsValidLanguage($language))
         {
             throw "Invalid language: $language"
         }
-        $this.language = $language
+        $this.language = $language.ToLowerInvariant()
     }
 
     static [code_structure] ConvertFromObject($Value)
@@ -65,10 +69,7 @@ class code_structure
         $code_structure = [code_structure]::new()
         $code_structure.caption = [rich_text]::ConvertFromObjects($Value.caption)
         $code_structure.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
-        if (-not [code_structure]::IsValidLanguage($Value.language))
-        {
-            throw "Invalid language: $($Value.language)"
-        }
+        # Not validated: a language that is new in Notion must not make the block unreadable
         $code_structure.language = $Value.language
         return $code_structure
     }
@@ -98,7 +99,7 @@ class notion_code_block : notion_block
     {
         return $this.code.getLanguage()
     }
-    
+
     setLanguage([string] $language)
     {
         if (-not [code_structure]::IsValidLanguage($language))

@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: write
+  pull-requests: write
+
 defaults:
   run:
     shell: pwsh
@@ -14,23 +18,23 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # Required for GitVersion
 
       - name: Install GitVersion
-        uses: GitTools/actions/gitversion/setup@v0
+        uses: GitTools/actions/gitversion/setup@26a89e5dd4fa9ba66a853e04706ba52755ca4057 # v3.1.1
         with:
-          versionSpec: '5.x'
+          versionSpec: '5.12.x'
       
       - name: chmod build.ps1
         run: chmod +x build.ps1
 
       - name: Update ChangeLog Version
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GitHubToken: ${{ secrets.GITHUB_TOKEN }} # the name the Sampler task reads
         run: |
-          ./build.ps1 -ResolveDependency -UseModuleFast -Task Create_ChangeLog_GitHub_PR
+          ./build.ps1 -ResolveDependency -Tasks Create_ChangeLog_GitHub_PR
 
       - name: Debug Output for Create_ChangeLog_GitHub_PR
         run: |
