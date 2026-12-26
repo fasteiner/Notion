@@ -45,6 +45,20 @@ Describe "New-NotionFilter" {
         Get-Json (New-NotionFilter "Count" number equals "42") | Should -Match '"equals":42(\.0)?}'
     }
 
+    It "Should read a number in a text the same in every language" {
+        $culture = [cultureinfo]::CurrentCulture
+        try
+        {
+            [cultureinfo]::CurrentCulture = [cultureinfo]::new("de-AT")
+            (New-NotionFilter "Count" number equals " 1.5 ").value | Should -Be 1.5
+            (New-NotionFilter "Count" number equals "-2e3").value | Should -Be -2000
+        }
+        finally
+        {
+            [cultureinfo]::CurrentCulture = $culture
+        }
+    }
+
     It "Should send a day without a time as a day" {
         Get-Json (New-NotionFilter "Due" date equals ([datetime]::new(2024, 5, 1))) | Should -BeExactly '{"property":"Due","date":{"equals":"2024-05-01"}}'
     }
@@ -108,6 +122,11 @@ Describe "New-NotionFilter" {
         @{ Reason = "several texts"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "rich_text"; Operator = "contains"; Value = "x", "y" } }
         @{ Reason = "several people"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "people"; Operator = "contains"; Value = "x", "y" } }
         @{ Reason = "several relations"; Message = "*one value*-Or*"; Parameters = @{ Property = "A"; Type = "relation"; Operator = "contains"; Value = "x", "y" } }
+        @{ Reason = "a number with a comma"; Message = "*'1,5' is not a number*"; Parameters = @{ Property = "A"; Type = "number"; Operator = "equals"; Value = "1,5" } }
+        @{ Reason = "a relation to an object without an id"; Message = "*no id*"; Parameters = @{ Property = "A"; Type = "relation"; Operator = "contains"; Value = @{ name = "x" } } }
+        @{ Reason = "a person without an id"; Message = "*no id*"; Parameters = @{ Property = "A"; Type = "people"; Operator = "contains"; Value = [pscustomobject]@{ name = "x" } } }
+        @{ Reason = "an option without a name"; Message = "*no name*"; Parameters = @{ Property = "A"; Type = "select"; Operator = "equals"; Value = @{ foo = "x" } } }
+        @{ Reason = "a text condition with an object"; Message = "*text*"; Parameters = @{ Property = "A"; Type = "rich_text"; Operator = "equals"; Value = @{ foo = "x" } } }
         @{ Reason = "a formula without the type of its result"; Message = "*type of the result*"; Parameters = @{ Property = "A"; Type = "formula"; Operator = "equals"; Value = 1 } }
         @{ Reason = "a formula with an aggregation"; Message = "*Only a rollup*"; Parameters = @{ Property = "A"; Type = "formula"; Operator = "equals"; Value = 1; ResultType = "number"; Aggregation = "any" } }
         @{ Reason = "a rollup without the type of its result"; Message = "*A rollup filter needs*"; Parameters = @{ Property = "A"; Type = "rollup"; Operator = "equals"; Value = 1 } }

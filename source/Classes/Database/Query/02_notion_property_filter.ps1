@@ -195,12 +195,20 @@ class notion_property_filter : notion_filter
         }
         if ($type -in @("number", "unique_id"))
         {
-            $number = $single -as [double]
-            if (($null -eq $number) -or ($single -is [bool]) -or ("$single".Trim() -eq ""))
+            if ($single -is [string])
+            {
+                $number = 0.0
+                if (-not [double]::TryParse($single, [System.Globalization.NumberStyles]::Float, [cultureinfo]::InvariantCulture, [ref]$number))
+                {
+                    throw [System.ArgumentException]::new("'$single' is not a number. Use a point for decimals.")
+                }
+                return $number
+            }
+            if (($single -is [bool]) -or ($null -eq ($single -as [double])))
             {
                 throw [System.ArgumentException]::new("'$single' is not a number.")
             }
-            return ($single -is [string]) ? $number : $single
+            return $single
         }
         if ($type -in @("date", "created_time", "last_edited_time"))
         {
@@ -209,15 +217,31 @@ class notion_property_filter : notion_filter
         if ($type -in @("people", "created_by", "last_edited_by", "relation"))
         {
             # An id, or an object that has one: a user, a page
-            return ($single -is [string]) ? $single : [string]($single.id ?? $single)
+            return [notion_property_filter]::GetText($single, "id")
         }
         if ($type -in @("select", "status", "multi_select"))
         {
             # One name or several
-            $names = @($single).ForEach({ [string]($_.name ?? $_) })
+            $names = @($single).ForEach({ [notion_property_filter]::GetText($_, "name") })
             return ($names.Count -eq 1) ? $names[0] : [string[]]$names
         }
-        return [string]$single
+        return [notion_property_filter]::GetText($single, "")
+    }
+
+    # The text of a simple value, or the given field of an object. Any other object would become the name of its class.
+    hidden static [string] GetText([System.Object] $value, [string] $field)
+    {
+        if ($field -and $value.$field)
+        {
+            return [string]$value.$field
+        }
+        $simple = $value -is [string] -or $value -is [valuetype]
+        if (-not $simple -and $value.PSObject.BaseObject -isnot [string])
+        {
+            $reason = $field ? "has no $field" : "is no text"
+            throw [System.ArgumentException]::new("The value of the type $($value.GetType().Name) $reason.")
+        }
+        return [string]$value
     }
 
     # A date property can hold a day, so a day without a time stays a day there. A timestamp is always
