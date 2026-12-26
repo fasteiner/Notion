@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
-  the language and so on. Before, they went back to their default. (#164)
+  the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`
+  and `-Properties`, or a block from `Get-NotionBlock`. (#164)
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
   a long message of the API. (#164)
 

@@ -7,7 +7,8 @@ function Update-NotionBlock
     .DESCRIPTION
         Replaces the content of a block. The children of the block are not changed, see Add-NotionBlock and Remove-NotionBlock.
         What a block object does not have, such as the color, stays as it is in Notion. A block with text needs its text;
-        to change only other fields, use BlockId and Properties.
+        to change only other fields, use BlockId and Properties. Use them also to set a field back to its default, such as
+        the color to "default", if the object was made without this field. A block from Get-NotionBlock has all fields.
 
     .PARAMETER BlockId
         The id of the block to update.
