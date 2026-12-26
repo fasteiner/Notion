@@ -212,6 +212,15 @@ class rich_text
                         $item = $null
                     }
                 }
+                elseif ($item -is [valuetype] -or $item -is [uri])
+                {
+                    # Numbers, dates and the like
+                    $item = [rich_text_text]::new($item.ToString())
+                }
+                elseif ($null -ne $item -and [string]::IsNullOrEmpty($item.type))
+                {
+                    throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing.")
+                }
                 else
                 {
                     $item = [rich_text]::ConvertFromObject($item)

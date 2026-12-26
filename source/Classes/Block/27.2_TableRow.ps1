@@ -110,7 +110,20 @@ class notion_table_row_block : notion_block
         foreach ($cell in $this.table_row.cells)
         {
             $texts = @($cell).Where({ $null -ne $_ -and -not ($_ -is [rich_text_text] -and [string]::IsNullOrEmpty($_.text.content)) })
-            $cells.Add([object[]]@($texts.ForEach({ $_ | Remove-NullValuesFromObject })))
+            $requests = foreach ($text in $texts)
+            {
+                foreach ($part in ($text -is [rich_text_text] ? [rich_text]::SplitText($text.text.content) : @($null)))
+                {
+                    $request = $text | Remove-NullValuesFromObject
+                    if ($null -ne $part)
+                    {
+                        $request.text.content = $part
+                        $request.PSObject.Properties.Remove("plain_text")
+                    }
+                    $request
+                }
+            }
+            $cells.Add([object[]]@($requests))
         }
         return [PSCustomObject]@{
             object    = "block"

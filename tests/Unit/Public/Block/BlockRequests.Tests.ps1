@@ -57,6 +57,18 @@ Describe "Commands that send blocks" {
             $sent.toggle.PSObject.Properties.Name | Should -Not -Contain "children"
         }
 
+        It "Update-NotionBlock should not send what the API rejects in an update of a <kind> file" -ForEach @(
+            @{ kind = "external"; expected = @("caption", "external") }
+            @{ kind = "file"; expected = @("caption") }
+        ) {
+            $block = [notion_block]::ConvertFromObject([pscustomobject]@{
+                    object = "block"; id = "block1"; type = "image"
+                    image  = [pscustomobject]@{ type = $kind; caption = @(); $kind = [pscustomobject]@{ url = "https://example.com/a.png"; expiry_time = "2026-01-01T00:00:00.000Z" } }
+                })
+            $null = Update-NotionBlock -Block $block -Confirm:$false
+            $sent.image.PSObject.Properties.Name | Sort-Object | Should -Be $expected
+        }
+
         It "Update-NotionBlock should send given properties unchanged" {
             $null = Update-NotionBlock -BlockId "block1" -Properties @{ paragraph = @{ rich_text = @() } } -Confirm:$false
             $sent.paragraph.PSObject.Properties.Name | Should -Contain "rich_text"

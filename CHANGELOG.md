@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -39,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The properties `column_list` and `column` are objects with a list `children`, as in the API.
 - `text.link` of a rich text is an object with the property `url`, as in the API, not a string.
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
-- `New-NotionRichText`: the first positional parameter is the text, not the annotations.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
@@ -73,6 +74,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table cells with several texts and empty table cells are sent correctly.
 - `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
 - Texts with more than 2,000 characters are split, as the API requires.
+- `Update-NotionBlock`: a caption that was emptied is cleared in Notion instead of being kept without a message.
+- `Update-NotionBlock` works for image, video, PDF and file blocks. The API rejected every update of them.
+- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
+- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
+- `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- Table cells with several texts and empty table cells are sent correctly.
+- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.
 - PDF, video and image blocks lost a file passed directly with `-File`.
@@ -84,6 +93,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+- Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
+- `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
 
 ## [0.13.0] - 2025-09-25
 

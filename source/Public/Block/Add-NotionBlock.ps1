@@ -6,13 +6,13 @@ function Add-NotionBlock
 
     .DESCRIPTION
         Adds blocks at the end of a page or block, at its beginning or after one of its blocks.
-        The API accepts 100 blocks per request, more are sent in several requests. If one of them fails, the blocks
+        What does not fit into one request (more than 100 blocks, for example) is sent in several. If one of them fails, the blocks
         of the requests before it stay in Notion. They are returned, and an error says how many there are.
         With -ErrorAction Stop they are in the TargetObject of the error.
         Blocks the API cannot create, for example child pages, are left out with a warning.
 
     .PARAMETER PageId
-        The id of the page.
+        The id of the page that gets the blocks.
 
     .PARAMETER Page
         The page, for example from Get-NotionPage.
@@ -21,7 +21,7 @@ function Add-NotionBlock
         The id of a block that gets the blocks as its children.
 
     .PARAMETER Block
-        The blocks to add.
+        The blocks to add, for example from New-NotionParagraphBlock.
 
     .PARAMETER Position
         Start or End (default) of the page or block.
