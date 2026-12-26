@@ -116,6 +116,32 @@ Describe 'A value whose field has the wrong name' {
         }
     }
 
+    Context 'Text of the block <_>' -ForEach 'paragraph', 'heading_1', 'heading_2', 'heading_3', 'heading_4', 'quote', 'toggle', 'callout', 'to_do', 'bulleted_list_item', 'numbered_list_item', 'code' {
+        It 'throws for a new block with the text in a wrong field' {
+            { [notion_block]::ConvertFromObject(@{ type = $_; $_ = @{ text = 'x' } }) } | Should -Throw "*'rich_text' is missing*text*"
+        }
+
+        It 'can be missing in a new block' {
+            [notion_block]::ConvertFromObject(@{ type = $_; $_ = @{ color = 'red' } }).ToRequest().$_.rich_text.Count | Should -Be 0
+        }
+
+        It 'is not cleared in Notion by a block without it' {
+            foreach ($content in @{ text = 'x' }, @{ color = 'red' }, @{})
+            {
+                $block = [notion_block]::ConvertFromObject(@{ id = 'b1'; type = $_; $_ = $content })
+                $block.ToRequest().PSObject.Properties.Name | Should -Not -Contain $_
+            }
+        }
+
+        It 'can be cleared on purpose' {
+            foreach ($text in @(), $null)
+            {
+                $block = [notion_block]::ConvertFromObject(@{ id = 'b1'; type = $_; $_ = @{ rich_text = $text } })
+                ConvertTo-Json -InputObject $block.ToRequest().$_.rich_text -Compress | Should -Be '[]'
+            }
+        }
+    }
+
     Context 'Children beside the field of the type' {
         BeforeAll {
             $child = @{ type = 'paragraph'; paragraph = @{ rich_text = @(@{ type = 'text'; text = @{ content = 'Child' } }) } }
