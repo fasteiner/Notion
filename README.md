@@ -126,4 +126,4 @@ The module does not cover the whole Notion API yet. Please [open an issue](https
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/fasteiner/Notion/blob/main/LICENSE)
