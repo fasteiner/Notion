@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
+  makes sure that a class has its page and that the diagram shows all properties.
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
+- `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
+  pages in a data source, `New-NotionParent` takes the type `data_source_id` (#81)
+- `Get-NotionDatabaseEntry -DataSourceId` queries a data source. `Move-NotionPage` moves pages into a database
+  (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
+- The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
+  source they lead to (#81)
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
 - `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
   shows at a column.
@@ -18,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nested blocks:** `Get-NotionPageChildren` and `Get-NotionBlockChildren` read what is inside the blocks as well: all of it
   with `-Recurse`, or as many levels as `-MaxDepth` says. `Get-NotionBlock` takes blocks, pages and IDs from the pipeline (#17)
 - **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
+- `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
+  pages in a data source, `New-NotionParent` takes the type `data_source_id` (#81)
+- `Get-NotionDatabaseEntry -DataSourceId` queries a data source. `Move-NotionPage` moves pages into a database
+  (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
+- The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
+  source they lead to (#81)
 
 ### Changed
 

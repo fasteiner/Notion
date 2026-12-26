@@ -28,7 +28,12 @@ class notion_relation_database_property_structure
 class notion_database_relation_base
 {
     [string] $database_id
+    # The table of the database that the relation leads to. $null: not given, or not returned by Notion
+    [string] $data_source_id = [NullString]::Value
     [notion_database_relation_type] $type
+    # Both ids as they were read. If the caller then sets another database only, the data source is outdated.
+    # A table next to the objects, because ConvertTo-Json also writes hidden fields.
+    hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $readIds = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
 
     notion_database_relation_base($type)
     {
@@ -40,6 +45,23 @@ class notion_database_relation_base
     {
         $this.database_id = $database_id
         $this.type = $type
+    }
+
+    # What the relation leads to, as the API takes it: the data source, or the database if that is all that is known
+    hidden [hashtable] GetTarget()
+    {
+        $read = $null
+        $isRead = [notion_database_relation_base]::readIds.TryGetValue($this, [ref]$read)
+        $isOutdated = $isRead -and $this.database_id -and $this.database_id -ne $read.database -and $this.data_source_id -eq $read.source
+        if ($this.data_source_id -and -not $isOutdated)
+        {
+            return @{ data_source_id = $this.data_source_id }
+        }
+        if ($this.database_id)
+        {
+            return @{ database_id = $this.database_id }
+        }
+        throw [System.ArgumentException]::new("The relation needs a 'data_source_id' or a 'database_id'.")
     }
 
     static [notion_database_relation_base] ConvertFromObject($Value)
@@ -67,6 +89,11 @@ class notion_database_relation_base
             }
         }
         $relation_obj.database_id = $Value.database_id
+        $relation_obj.data_source_id = $Value.data_source_id ?? [NullString]::Value
+        if ($Value.data_source_id -and $Value.database_id)
+        {
+            [notion_database_relation_base]::readIds.Add($relation_obj, @{ database = $relation_obj.database_id; source = $relation_obj.data_source_id })
+        }
         $relation_obj.type = $Value.type
         return $relation_obj
     }
@@ -176,10 +203,7 @@ class notion_relation_database_property : DatabasePropertiesBase
 
     [hashtable] ToRequest()
     {
-        if (-not $this.relation.database_id)
-        {
-            throw [System.ArgumentException]::new("The 'database_id' of the relation is missing.")
-        }
+        $target = $this.relation.GetTarget()
         $kind = [string]$this.relation.type
         $synced = @{}
         foreach ($field in "synced_property_id", "synced_property_name")
@@ -189,7 +213,7 @@ class notion_relation_database_property : DatabasePropertiesBase
                 $synced[$field] = $this.relation.$kind.$field
             }
         }
-        return @{ relation = @{ database_id = $this.relation.database_id; type = $kind; $kind = $synced } }
+        return @{ relation = $target + @{ type = $kind; $kind = $synced } }
     }
 
     static [notion_relation_database_property] ConvertFromObject($Value)
