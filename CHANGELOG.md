@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
+  has `-WhatIf` and `-Confirm`. The old parameter names `parent_obj` and `parent_database` still work.
+- **Breaking:** `Add-NotionPageToDatabase` is an alias of `New-NotionPage` now and needs a parent.
+- **Breaking:** `New-NotionPage` writes the error `InvalidPage` instead of sending an incomplete page.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -18,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
+  used, it creates nothing. More than 100 blocks are added in several requests.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 ### Added

@@ -77,6 +77,16 @@ Describe "notion_parent class" {
             $parent | Should -BeOfType notion_block_parent
             $parent.block_id | Should -Be "blk789"
         }
+        It "Uses a <_> as the parent itself, not its own parent" -ForEach "page", "database", "block" {
+            $obj = [PSCustomObject]@{ object = $_; id = "x1"; type = "paragraph"; parent = @{ type = "page_id"; page_id = "other" } }
+            $parent = [notion_parent]::ConvertFromObject($obj)
+            $parent.type | Should -Be "$($_)_id"
+            $parent."$($_)_id" | Should -Be "x1"
+        }
+        It "Returns a parent unchanged" {
+            $given = [notion_parent]::Create("page_id", "pg456")
+            [object]::ReferenceEquals([notion_parent]::ConvertFromObject($given), $given) | Should -BeTrue
+        }
         It "Creates an error for unknown type" {
             # $ErrorActionPreference = "SilentlyContinue"
             $obj = [PSCustomObject]@{ type = "unknown_type"; id = "id123" }
