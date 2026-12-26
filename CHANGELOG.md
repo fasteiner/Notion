@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
+- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
 
 ### Changed
 
@@ -30,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- Table cells with several texts and empty table cells are sent correctly.
 
 ## [0.13.0] - 2025-09-25
 

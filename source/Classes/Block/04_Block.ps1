@@ -88,6 +88,56 @@ class notion_block
         }
     }
 
+    # $false for blocks the API cannot create: pages and databases have their own endpoints,
+    # link previews can only be read, and blocks of unknown types have no field with their content
+    [bool] CanBeCreated()
+    {
+        $typeName = [string]$this.type
+        return $typeName -notin @("child_page", "child_database", "link_preview", "unsupported") -and
+        $null -ne $this.PSObject.Properties[$typeName]
+    }
+
+    # The children of the block, from the field of the type (e.g. paragraph.children) and from the block itself
+    [notion_block[]] GetChildren()
+    {
+        $inside = $this."$($this.type)".children
+        return @(@($inside) + @($this.children)).Where({ $null -ne $_ }).ForEach({ [notion_block]::ConvertFromObject($_) }).Where({ $null -ne $_ })
+    }
+
+    # The block as the API expects it in a request: only object, type and the field of the type.
+    # The API rejects everything else, e.g. id, parent, created_by, archived or children beside the field of the type.
+    # Children the API cannot create are left out.
+    [PSCustomObject] ToRequest()
+    {
+        $typeName = [string]$this.type
+        $source = $this.$typeName
+        $content = [PSCustomObject]@{}
+        if ($null -ne $source)
+        {
+            $content = $source | Select-Object -Property * -ExcludeProperty children | Remove-NullValuesFromObject
+            # The expiry time of a file hosted by Notion is read-only, also in an icon
+            foreach ($file in @($content.file, $content.icon.file).Where({ $null -ne $_ }))
+            {
+                $file.PSObject.Properties.Remove("expiry_time")
+            }
+            if ($source.PSObject.Properties["rich_text"] -and -not $content.PSObject.Properties["rich_text"])
+            {
+                # Required by the API, an empty text is an empty list
+                $content | Add-Member -MemberType NoteProperty -Name "rich_text" -Value @()
+            }
+        }
+        $requests = @($this.GetChildren().Where({ $_.CanBeCreated() }).ForEach({ $_.ToRequest() }))
+        if ($requests.Count -gt 0)
+        {
+            $content | Add-Member -MemberType NoteProperty -Name "children" -Value $requests
+        }
+        return [PSCustomObject]@{
+            object    = "block"
+            type      = $typeName
+            $typeName = $content
+        }
+    }
+
     # Returns the class for a block type, or $null if there is none.
     # Naming rule: type "to_do" -> class notion_to_do_block, type "synced_block" -> class notion_synced_block
     # A new block type only needs a class that follows this rule.
