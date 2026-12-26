@@ -55,6 +55,13 @@ Other block types are inherited from the generic block.
 * [To_do](./31_To_do.md)
 * [Toggle](./32_Toggle.md)
 * [Video](./33_Video.md)
+* [Audio](./34_Audio.md)
+* [Tab](./35_Tab.md)
+* [Link_To_Page](./36_Link_To_Page.md)
+* [Meeting_Notes](./37_Meeting_Notes.md)
+* [Custom_Block](./38_Custom_Block.md)
+* [Table_Row](./27.2_TableRow.md)
+* [Unsupported](./04.2_Unsupported_Block.md), for every type that has no class
 
 Within these blocks a inheritance will only visible as class element without all properties.
 
