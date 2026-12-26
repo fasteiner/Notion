@@ -118,6 +118,8 @@ script may have to change.
 
 ### Added
 
+- **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
+  instead of an unsupported object (#81)
 - **License:** the module is under the [MIT license](https://github.com/fasteiner/Notion/blob/main/LICENSE) now.
 - **Query a database:** `Get-NotionDatabaseEntry` with `-Filter`, `-Sort`, `-Property` and `-First`. `New-NotionFilter` and
   `New-NotionSort` create filters and sorts; a hashtable in the format of the API works too. An empty filter is refused,
