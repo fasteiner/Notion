@@ -54,6 +54,8 @@ Describe 'Update-NotionView' {
         @{ Name = 'an empty list of sorts, which would clear them'; Parameters = @{ Sort = @() } }
         @{ Name = 'a sort by a timestamp'; Parameters = @{ Sort = @{ timestamp = 'last_edited_time' } } }
         @{ Name = 'a list of sorts with nothing in it'; Parameters = @{ Sort = @($null) } }
+        @{ Name = 'an empty hashtable of quick filters'; Parameters = @{ QuickFilter = @{} } }
+        @{ Name = 'an empty configuration'; Parameters = @{ Configuration = @{} } }
         @{ Name = 'nothing to change'; Parameters = @{} }
     ) {
         { Update-NotionView -ViewId 'v1' @Parameters -ErrorAction Stop } | Should -Throw

@@ -10,7 +10,8 @@ function New-NotionView
         A view belongs to one data source of the database. Most databases have only one, which is found by itself.
         If there are several, the function writes an error that names them; choose one with -DataSourceId.
 
-        A chart and a map need a configuration, Notion refuses them without one.
+        A chart and a map need a configuration, Notion refuses them without one. A dashboard has no filter, sorts or
+        configuration of its own.
 
     .PARAMETER DatabaseId
         The id of the database. Ids and databases can be piped in.
@@ -22,7 +23,7 @@ function New-NotionView
         The name of the view, shown on its tab.
 
     .PARAMETER Type
-        The type of the view: table, board, list, calendar, timeline, gallery, form, chart, map, dashboard or custom.
+        The type of the view: table, board, list, calendar, timeline, gallery, form, chart, map or dashboard.
 
     .PARAMETER Filter
         A filter created with New-NotionFilter, or a hashtable in the format of the Notion API.
@@ -34,11 +35,12 @@ function New-NotionView
 
     .PARAMETER QuickFilter
         The filters shown above the view as a hashtable: the name of the property and a filter for it, created with
-        New-NotionFilter or a condition in the format of the Notion API. @{} is a filter without a condition.
+        New-NotionFilter or a condition in the format of the Notion API. @{} instead of a filter is one without a
+        condition. The quick filters of a view that was read can be given as well.
 
     .PARAMETER Configuration
         The layout as a hashtable in the format of the Notion API, for example the columns of a table or the grouping
-        of a board. It depends on the type of the view.
+        of a board. It depends on the type of the view. The configuration of a view that was read can be given as well.
 
     .PARAMETER Position
         Start or End of the tabs of the database. The default is the end.
@@ -87,7 +89,7 @@ function New-NotionView
         [string]$Name,
 
         [Parameter(Mandatory = $true, HelpMessage = "The type of the view")]
-        [ValidateSet("table", "board", "list", "calendar", "timeline", "gallery", "form", "chart", "map", "dashboard", "custom")]
+        [ValidateSet("table", "board", "list", "calendar", "timeline", "gallery", "form", "chart", "map", "dashboard")]
         [string]$Type,
 
         [Parameter(HelpMessage = "The filter of the view")]
@@ -100,11 +102,11 @@ function New-NotionView
 
         [Parameter(HelpMessage = "The filters shown above the view")]
         [ValidateNotNull()]
-        [System.Collections.IDictionary]$QuickFilter,
+        [object]$QuickFilter,
 
         [Parameter(HelpMessage = "The layout in the format of the Notion API")]
         [ValidateNotNull()]
-        [System.Collections.IDictionary]$Configuration,
+        [object]$Configuration,
 
         [Parameter(HelpMessage = "Start or End of the tabs of the database")]
         [ValidateSet("Start", "End")]

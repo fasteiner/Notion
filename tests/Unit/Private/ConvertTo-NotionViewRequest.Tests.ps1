@@ -43,7 +43,21 @@ Describe 'ConvertTo-NotionViewRequest' {
 
     It 'Should leave the type of the configuration to the caller when the type of the view is not known' {
         (Get-Request @{ Configuration = @{ type = 'board' } }).configuration.type | Should -Be 'board'
-        (Get-Request @{ Configuration = @{ wrap_cells = $true } }).configuration.ContainsKey('type') | Should -BeFalse
+        (Get-Request @{ Configuration = @{ wrap_cells = $true } }).configuration.Contains('type') | Should -BeFalse
+    }
+
+    It 'Should keep quick filters apart whose names differ only in case, and one with the name Keys' {
+        $filters = [hashtable]::new([System.StringComparer]::Ordinal)
+        $filters['Score'] = @{ number = @{ equals = 1 } }
+        $filters['score'] = @{ number = @{ equals = 2 } }
+        $filters['Keys'] = @{ number = @{ equals = 3 } }
+
+        $request = (Get-Request @{ QuickFilter = $filters }).quick_filters
+
+        $request.get_Count() | Should -Be 3
+        $request['Score'].number.equals | Should -Be 1
+        $request['score'].number.equals | Should -Be 2
+        $request['Keys'].number.equals | Should -Be 3
     }
 
     It 'Should not change the filter object of the caller' {

@@ -40,6 +40,17 @@ Describe 'The view commands against Notion' -Tag 'Integration' -Skip:(-not (Test
         @(Get-NotionViewEntry -ViewId $view.id -First 1) | Should -HaveCount 1
     }
 
+    It 'Should copy a view with all it has' {
+        $source = Update-NotionView -ViewId $view.id -QuickFilter @{ Price = @{ number = @{ less_than = 9 } }; Name = @{} }
+
+        $copy = New-NotionView -DatabaseId $database.id -Name 'Copy' -Type $source.type -Filter $source.filter -Sort $source.sorts -QuickFilter $source.quick_filters -Configuration $source.configuration
+
+        foreach ($name in 'filter', 'sorts', 'quick_filters', 'configuration')
+        {
+            ConvertTo-Json $copy.$name -Depth 9 -Compress | Should -Be (ConvertTo-Json $source.$name -Depth 9 -Compress) -Because $name
+        }
+    }
+
     It 'Should change one thing and leave the others' {
         $null = Update-NotionView -ViewId $view.id -Filter $null
 

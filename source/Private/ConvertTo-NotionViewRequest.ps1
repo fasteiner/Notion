@@ -31,6 +31,31 @@ function ConvertTo-NotionViewRequest
         [string]$Type
     )
 
+    if ($Type -eq 'dashboard' -and @('Filter', 'Sort', 'QuickFilter', 'Configuration').Where({ $Parameter.ContainsKey($_) }))
+    {
+        throw [System.ArgumentException]::new('A dashboard has no filter, sorts, quick filters or configuration of its own. Notion would drop them or refuse the view.')
+    }
+
+    # A copy of a hashtable, or of an object as Get-NotionView returns it. The names are case-sensitive in Notion.
+    $toTable = {
+        param ($Value, $What)
+
+        $table = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        if ($Value -is [System.Collections.IDictionary])
+        {
+            foreach ($entry in $Value.GetEnumerator()) { $table[[string]$entry.Key] = $entry.Value }
+        }
+        elseif ($Value.PSObject.BaseObject -is [System.Management.Automation.PSCustomObject])
+        {
+            foreach ($property in $Value.PSObject.Properties) { $table[$property.Name] = $property.Value }
+        }
+        else
+        {
+            throw [System.ArgumentException]::new("The $What must be a hashtable, or an object as Get-NotionView returns it.")
+        }
+        return $table
+    }
+
     $request = @{}
     if ($Parameter.ContainsKey('Filter'))
     {
@@ -74,39 +99,46 @@ function ConvertTo-NotionViewRequest
         $request.quick_filters = $null
         if ($null -ne $Parameter.QuickFilter)
         {
-            $request.quick_filters = @{}
-            foreach ($name in $Parameter.QuickFilter.Keys)
+            $request.quick_filters = & $toTable $Parameter.QuickFilter 'quick filters'
+            if ($request.quick_filters.get_Count() -eq 0)
             {
-                $condition = $Parameter.QuickFilter[$name]
+                throw [System.ArgumentException]::new('There is no quick filter in the hashtable. To remove all quick filters of a view, give $null instead.')
+            }
+            foreach ($entry in @($request.quick_filters.GetEnumerator()))
+            {
+                $condition = $entry.Value
                 if ($condition -is [notion_property_filter])
                 {
+                    if ($condition.timestamp)
+                    {
+                        throw [System.ArgumentException]::new("The quick filter '$($entry.Key)' is for a timestamp. A quick filter needs a property.")
+                    }
                     # The key names the property here
                     $condition = $condition.ToRequest()
                     $condition.Remove('property')
                 }
-                if ($null -ne $condition -and $condition -isnot [System.Collections.IDictionary] -and $condition.PSObject.BaseObject -isnot [System.Management.Automation.PSCustomObject])
+                elseif ($null -ne $condition -and $condition -isnot [System.Collections.IDictionary] -and $condition.PSObject.BaseObject -isnot [System.Management.Automation.PSCustomObject])
                 {
-                    throw [System.ArgumentException]::new("The quick filter '$name' must be made with New-NotionFilter, be a condition such as @{ select = @{ equals = 'A' } }, or be @{} for one without a condition.")
+                    throw [System.ArgumentException]::new("The quick filter '$($entry.Key)' must be made with New-NotionFilter, be a condition such as @{ select = @{ equals = 'A' } }, or be @{} for one without a condition.")
                 }
-                $request.quick_filters[$name] = $condition
+                $request.quick_filters[$entry.Key] = $condition
             }
         }
     }
     if ($Parameter.ContainsKey('Configuration'))
     {
-        # A copy: the hashtable belongs to the caller
-        $request.configuration = @{}
-        foreach ($name in $Parameter.Configuration.Keys)
+        $request.configuration = & $toTable $Parameter.Configuration 'configuration'
+        if ($request.configuration.get_Count() -eq 0)
         {
-            $request.configuration[$name] = $Parameter.Configuration[$name]
+            throw [System.ArgumentException]::new('The configuration is empty.')
         }
-        if ($Type -and -not $request.configuration.type)
+        if ($Type -and -not $request.configuration['type'])
         {
-            $request.configuration.type = $Type
+            $request.configuration['type'] = $Type
         }
-        if ($Type -and $request.configuration.type -ne $Type)
+        if ($Type -and $request.configuration['type'] -ne $Type)
         {
-            throw [System.ArgumentException]::new("The configuration is for a view of the type $($request.configuration.type), but the view has the type $Type.")
+            throw [System.ArgumentException]::new("The configuration is for a view of the type $($request.configuration['type']), but the view has the type $Type.")
         }
     }
     return $request

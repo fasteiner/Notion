@@ -42,9 +42,9 @@ Describe 'Get-NotionViewEntry' {
 
     It 'Should read all pages of the result' {
         Add-Query -Id 'p1' -NextCursor 'c1'
-        Add-Page 'p1'
         Add-NotionTestList -Results @{ object = 'page'; id = 'p2' } -NextCursor 'c2'
         Add-NotionTestList -Results @{ object = 'page'; id = 'p3' }
+        Add-Page 'p1'
         Add-Page 'p2'
         Add-Page 'p3'
         Add-Deleted
@@ -57,10 +57,22 @@ Describe 'Get-NotionViewEntry' {
         $next[1].Query | Should -Match 'start_cursor=c2(&|$)'
     }
 
+    It 'Should know all ids before the first page is returned: Notion drops the query after 15 minutes' {
+        Add-Query -Id 'p1' -NextCursor 'c1'
+        Add-NotionTestList -Results @{ object = 'page'; id = 'p2' }
+        Add-Page 'p1'
+        Add-Page 'p2'
+        Add-Deleted
+
+        $before = Get-NotionViewEntry -ViewId 'v1' | ForEach-Object { @(Get-NotionTestRequest).Path -contains '/v1/views/v1/queries/q1' }
+
+        $before | Should -Be @($true, $true)
+    }
+
     It 'Should read no more than -First, also over more than one answer' {
         Add-Query -Id 'p1' -NextCursor 'c1'
-        Add-Page 'p1'
         Add-NotionTestList -Results @{ object = 'page'; id = 'p2' } -NextCursor 'c2'
+        Add-Page 'p1'
         Add-Page 'p2'
         Add-Deleted
 
@@ -69,7 +81,7 @@ Describe 'Get-NotionViewEntry' {
         $requests = @(Get-NotionTestRequest)
         $requests | Should -HaveCount 5
         $requests[0].Body.page_size | Should -Be 2
-        $requests[2].Query | Should -Match 'page_size=1(&|$)'
+        $requests[1].Query | Should -Match 'page_size=1(&|$)'
     }
 
     It 'Should not ask for more when the first answer is enough' {

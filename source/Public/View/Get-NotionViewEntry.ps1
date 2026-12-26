@@ -66,31 +66,24 @@ function Get-NotionViewEntry
         $address = "/views/$ViewId/queries/$($query.id)"
         try
         {
+            # All ids first: the caller may take a while for each page, and Notion drops the query after 15 minutes
             $ids = @($query.results).Where({ $_ }).ForEach({ $_.id })
-            $count = 0
-            $isRest = $false
-            while ($true)
+            if ($query.has_more -and -not ($First -and $ids.Count -ge $First))
             {
-                foreach ($id in $ids)
-                {
-                    $count++
-                    $page = Invoke-NotionApiCall -Uri "/pages/$id" -Method GET @version
-                    if ($null -ne $page)
-                    {
-                        [notion_page]::ConvertFromObject($page)
-                    }
-                }
-                if ($isRest -or -not $query.has_more -or ($First -and $count -ge $First))
-                {
-                    break
-                }
-                $limit = $First ? @{ First = $First - $count } : @{}
-                $ids = @(Invoke-NotionApiCall -Uri $address -Method GET -QueryParameter @{ start_cursor = $query.next_cursor } @version @limit).ForEach({ $_.id })
-                $isRest = $true
+                $limit = $First ? @{ First = $First - $ids.Count } : @{}
+                $ids += @(Invoke-NotionApiCall -Uri $address -Method GET -QueryParameter @{ start_cursor = $query.next_cursor } @version @limit).ForEach({ $_.id })
             }
-            if ($query.request_status.type -eq "incomplete" -and -not $isRest -and -not ($First -and $count -ge $First))
+            elseif ($query.request_status.type -eq "incomplete" -and -not ($First -and $ids.Count -ge $First))
             {
                 Write-Warning "Notion did not return the whole view ($($query.request_status.incomplete_reason)). Narrow it down with a filter."
+            }
+            foreach ($id in $ids)
+            {
+                $page = Invoke-NotionApiCall -Uri "/pages/$id" -Method GET @version
+                if ($null -ne $page)
+                {
+                    [notion_page]::ConvertFromObject($page)
+                }
             }
         }
         finally

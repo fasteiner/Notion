@@ -28,7 +28,8 @@ function Update-NotionView
     .PARAMETER QuickFilter
         The filters shown above the view as a hashtable: the name of the property and a filter for it, created with
         New-NotionFilter or a condition in the format of the Notion API. Quick filters that are not named stay as they
-        are, a name with the value $null is removed. $null instead of the hashtable removes all.
+        are, a name with the value $null is removed. $null instead of the hashtable removes all,
+        an empty hashtable is refused.
 
     .PARAMETER Configuration
         The new layout as a hashtable in the format of the Notion API. It needs the key "type" with the type of the view.
@@ -77,11 +78,11 @@ function Update-NotionView
 
         [Parameter(HelpMessage = "The quick filters to add, change or remove")]
         [AllowNull()]
-        [System.Collections.IDictionary]$QuickFilter,
+        [object]$QuickFilter,
 
         [Parameter(HelpMessage = "The new layout in the format of the Notion API")]
         [ValidateNotNull()]
-        [System.Collections.IDictionary]$Configuration
+        [object]$Configuration
     )
 
     process

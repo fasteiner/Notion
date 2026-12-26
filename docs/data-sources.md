@@ -75,10 +75,10 @@ Built for [#90](https://github.com/fasteiner/Notion/issues/90): `Get-`, `New-`, 
 - The list of views has only ids, each view needs a request of its own.
 - A new view needs `data_source_id`. `New-NotionView` finds it if there is exactly one.
 - The entries of a view come from a query that Notion keeps for 15 minutes. The first answer is no list (`object = view_query`), and there are only ids: one request for each page. The command deletes the query at the end.
-- These are accepted without an error and lost, so the commands refuse them: a sort by a timestamp, and an empty `and` or `or`, which clears the filter. `type` cannot be changed, it is not offered.
+- These are accepted without an error and lost, so the commands refuse them: a sort by a timestamp, an empty `and` or `or`, which clears the filter, and a filter for a dashboard. `type` cannot be changed, it is not offered.
 - `this_month` and `this_year` from the guide are refused as a filter.
 
-Left out until somebody needs it: widgets of a dashboard (`view_id`) and a linked database on another page (`create_database`).
+Left out until somebody needs it: widgets of a dashboard (`view_id`), the type `custom` with its definition, and a linked database on another page (`create_database`).
 
 ## Stage 3: change the default version
 

@@ -75,6 +75,23 @@ Describe 'New-NotionView' {
         $configuration.Keys | Should -Be 'wrap_cells' -Because 'the hashtable belongs to the caller'
     }
 
+    It 'Should copy a view as Get-NotionView returned it' {
+        $json = '{"object":"view","id":"v1","filter":{"property":"a","select":{"equals":"A"}},"sorts":[{"property":"b","direction":"ascending"}],"quick_filters":{"c":{"select":{"equals":"A"}},"d":{}},"configuration":{"type":"table","properties":[{"property_id":"title","visible":true}],"wrap_cells":true}}'
+        $source = [notion_view]::ConvertFromObject(($json | ConvertFrom-Json))
+        Add-NotionTestResponse -Body $view
+
+        $null = New-NotionView @new -Filter $source.filter -Sort $source.sorts -QuickFilter $source.quick_filters -Configuration $source.configuration
+
+        $sent = (Get-NotionTestRequest).Body
+        $expected = $json | ConvertFrom-Json
+        foreach ($name in 'filter', 'sorts', 'quick_filters')
+        {
+            ConvertTo-Json $sent.$name -Depth 9 -Compress | Should -BeExactly (ConvertTo-Json $expected.$name -Depth 9 -Compress) -Because $name
+        }
+        $sent.configuration.wrap_cells | Should -BeTrue
+        $sent.configuration.properties[0].property_id | Should -Be 'title'
+    }
+
     It 'Should place the view: <Name>' -ForEach @(
         @{ Name = 'start'; Parameters = @{ Position = 'Start' }; Expected = '{"type":"start"}' }
         @{ Name = 'end'; Parameters = @{ Position = 'End' }; Expected = '{"type":"end"}' }
@@ -94,10 +111,30 @@ Describe 'New-NotionView' {
         @{ Name = 'a filter that is text'; Parameters = @{ Filter = 'Done' }; Message = '*New-NotionFilter*' }
         @{ Name = 'a quick filter that is text'; Parameters = @{ QuickFilter = @{ Kind = 'A' } }; Message = '*Kind*' }
         @{ Name = 'a configuration of another type'; Parameters = @{ Configuration = @{ type = 'board' } }; Message = '*board*table*' }
+        @{ Name = 'a quick filter by a timestamp'; Parameters = @{ QuickFilter = @{ x = New-NotionFilter -Timestamp created_time -Operator past_week } }; Message = '*timestamp*' }
+        @{ Name = 'an empty hashtable of quick filters'; Parameters = @{ QuickFilter = @{} }; Message = '*quick filter*' }
+        @{ Name = 'an empty configuration'; Parameters = @{ Configuration = @{} }; Message = '*configuration*empty*' }
+        @{ Name = 'a configuration that is text'; Parameters = @{ Configuration = 'wide' }; Message = '*configuration*' }
         @{ Name = 'position and after'; Parameters = @{ Position = 'Start'; After = 'v0' }; Message = '*together*' }
     ) {
         { New-NotionView @new @Parameters -ErrorAction Stop } | Should -Throw $Message
 
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should refuse <Name> for a dashboard, which Notion would drop' -ForEach @(
+        @{ Name = 'a filter'; Parameters = @{ Filter = @{ property = 'Done'; checkbox = @{ equals = $true } } } }
+        @{ Name = 'a sort'; Parameters = @{ Sort = 'Name' } }
+        @{ Name = 'a quick filter'; Parameters = @{ QuickFilter = @{ Kind = @{} } } }
+        @{ Name = 'a configuration'; Parameters = @{ Configuration = @{ rows = @() } } }
+    ) {
+        { New-NotionView -DatabaseId 'd1' -DataSourceId 's1' -Name 'x' -Type dashboard @Parameters -ErrorAction Stop } | Should -Throw '*dashboard*'
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should not offer the type custom, whose definition cannot be given' {
+        { New-NotionView -DatabaseId 'd1' -DataSourceId 's1' -Name 'x' -Type custom } | Should -Throw
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
