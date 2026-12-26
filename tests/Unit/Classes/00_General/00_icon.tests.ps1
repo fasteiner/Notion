@@ -142,6 +142,15 @@ Describe "notion_icon Tests" {
             [object]::ReferenceEquals([notion_icon]::ConvertFromObject($icon), $icon) | Should -BeTrue
         }
 
+        It "should recognize an icon without a type by its content: <Name>" -ForEach @(
+            @{ Name = "emoji"; Class = "notion_emoji"; Value = @{ emoji = "💡" } }
+            @{ Name = "custom_emoji"; Class = "notion_custom_emoji"; Value = @{ custom_emoji = @{ id = "101" } } }
+            @{ Name = "icon"; Class = "notion_native_icon"; Value = @{ icon = @{ name = "pizza"; color = "blue" } } }
+        ) {
+            [notion_icon]::ConvertFromObject($Value).GetType().Name | Should -Be $Class
+            [notion_icon]::ConvertFromObject([PSCustomObject]$Value).GetType().Name | Should -Be $Class
+        }
+
         It "should keep an icon of an unknown type" {
             $value = '{"type":"sticker","sticker":{"id":"s1"}}' | ConvertFrom-Json
 

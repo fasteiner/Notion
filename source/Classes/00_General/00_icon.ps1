@@ -69,7 +69,14 @@ class notion_icon
             }
         }
 
-        switch ($Value.type)
+        # without a type the content tells what it is, e.g. @{ emoji = "💡" }
+        $icon_type = $Value.type
+        if (-not $icon_type)
+        {
+            $icon_type = @("emoji", "custom_emoji", "icon").Where({ $Value.$_ }, "First")[0]
+        }
+
+        switch ($icon_type)
         {
             # not supported according to the documentation, but it is returned by the API
             "file"
