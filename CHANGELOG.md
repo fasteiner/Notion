@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `-First` with more items than one answer holds no longer runs forever.
 - A body that cannot become JSON is an error. Before, the request was sent without its body.
 - An answer that is not from Notion, for example the sign-in page of a proxy, is an error.
+- Databases and pages with property names that differ in upper and lower case only (`C1` and `c1`), or with an empty name, are read completely.
 - `-APIVersion` applies to its own call only, also in lists with several answers.
 - Umlauts and emojis are sent correctly in PowerShell versions before 7.4.
 - The session's `$Error` list is no longer cleared.

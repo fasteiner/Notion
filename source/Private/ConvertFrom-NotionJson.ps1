@@ -9,8 +9,8 @@ function ConvertFrom-NotionJson
         becomes a point in time, and a sentence that is only a time stamp is changed. PowerShell can switch that off since
         version 7.5 only.
 
-        Names that differ in upper and lower case only cannot live in one PowerShell object: the first one stays, with a
-        warning.
+        One PowerShell object cannot hold two names that differ in upper and lower case only, or an empty name. Notion allows
+        both for properties. Such an object is returned as a hashtable that tells upper and lower case apart.
 
     .PARAMETER Json
         The JSON text as Notion sent it.
@@ -62,7 +62,7 @@ function ConvertFrom-NotionJson
         $isObjectEnd = $token -eq [Newtonsoft.Json.JsonToken]::EndObject
         if ($isObjectEnd -or $token -eq [Newtonsoft.Json.JsonToken]::EndArray)
         {
-            $value = $isObjectEnd ? [pscustomobject]$current : $current.ToArray()
+            $value = $isObjectEnd ? ($current -is [hashtable] ? $current : [pscustomobject]$current) : $current.ToArray()
             $current = $parents.Pop()
             $name = $names.Pop()
         }
@@ -70,12 +70,18 @@ function ConvertFrom-NotionJson
         {
             $current.Add($value)
         }
-        elseif ($current.Contains($name))
-        {
-            Write-Warning "'$name' is there twice in the answer of Notion, with other upper and lower case. Only the first one can be read."
-        }
         else
         {
+            if ($current -isnot [hashtable] -and (-not $name -or $current.Contains($name)))
+            {
+                # Unlike @{}, this one tells upper and lower case apart.
+                $known = $current
+                $current = [hashtable]::new([System.StringComparer]::Ordinal)
+                foreach ($key in $known.Keys)
+                {
+                    $current[$key] = $known[$key]
+                }
+            }
             $current[$name] = $value
         }
     }
