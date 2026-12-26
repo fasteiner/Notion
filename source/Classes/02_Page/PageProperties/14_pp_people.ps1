@@ -11,7 +11,7 @@ class notion_people_page_property : PagePropertiesBase
 
     [hashtable] ToRequest()
     {
-        return @{ people = @(foreach ($person in $this.people) { @{ object = $person.object; id = $person.id } }) }
+        return @{ people = @(foreach ($person in $this.people) { @{ id = $person.id } }) }
     }
 
     static [notion_people_page_property] ConvertFromObject($Value)

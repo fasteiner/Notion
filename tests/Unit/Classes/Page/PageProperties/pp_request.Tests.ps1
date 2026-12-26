@@ -22,7 +22,7 @@ BeforeDiscovery {
         @{ Type = 'number'; Value = '3.7'; Request = '3.7' }
         @{ Type = 'number'; Value = '0'; Request = '0' }
         @{ Type = 'number'; Value = 'null'; Request = 'null' }
-        @{ Type = 'people'; Value = '[{"object":"user","id":"u1","type":"person","name":"Alex","person":{"email":"alex@example.com"}},{"object":"group","id":"g1","name":"Team"}]'; Request = '[{"object":"user","id":"u1"},{"object":"group","id":"g1"}]' }
+        @{ Type = 'people'; Value = '[{"object":"user","id":"u1","type":"person","name":"Alex","person":{"email":"alex@example.com"}},{"object":"group","id":"g1","name":"Team"}]'; Request = '[{"id":"u1"},{"id":"g1"}]' }
         @{ Type = 'people'; Value = '[]'; Request = '[]' }
         @{ Type = 'phone_number'; Value = '"+1 555 0100"'; Request = '"+1 555 0100"' }
         @{ Type = 'phone_number'; Value = 'null'; Request = 'null' }
@@ -120,7 +120,7 @@ Describe 'Changed values' {
         $property = [notion_verification_page_property]::new('verified', $null, @{ start = '2026-09-01T09:00:00Z'; end = '2026-10-01T09:00:00Z' })
         $request = $property.ToRequest().verification
         $request.state | Should -Be 'verified'
-        $request.date.end | Should -Be '2026-10-01T09:00:00.000Z'
+        $request.date.end | Should -Be '2026-10-01T09:00:00Z'
         $request.Contains('verified_by') | Should -BeFalse
     }
 
@@ -132,6 +132,16 @@ Describe 'Changed values' {
         $properties = Read-Properties "{`"$_`":{`"id`":`"a`",`"type`":`"number`",`"number`":5}}"
         $body = @{ properties = $properties.ToRequest() } | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable
         $body['properties'][$_]['number'] | Should -Be 5
+    }
+
+    It 'keeps columns apart whose names differ only in case' {
+        $properties = [notion_pageproperties]::new()
+        $properties.Add('Title', [notion_rich_text_page_property]::new(@()))
+        $properties.Add('title', [notion_title_page_property]::new('Launch'))
+        $request = $properties.ToRequest()
+        $request.get_Count() | Should -Be 2
+        $request['Title'].ContainsKey('rich_text') | Should -BeTrue
+        $request['title'].ContainsKey('title') | Should -BeTrue
     }
 
     It 'takes a value without a class' {
@@ -170,9 +180,33 @@ Describe 'Finding the class' {
         $properties['Bad'].raw.select.name | Should -Be 'X'
     }
 
+    It 'takes a <Type> without the type, as in the examples of Notion' -ForEach @(
+        @{ Type = 'number'; Value = 5; Path = { $_.number }; Expected = 5 }
+        @{ Type = 'select'; Value = @{ name = 'High' }; Path = { $_.select.name }; Expected = 'High' }
+        @{ Type = 'date'; Value = @{ start = '2026-09-15' }; Path = { $_.date.start }; Expected = '2026-09-15' }
+        @{ Type = 'number'; Value = $null; Path = { $null -eq $_.number }; Expected = $true }
+    ) {
+        foreach ($given in @{ $Type = $Value }, [pscustomobject]@{ $Type = $Value })
+        {
+            $property = [PagePropertiesBase]::ConvertFromObject($given)
+            $property.type | Should -Be $Type
+            $property | ForEach-Object $Path | Should -Be $Expected
+        }
+        $hashtable = @{ $Type = $Value }
+        $null = [PagePropertiesBase]::ConvertFromObject($hashtable)
+        $hashtable.Keys | Should -Be $Type
+    }
+
+    It 'takes the type of the caller in any case' {
+        [PagePropertiesBase]::ConvertFromObject(@{ type = 'Number'; number = 5 }).type | Should -BeExactly 'number'
+    }
+
     It 'refuses <Case>' -ForEach @(
+        @{ Case = 'an unknown type of the caller'; Value = @{ type = 'numbr'; numbr = 5 } }
+        @{ Case = 'two values without a type'; Value = @{ number = 5; checkbox = $true } }
+        @{ Case = 'an unsupported one without a type'; Value = @{ unsupported = 5 } }
         @{ Case = 'a wrong value of the caller'; Value = @{ type = 'number'; number = 'many' } }
-        @{ Case = 'a value without a type'; Value = @{ number = 5 } }
+        @{ Case = 'a value without a type'; Value = @{ amount = 5 } }
         @{ Case = 'no value'; Value = $null }
     ) {
         { [notion_pageproperties]::ConvertFromObject(@{ Column = $Value }) } | Should -Throw

@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
 - Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
   with `original_type` and `raw`.
 - The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
   `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
@@ -34,10 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
   (before: `0`, `""`, an empty object or an error).
 - **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** a time keeps its offset (`2026-09-15T09:00:00.000+02:00`; before: converted to UTC). Dates are taken as
+  `[datetime]`, `[DateTimeOffset]` or ISO 8601 text; other text is refused.
 - **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
 - **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
   (`person_email` is gone), what the API tells about a bot in `bot`.
 - **Breaking:** the entries of a rollup array are page properties, not raw objects.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
@@ -54,6 +61,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+
+### Changed
+
+- Code blocks store the language in lower case, as the API requires it.
+
+### Fixed
+
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 
