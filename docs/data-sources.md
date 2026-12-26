@@ -1,6 +1,6 @@
 # Data sources: design
 
-> **Being built.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0. Stage 1 is done.
+> **Being built.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0. Stages 1 and 2 are done.
 
 Since API version `2025-09-03`, a Notion database is a container for one or more **data sources**. The columns and the pages belong to a data source. This page says how the module supports them without breaking what works today.
 
@@ -63,10 +63,16 @@ A page read with `Get-NotionPage` has the database as its parent, because that c
 ## Stage 2: write
 
 | Command | Request |
-|---|---|
-| `New-NotionDataSource -DatabaseId -Title -Properties` | `POST /data_sources`, adds one to a database |
-| `Update-NotionDataSource` | `PATCH`: title, icon, columns. Removing a column asks, with the same private function as for databases |
+| --- | --- |
+| `New-NotionDataSource -DatabaseId -Title -Properties -Icon` | `POST /data_sources`, adds one to a database |
+| `Update-NotionDataSource` | `PATCH`: title, icon, columns, trash. Removing a column asks, with the same private function as for databases |
 | `Remove-NotionDataSource`, `Restore-NotionDataSource` | `PATCH` with `in_trash` |
+
+Checked against the API:
+
+- Description, cover and `is_inline` are refused for data sources. They belong to the database.
+- `GET /databases/{id}` lists data sources in the trash too, without saying so. `Resolve-NotionDataSource` asks for each of them if there are several.
+- For Notion a database keeps "several data sources" even if all but one are in the trash: with `2022-06-28` it stays refused.
 
 `New-NotionDatabase` stays on the old version, so `initial_data_source` is not needed yet. Moving a data source to another database (`parent.database_id`) changes existing views; leave it out until somebody needs it.
 

@@ -49,6 +49,7 @@ function Update-NotionDataSource
     .LINK
         https://developers.notion.com/reference/update-a-data-source
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '', Justification = 'Confirm-NotionDatabaseChange asks in the name of this command.')]
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_data_source])]
     param (
@@ -76,26 +77,15 @@ function Update-NotionDataSource
 
     begin
     {
-        # "Yes to All" counts for all data sources of the pipeline
-        $removeAnswer = @{}
-        $trashAnswer = @{}
+        # "Yes to All" counts for the whole pipeline
+        $answer = @{}
     }
     process
     {
-        $target = "Data source $DataSourceId"
-        $body = @{}
         try
         {
-            if ($null -ne $Title)
-            {
-                $body.title = @(ConvertTo-NotionTextRequest -Text $Title)
-            }
-            if ($PSBoundParameters.ContainsKey('Icon'))
-            {
-                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
-            }
-            $columns = [notion_databaseproperties]::ConvertFromObject($Properties)
-            $request = $columns.ToRequest()
+            $body = ConvertTo-NotionDatabaseRequest -Parameter $PSBoundParameters
+            $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
         }
         catch
         {
@@ -108,40 +98,8 @@ function Update-NotionDataSource
         {
             $body.in_trash = $InTrash
         }
-        $skipped = $columns.GetSkipped()
-        if ($skipped)
-        {
-            Write-Warning "These properties cannot be changed with this module: $(($skipped | Sort-Object) -join ', ')"
-        }
-        if ($body.Count -eq 0 -and $request.get_Count() -eq 0)
-        {
-            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("There is nothing to change for the data source $DataSourceId."),
-                    'NothingToChange', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DataSourceId))
-            return
-        }
-
-        foreach ($name in $columns.GetRemovals())
-        {
-            if (-not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target "Property '$name' of data source $DataSourceId" -Action 'Remove the property and all its values' -Answer $removeAnswer))
-            {
-                $request.Remove($name)
-            }
-        }
-        if ($request.get_Count() -gt 0)
-        {
-            $body.properties = $request
-        }
-        if ($body.Count -eq 0)
-        {
-            return
-        }
-        if ($body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Move to trash' -Answer $trashAnswer))
-        {
-            return
-        }
-        $changes = ($body.Keys.Where({ -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
-        if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
+        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id $DataSourceId -Body $body -Property $converted -Answer $answer
+        if (-not $body)
         {
             return
         }
@@ -149,7 +107,7 @@ function Update-NotionDataSource
         if ($null -ne $response)
         {
             $result = [notion_data_source]::ConvertFromObject($response)
-            Write-NotionGroupWarning -Property $columns -Database $result
+            Write-NotionGroupWarning -Property $converted -Database $result
             $result
         }
     }

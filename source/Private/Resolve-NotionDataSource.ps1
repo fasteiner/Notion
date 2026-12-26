@@ -55,7 +55,8 @@ function Resolve-NotionDataSource
     if (-not $All -and $sources.Count -gt 1)
     {
         # The list also has the data sources in the trash, without saying which they are.
-        $active = foreach ($source in $sources)
+        $active = [System.Collections.Generic.List[object]]::new()
+        foreach ($source in $sources)
         {
             $answer = Invoke-NotionApiCall -Uri "/data_sources/$($source.id)" -Method GET -APIVersion $script:NotionDataSourceVersion
             if ($null -eq $answer)
@@ -65,10 +66,10 @@ function Resolve-NotionDataSource
             }
             if (-not $answer.in_trash)
             {
-                $source
+                $active.Add($source)
             }
         }
-        $sources = @($active)
+        $sources = $active.ToArray()
         if ($sources.Count -eq 0)
         {
             $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(

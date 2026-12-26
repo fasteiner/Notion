@@ -73,6 +73,7 @@ function Update-NotionDatabase
         https://developers.notion.com/reference/update-a-database
     #>
     [Alias('Edit-NotionDatabase')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '', Justification = 'Confirm-NotionDatabaseChange asks in the name of this command.')]
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
     param (
@@ -113,33 +114,15 @@ function Update-NotionDatabase
 
     begin
     {
-        # "Yes to All" counts for all databases of the pipeline
-        $removeAnswer = @{}
-        $trashAnswer = @{}
+        # "Yes to All" counts for the whole pipeline
+        $answer = @{}
     }
     process
     {
-        $body = @{}
         try
         {
-            if ($null -ne $Title)
-            {
-                $body.title = @(ConvertTo-NotionTextRequest -Text $Title)
-            }
-            if ($null -ne $Description)
-            {
-                $body.description = @(ConvertTo-NotionTextRequest -Text $Description)
-            }
-            if ($PSBoundParameters.ContainsKey('Icon'))
-            {
-                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
-            }
-            if ($PSBoundParameters.ContainsKey('Cover'))
-            {
-                $body.cover = ConvertTo-NotionImageRequest -Value $Cover -Cover
-            }
-            $databaseProperties = [notion_databaseproperties]::ConvertFromObject($Properties)
-            $request = $databaseProperties.ToRequest()
+            $body = ConvertTo-NotionDatabaseRequest -Parameter $PSBoundParameters
+            $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
         }
         catch
         {
@@ -156,41 +139,8 @@ function Update-NotionDatabase
         {
             $body.in_trash = $InTrash
         }
-        $skipped = $databaseProperties.GetSkipped()
-        if ($skipped)
-        {
-            Write-Warning "These properties cannot be changed with this module: $(($skipped | Sort-Object) -join ', ')"
-        }
-        if ($body.Count -eq 0 -and $request.get_Count() -eq 0)
-        {
-            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("There is nothing to change for the database $DatabaseId."),
-                    'NothingToChange', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
-            return
-        }
-
-        $target = "Database $DatabaseId"
-        foreach ($name in $databaseProperties.GetRemovals())
-        {
-            if (-not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target "Property '$name' of database $DatabaseId" -Action 'Remove the property and all its values' -Answer $removeAnswer))
-            {
-                $request.Remove($name)
-            }
-        }
-        if ($request.get_Count() -gt 0)
-        {
-            $body.properties = $request
-        }
-        if ($body.Count -eq 0)
-        {
-            return
-        }
-        if ($body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Move to trash' -Answer $trashAnswer))
-        {
-            return
-        }
-        $changes = ($body.Keys.Where({ -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
-        if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
+        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'database' -Id $DatabaseId -Body $body -Property $converted -Answer $answer
+        if (-not $body)
         {
             return
         }
@@ -198,7 +148,7 @@ function Update-NotionDatabase
         if ($null -ne $response)
         {
             $result = [notion_database]::ConvertFromObject($response)
-            Write-NotionGroupWarning -Property $databaseProperties -Database $result
+            Write-NotionGroupWarning -Property $converted -Database $result
             $result
         }
     }

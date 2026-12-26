@@ -76,19 +76,9 @@ function New-NotionDataSource
             {
                 throw "A new data source cannot have a property without a definition: $($columns.GetRemovals() -join ', ')"
             }
-            $body = @{
-                parent     = [notion_database_parent]::new($DatabaseId).ToRequest()
-                properties = $columns.ToRequest()
-            }
-            $text = @(ConvertTo-NotionTextRequest -Text $Title)
-            if ($text)
-            {
-                $body.title = $text
-            }
-            if ($Icon)
-            {
-                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
-            }
+            $body = ConvertTo-NotionDatabaseRequest -Parameter $PSBoundParameters -New
+            $body.parent = [notion_database_parent]::new($DatabaseId).ToRequest()
+            $body.properties = $columns.ToRequest()
         }
         catch
         {

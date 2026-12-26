@@ -1,0 +1,84 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+}
+
+Describe 'Writing data sources' {
+    BeforeAll {
+        Start-NotionTestServer
+        $source = @{
+            object     = 'data_source'
+            id         = 'ds1'
+            title      = @(@{ type = 'text'; text = @{ content = 'Tasks' }; plain_text = 'Tasks' })
+            parent     = @{ type = 'database_id'; database_id = 'db1' }
+            in_trash   = $false
+            properties = @{
+                Name  = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} }
+                Price = @{ id = 'p'; name = 'Price'; type = 'number'; number = @{ format = 'euro' } }
+            }
+        }
+        function Get-Sent { (Get-NotionTestRequest).Text | ConvertFrom-Json -AsHashtable }
+    }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach { Clear-NotionTestServer }
+
+    Context 'Update-NotionDataSource' {
+        It 'sends only what was given: <Case>' -ForEach @(
+            @{ Case = 'title'; Parameters = @{ Title = 'New' }; Json = '{"title":[{"text":{"content":"New"}}]}' }
+            @{ Case = 'an empty title'; Parameters = @{ Title = '' }; Json = '{"title":[]}' }
+            @{ Case = 'no icon'; Parameters = @{ Icon = $null }; Json = '{"icon":null}' }
+            @{ Case = 'a renamed column'; Parameters = @{ Properties = @{ Price = @{ name = 'Cost' } } }; Json = '{"properties":{"Price":{"name":"Cost"}}}' }
+        ) {
+            Add-NotionTestResponse -Body $source
+
+            Update-NotionDataSource -DataSourceId 'ds1' @Parameters | Should -BeOfType [notion_data_source]
+
+            $request = Get-NotionTestRequest
+            $request.Method | Should -Be 'PATCH'
+            $request.Path | Should -Be '/v1/data_sources/ds1'
+            $request.Headers['Notion-Version'] | Should -Be '2025-09-03'
+            $sent = Get-Sent
+            if ($sent.title) { $sent.title = @(@{ text = @{ content = $sent.title[0].text.content } }) }
+            $sent | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly $Json
+        }
+
+        It 'removes a column that is null, and keeps an unknown one' {
+            Add-NotionTestResponse -Body $source
+
+            $null = Update-NotionDataSource 'ds1' -Confirm:$false -WarningVariable warnings -Properties @{
+                Price = $null
+                New   = @{ id = 'x'; type = 'new_type'; new_type = @{} }
+            } 3>$null
+
+            $sent = Get-Sent
+            $sent.properties.Keys | Should -Be 'Price'
+            $sent.properties.Price | Should -BeNullOrEmpty
+            "$warnings" | Should -Match 'New'
+        }
+
+        It 'removes nothing with -WhatIf' {
+            Update-NotionDataSource 'ds1' -Properties @{ Price = $null } -WhatIf | Should -BeNullOrEmpty
+            Update-NotionDataSource 'ds1' -InTrash $true -WhatIf | Should -BeNullOrEmpty
+            Get-NotionTestRequest | Should -BeNullOrEmpty
+        }
+
+        It 'takes a changed data source from the pipeline' {
+            Add-NotionTestResponse -Body $source
+            $read = [notion_data_source]::ConvertFromObject($source)
+
+            $null = $read | Update-NotionDataSource -Title 'New'
+
+            (Get-NotionTestRequest).Path | Should -Be '/v1/data_sources/ds1'
+        }
+
+        It 'says so when <Case>' -ForEach @(
+            @{ Case = 'there is nothing to change'; Parameters = @{}; Id = 'NothingToChange' }
+            @{ Case = 'a column is wrong'; Parameters = @{ Title = 'New'; Properties = @{ Price = @{ type = 'numbr' } } }; Id = 'InvalidDataSource' }
+        ) {
+            Update-NotionDataSource 'ds1' @Parameters -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+            $problem[-1].FullyQualifiedErrorId | Should -Be "$Id,Update-NotionDataSource"
+            Get-NotionTestRequest | Should -BeNullOrEmpty
+        }
+    }
+}
