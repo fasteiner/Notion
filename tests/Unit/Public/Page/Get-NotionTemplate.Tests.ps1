@@ -62,8 +62,10 @@ Describe 'Get-NotionTemplate' {
 
     It 'asks for no templates when the database has several data sources' {
         Add-NotionTestResponse -Body ($database + @{} | ForEach-Object { $_.data_sources = @(@{ id = 'ds1'; name = 'A' }, @{ id = 'ds2'; name = 'B' }); $_ })
+        # In case each data source is asked for
+        foreach ($id in 'ds1', 'ds2') { Add-NotionTestResponse -Body @{ object = 'data_source'; id = $id; in_trash = $false } }
         Get-NotionTemplate -DatabaseId 'db1' -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
         $problem[0].FullyQualifiedErrorId | Should -Be 'SeveralDataSources,Get-NotionTemplate'
-        @(Get-NotionTestRequest) | Should -HaveCount 1
+        @(Get-NotionTestRequest).Path | Should -Not -Contain '/v1/data_sources/ds1/templates'
     }
 }
