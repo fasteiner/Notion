@@ -7,7 +7,6 @@ classDiagram
     class notion_data_source_parent {
         [string] $data_source_id
         [string] $database_id
-        ToRequest()
         ConvertFromObject()
     }
     `notion_parent` --|> `notion_data_source_parent`:inherits

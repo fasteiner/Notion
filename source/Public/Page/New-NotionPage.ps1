@@ -12,7 +12,7 @@ function New-NotionPage
         Notion takes at most 100 blocks with a new page. Further blocks are added right after it.
 
     .PARAMETER Parent
-        The parent of the page: a page, a database or a parent object (see New-NotionParent).
+        The parent of the page: a page, a database, a data source or a parent object (see New-NotionParent).
         Pages and databases can be piped in.
 
     .PARAMETER Properties
@@ -67,7 +67,7 @@ function New-NotionPage
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_page])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, HelpMessage = "The parent of the page: a page, a database or a parent object")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, HelpMessage = "The parent of the page: a page, a database, a data source or a parent object")]
         [Alias('parent_obj', 'parent_database')]
         [object]$Parent,
 
@@ -98,7 +98,7 @@ function New-NotionPage
             $parentObject = [notion_parent]::ConvertFromObject($Parent)
             if (-not $parentObject)
             {
-                throw "The parent has to be a page, a database or a parent object (see New-NotionParent)."
+                throw "The parent has to be a page, a database, a data source or a parent object (see New-NotionParent)."
             }
             $values = @{ TitleOnly = $parentObject.type -eq 'page_id' }
             foreach ($name in 'Properties', 'Title', 'Icon', 'Cover')
@@ -109,7 +109,9 @@ function New-NotionPage
                 }
             }
             $body = ConvertTo-NotionPageRequest @values
-            $body.parent = $parentObject
+            # Notion answers with the data source as the parent only with the version of data sources
+            $isDataSource = $parentObject -is [notion_data_source_parent]
+            $body.parent = $parentObject.ToRequest()
             $body.properties ??= @{}
             if ($Silent)
             {
@@ -143,7 +145,8 @@ function New-NotionPage
         {
             return
         }
-        $response = Invoke-NotionApiCall -method POST -uri "/pages" -body $body
+        $version = $isDataSource ? @{ APIVersion = $script:NotionDataSourceVersion } : @{}
+        $response = Invoke-NotionApiCall -method POST -uri "/pages" -body $body @version
         if ($null -eq $response)
         {
             return

@@ -6,7 +6,8 @@
 classDiagram
     class notion_parent {
         [notion_parent_type]$type
-        ConvertfromObject()
+        ToRequest()
+        ConvertFromObject()
     }
     `notion_parent` --|> `notion_database_parent`:inherits
     `notion_parent` --|> `notion_data_source_parent`:inherits

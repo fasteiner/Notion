@@ -136,6 +136,22 @@ Describe 'notion_data_source_parent' {
     }
 }
 
+Describe 'A parent in a request' {
+    It 'has only its type and the id: <Type>' -ForEach @(
+        @{ Type = 'database_id'; Id = 'x1' }
+        @{ Type = 'page_id'; Id = 'x1' }
+        @{ Type = 'block_id'; Id = 'x1' }
+        @{ Type = 'data_source_id'; Id = 'x1' }
+        @{ Type = 'workspace'; Id = $true }
+    ) {
+        $request = [notion_parent]::Create($Type, 'x1').ToRequest()
+        $request.Count | Should -Be 2
+        $request.type | Should -BeOfType [string]
+        $request.type | Should -Be $Type
+        $request[$Type] | Should -Be $Id
+    }
+}
+
 Describe 'The API version of data sources' {
     It 'is one constant of the module, and the default stays' {
         InModuleScope Notion { $script:NotionDataSourceVersion } | Should -BeExactly '2025-09-03'
