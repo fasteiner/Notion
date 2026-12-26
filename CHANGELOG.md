@@ -170,7 +170,8 @@ script may have to change.
   columns with children, links in a text and annotations without a color did not work.
 - Texts with more than 2,000 characters are split, also in titles and table cells.
 - **Tables:** rows are read with their content. A cell with several texts stays one cell, empty cells keep their place, and
-  every value stays in its column, also with `-HasRowHeader`.
+  every value stays in its column, also with `-HasRowHeader`. A cell can hold rich text in the form of the API, also without a
+  type, and values of every kind, for example `Get-Module | Select-Object Name, Version | New-NotionTableBlock`.
 - Mentions keep their target, text and link. A property with a mention that Notion does not accept back is left out with a
   warning instead of stopping the request.
 - `New-NotionPage` works below a page again. Before, it created an empty page there.
