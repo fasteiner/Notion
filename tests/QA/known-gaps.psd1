@@ -8,7 +8,6 @@
         'Add-NotionDatabaseProperty'
         'Add-NotionDatabaseToParent'
         'Add-NotionPageToDatabase'
-        'Edit-NotionDatabase'
         'Get-NotionBlockChildren'
         'Get-NotionDatabase'
         'Get-NotionPage'
@@ -22,7 +21,6 @@
         'New-NotionParent'
         'Remove-DefaultPropertyNames'
         'Remove-NotionDatabase'
-        'Remove-NotionDatabaseProperty'
         'Remove-NotionPage'
         'Remove-NullValuesFromObject'
         'Restore-NotionDatabase'
@@ -134,10 +132,6 @@
         'New-NotionFile #4'
         'New-NotionPage #1'
         'New-NotionParent #1'
-        'Remove-NotionDatabaseProperty #1'
-        'Remove-NotionDatabaseProperty #2'
-        'Remove-NotionDatabaseProperty #3'
-        'Remove-NotionDatabaseProperty #4'
         'Remove-NotionPage #1'
     )
     ScriptAnalyzer = @{
@@ -151,7 +145,6 @@
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
             'Disconnect-Notion'
-            'Edit-NotionDatabase'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
             'Get-NotionDatabase'
@@ -167,7 +160,6 @@
             'New-NotionPage'
             'Remove-DefaultPropertyNames'
             'Remove-NotionDatabase'
-            'Remove-NotionDatabaseProperty'
             'Remove-NotionPage'
             'Remove-NullValuesFromObject'
             'Restore-NotionDatabase'
@@ -177,9 +169,6 @@
         PSAvoidUsingWriteHost = @(
             'New-NotionPage'
             'Remove-NullValuesFromObject'
-        )
-        PSShouldProcess = @(
-            'Remove-NotionDatabaseProperty'
         )
         PSUseBOMForUnicodeEncodedFile = @(
             'New-NotionEmoji'

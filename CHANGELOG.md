@@ -53,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
 - `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -96,6 +98,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   back as the same instance, and the command writes nothing to the console.
 - Comments can be read: `rich_text` of `notion_comment` is a list.
 
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 

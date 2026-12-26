@@ -23,10 +23,28 @@ class notion_databaseproperties : hashtable
         ([hashtable] $this).Add($Key, $Value)
     }
 
+    # Notion removes a property, with its values on all pages, when it is sent as null.
+    # Only this method does that, so a value that could not be converted never removes anything.
+    [void] MarkForRemoval([string] $NameOrId)
+    {
+        $this[$NameOrId] = $null
+    }
+
+    # Names or ids of the properties that will be removed
+    [string[]] GetRemovals()
+    {
+        return @(foreach ($entry in $this.GetEnumerator())
+            {
+                if ($null -eq $entry.Value)
+                {
+                    $entry.Key
+                }
+            })
+    }
+
     static [notion_databaseproperties] ConvertFromObject($Value)
     {
         $dbproperties = [notion_databaseproperties]::new()
-        $propertynames = @()
         if (!$Value)
         {
             return $dbproperties
@@ -35,21 +53,24 @@ class notion_databaseproperties : hashtable
         {
             return $Value
         }
-        if ($Value -is [hashtable])
-        {
-            if ($Value.Keys.count -eq 0)
-            {
-                return $dbproperties
-            }
-            $propertynames = $Value.Keys
-        }
-        else
-        {
-            $propertynames = Remove-DefaultPropertyNames $Value.PSObject.Properties.Name
-        }
+        # An object from JSON has only the names of the database, so none of them may be filtered:
+        # a property can be called "Count" or "Keys".
+        $isDictionary = $Value -is [System.Collections.IDictionary]
+        $propertynames = $isDictionary ? @($Value.get_Keys()) : @($Value.PSObject.Properties.Name)
         foreach ($key in $propertynames)
         {
-            $dbproperties.Add($key, [DatabasePropertiesBase]::ConvertFromObject($Value.$key))
+            $item = $isDictionary ? $Value[$key] : $Value.PSObject.Properties[$key].Value
+            if ($null -eq $item)
+            {
+                $dbproperties.MarkForRemoval($key)
+                continue
+            }
+            $property = [DatabasePropertiesBase]::ConvertFromObject($item)
+            # The conversion has written an error for a type it does not know
+            if ($null -ne $property)
+            {
+                $dbproperties.Add($key, $property)
+            }
         }
         return $dbproperties
     }
