@@ -95,6 +95,22 @@ Describe "notion_block" {
         }
     }
 
+    Context "Lookup of the classes" {
+        It "Should work after a fresh import and after importing the module again" {
+            $manifest = (Get-Module -Name $moduleName).Path -replace 'psm1$', 'psd1'
+            $script = @"
+`$value = @{ object = 'block'; type = 'to_do'; to_do = @{ rich_text = @(); checked = `$true } }
+Import-Module -Name '$manifest'
+(ConvertTo-NotionObject -InputObject `$value).GetType().Name
+Import-Module -Name '$manifest' -Force
+(ConvertTo-NotionObject -InputObject `$value).GetType().Name
+"@
+            $result = @(pwsh -NoProfile -NonInteractive -Command $script) -like "notion_*"
+
+            $result | Should -Be @("notion_to_do_block", "notion_to_do_block")
+        }
+    }
+
     Context "Unsupported blocks" {
         It "Should keep id, metadata and raw data of the type <Type>" -ForEach @(
             @{ Type = "unsupported" }

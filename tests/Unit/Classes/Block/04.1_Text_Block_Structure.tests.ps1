@@ -60,6 +60,12 @@ Describe "Text block <Type>" -ForEach @(
         [notion_block]::ConvertFromObject($value).$Type.color | Should -Be "default"
     }
 
+    It "Should keep the color blue, whose enum value is 0" {
+        $value = "{`"type`":`"$Type`",`"$Type`":{`"rich_text`":[],`"color`":`"blue`"}}" | ConvertFrom-Json
+
+        [notion_block]::ConvertFromObject($value).$Type.color | Should -Be "blue"
+    }
+
     It "Should append rich text" {
         $value = "{`"type`":`"$Type`",`"$Type`":{`"rich_text`":[]}}" | ConvertFrom-Json
         $empty = [notion_block]::ConvertFromObject($value)
