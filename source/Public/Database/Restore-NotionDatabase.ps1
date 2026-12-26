@@ -2,46 +2,54 @@ function Restore-NotionDatabase
 {
     <#
     .SYNOPSIS
-    Restores a Notion database from the trash.
+        Brings a Notion database back from the trash.
 
     .DESCRIPTION
-    The `Restore-NotionDatabase` function marks a Notion database as "not in trash" by sending
-    a PATCH request to the Notion API. This allows a previously trashed database to become active again.
+        The Restore-NotionDatabase function takes a database out of the trash.
 
     .PARAMETER DatabaseId
-    The ID of the Notion database to restore. This parameter is mandatory.
+        The ID of the database to restore. Databases can be piped in.
+
+    .INPUTS
+        [notion_database], [string]
 
     .OUTPUTS
-    [notion_database]
-    Returns a `notion_database` object representing the restored database.
+        [notion_database]
+        The restored database. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-    Restore-NotionDatabase -DatabaseId "12345678-abcd-1234-efgh-56789ijklmn0"
+        Restore-NotionDatabase -DatabaseId "12345678-90ab-cdef-1234-567890abcdef"
 
-    This example restores the database with the specified ID from the trash.
+        Brings the database back.
 
-    .NOTES
-    Requires the `Invoke-NotionAPICall` function and appropriate API authentication to be configured.
-    Ensure you have the necessary permissions to modify the database in Notion.
+    .EXAMPLE
+        $database = Remove-NotionDatabase -DatabaseId "12345678-90ab-cdef-1234-567890abcdef"
+        $database | Restore-NotionDatabase
+
+        Brings a database back that was just removed.
 
     .LINK
-    https://developers.notion.com/reference/update-a-database
+        https://developers.notion.com/reference/update-a-database
     #>
-
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
-    [CmdletBinding()]
     param (
-        [Parameter(Mandatory = $true, HelpMessage = "The ID of the database to restore")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to restore")]
         [Alias("Id")]
-        [string]$DatabaseId   
+        [ValidateNotNullOrEmpty()]
+        [string]$DatabaseId
     )
 
-    $body = @{
-        in_trash = $false
-        archived = $false
+    process
+    {
+        if (-not $PSCmdlet.ShouldProcess("Database $DatabaseId", "Restore from trash"))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body @{ in_trash = $false }
+        if ($null -ne $response)
+        {
+            [notion_database]::ConvertFromObject($response)
+        }
     }
-    $body = $body | Remove-NullValuesFromObject
-
-    $response = Invoke-NotionAPICall -Method PATCH -uri "/databases/$($DatabaseId)" -Body $body
-    return [notion_database]::ConvertFromObject($response)
 }

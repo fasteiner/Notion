@@ -2,59 +2,55 @@ function Remove-NotionDatabase
 {
     <#
     .SYNOPSIS
-    Moves a Notion database to the trash.
+        Moves a Notion database to the trash.
 
     .DESCRIPTION
-    The `Remove-NotionDatabase` function marks a Notion database as "in trash" by sending
-    a PATCH request to the Notion API. This effectively removes the database from active use.
+        The Remove-NotionDatabase function moves a database to the trash. Restore-NotionDatabase brings it back.
+        For Notion, archiving a database and moving it to the trash is the same.
 
     .PARAMETER DatabaseId
-    The ID of the Notion database to move to the trash. This parameter is mandatory.
+        The ID of the database to remove. Databases can be piped in.
 
-    .PARAMETER Confirm
-    Prompts the user for confirmation before moving the database to the trash. The default is $true.
+    .INPUTS
+        [notion_database], [string]
 
     .OUTPUTS
-    [notion_database] | $null
-    Returns a `notion_database` object representing the trashed database. Returns $null if the operation is cancelled.
+        [notion_database]
+        The database in the trash. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-    Remove-NotionDatabase -DatabaseId "12345678-abcd-1234-efgh-56789ijklmn0" -Confirm:$false
+        Remove-NotionDatabase -DatabaseId "12345678-90ab-cdef-1234-567890abcdef"
 
-    This example moves the database with the specified ID to the trash.
+        Moves the database to the trash after a confirmation.
 
-    .NOTES
-    Requires the `Invoke-NotionAPICall` function and appropriate API authentication to be configured.
-    This function does not permanently delete the database but marks it as "in trash."
-    Ensure you have appropriate permissions to modify the database in Notion.
-    
-    Attention: Only pages can be restored via the GUI. Databases can only be restored via the API.
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId "12345678-90ab-cdef-1234-567890abcdef" | Remove-NotionDatabase -Confirm:$false
+
+        Moves the piped database to the trash without asking.
 
     .LINK
-    https://developers.notion.com/reference/database (in_trash = true)
-    https://developers.notion.com/reference/update-a-database
+        https://developers.notion.com/reference/update-a-database
     #>
-
-    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    [Alias('Move-NotionDatabaseToArchive')]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     [OutputType([notion_database])]
     param (
-        [Parameter(Mandatory = $true, HelpMessage = "The ID of the database to remove")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to remove")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$DatabaseId
     )
 
-    $body = @{
-        in_trash = $true
-    }
-    $body = $body | Remove-NullValuesFromObject
-    if ($PSCmdlet.ShouldProcess("Database $DatabaseId", "Move to trash"))
-    { 
-        $response = Invoke-NotionAPICall -Method PATCH -uri "/databases/$($DatabaseId)" -Body $body
-        return [notion_database]::ConvertFromObject($response)
-    }
-    else
+    process
     {
-        return $null
+        if (-not $PSCmdlet.ShouldProcess("Database $DatabaseId", "Move to trash"))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body @{ in_trash = $true }
+        if ($null -ne $response)
+        {
+            [notion_database]::ConvertFromObject($response)
+        }
     }
-
 }

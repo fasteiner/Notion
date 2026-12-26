@@ -5,9 +5,9 @@
 ```mermaid
 classDiagram
     class notion_emoji {
-        [notion_icon_type]$type = "emoji"
+        [string]$type = "emoji"
         [string]$emoji
-        ConvertfromObject()
+        ConvertFromObject()
     }
     `notion_icon` --|> `notion_emoji`:inherits
 ```

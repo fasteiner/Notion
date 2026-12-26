@@ -46,6 +46,12 @@ function New-NotionErrorRecord
         $category = [System.Management.Automation.ErrorCategory]::ConnectionError
         $message = "The request to Notion failed: $($Response.Exception.Message)"
     }
+    elseif ($status -lt 400)
+    {
+        $id = "Notion.InvalidAnswer"
+        $category = [System.Management.Automation.ErrorCategory]::InvalidResult
+        $message = "The answer with HTTP status $status is not from Notion: it is no JSON object. Check the address and the proxy."
+    }
     else
     {
         $id = $code ? "Notion.$code" : "Notion.HTTP$status"

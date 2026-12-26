@@ -9,6 +9,7 @@ class notion_page
     [notion_user]       $last_edited_by
     [bool]       $archived
     [bool]       $in_trash
+    [bool]       $is_locked
     [notion_icon]      $icon
     [notion_file]    $cover
     [notion_pageproperties] $properties = @{}
@@ -58,19 +59,20 @@ class notion_page
         }
         $page = [notion_page]::new()
         $page.id = $Value.id
-        $page.created_time = ConvertTo-NotionFormattedDateTime -InputDate ($Value.created_time ?? (get-date)) -fieldName "created_time"
+        $page.created_time = $Value.created_time ? (ConvertTo-NotionFormattedDateTime -InputDate $Value.created_time -fieldName "created_time") : $null
         $page.created_by = [notion_user]::ConvertFromObject($Value.created_by)
-        $page.last_edited_time = ConvertTo-NotionFormattedDateTime -InputDate ($Value.last_edited_time ?? (get-date)) -fieldName "last_edited_time"
+        $page.last_edited_time = $Value.last_edited_time ? (ConvertTo-NotionFormattedDateTime -InputDate $Value.last_edited_time -fieldName "last_edited_time") : $null
         $page.last_edited_by = [notion_user]::ConvertFromObject($Value.last_edited_by)
         $page.icon = [notion_icon]::ConvertFromObject($Value.icon)
         $page.cover = [notion_file]::ConvertFromObject($Value.cover)
         # https://developers.notion.com/reference/page-property-values#paginated-page-properties
         $page.properties = [notion_pageproperties]::ConvertFromObject($Value.properties)
-        $page.parent = [notion_parent]::ConvertFromObject($Value.parent)
+        $page.parent = $Value.parent ? [notion_parent]::ConvertFromObject($Value.parent) : $null
         $page.url = $Value.url
         $page.public_url = $Value.public_url
         $page.archived = $Value.archived ? $Value.archived : $false
         $page.in_trash = $Value.in_trash ? $Value.in_trash : $false
+        $page.is_locked = [bool]$Value.is_locked
         $page.request_id = $Value.request_id ? $Value.request_id : $null
         return $page
     }

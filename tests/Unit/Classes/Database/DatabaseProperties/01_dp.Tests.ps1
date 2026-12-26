@@ -59,6 +59,12 @@ InModuleScope -ModuleName $global:moduleName {
             }
         }
 
+        Context "Empty" {
+            It "Should read an empty object from JSON" {
+                [notion_databaseproperties]::ConvertFromObject(('{}' | ConvertFrom-Json)).get_Count() | Should -Be 0
+            }
+        }
+
         Context "Names that a hashtable uses itself" {
             It "Should keep a property named <_>" -ForEach "Count", "Keys", "SyncRoot" {
                 $json = '{"' + $_ + '":{"id":"abc","name":"' + $_ + '","type":"number","number":{"format":"euro"}}}'

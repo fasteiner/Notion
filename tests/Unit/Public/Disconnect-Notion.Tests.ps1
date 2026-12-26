@@ -10,7 +10,7 @@ Describe "Disconnect-Notion" {
     It "Forgets the connection and writes nothing to the console" {
         Disconnect-Notion -Confirm:$false 6>&1 | Should -BeNullOrEmpty
         InModuleScope Notion { "$script:NotionAPIKey$script:NotionApiUri$script:NotionAPIVersion" } | Should -BeNullOrEmpty
-        { Invoke-NotionApiCall "/users" } | Should -Throw -ErrorId "APIKeyNotSet,Invoke-NotionApiCall"
+        { Invoke-NotionApiCall "/users" -ErrorAction Stop } | Should -Throw -ErrorId "APIKeyNotSet,Invoke-NotionApiCall"
     }
 
     It "Keeps the connection with -WhatIf" {

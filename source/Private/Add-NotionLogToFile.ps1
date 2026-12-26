@@ -44,7 +44,15 @@ function Add-NotionLogToFile
         Write-Verbose "$Level - $text"
         if ($FileName)
         {
-            "$((Get-Date).ToString()) - $Level - $text" | Add-Content -Path $FileName -Encoding utf8
+            # The log is an extra: the command goes on without it.
+            $problem = Invoke-NotionQuietly -ArgumentList $FileName, "$((Get-Date).ToString()) - $Level - $text" -ScriptBlock {
+                param ($file, $line)
+                Add-Content -Path $file -Value $line -Encoding utf8
+            }
+            if ($problem)
+            {
+                Write-Warning "The log file $FileName cannot be written: $problem"
+            }
         }
     }
 }

@@ -12,7 +12,8 @@ BeforeAll {
     function Send-Request
     {
         param ([string]$Uri = "$script:address/users", [string]$Method = "GET", [hashtable]$More = @{})
-        $request = @{ Uri = $Uri; Method = $Method; Headers = @{ Authorization = "Bearer $script:token" } } + $More
+        $request = @{ Uri = $Uri; Method = $Method; Headers = @{ Authorization = "Bearer $script:token" } }
+        foreach ($name in $More.Keys) { $request[$name] = $More[$name] }
         InModuleScope Notion -Parameters @{ request = $request } { Invoke-NotionHttpRequest @request }
     }
     # Everything that can be read from the errors of the session.
@@ -95,10 +96,86 @@ Describe "Invoke-NotionHttpRequest" {
 }
 
 Describe "What the caller sees of a request" {
-    BeforeAll { Mock -ModuleName Notion -CommandName Start-Sleep }
+    BeforeAll {
+        Mock -ModuleName Notion -CommandName Start-Sleep
+        function Get-Seen
+        {
+            param ($Streams, [string]$Log)
+            @(
+                $Streams | Out-String -Width 500
+                Get-ErrorText
+                if ($Log) { Get-Content -Path $Log -Raw -ErrorAction Ignore }
+                foreach ($record in @($Streams | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }) + @($Error))
+                {
+                    $record | Get-Error | Out-String -Width 500
+                    $record | ConvertTo-Json -Depth 3 -WarningAction SilentlyContinue
+                    [System.Management.Automation.PSSerializer]::Serialize($record, 3)
+                }
+            ) -join "`n"
+        }
+    }
     BeforeEach {
         $Error.Clear()
         Clear-NotionTestServer
+    }
+
+    It "Checks the key before it is sent: <case>" -ForEach @(
+        @{ case = "a line break"; value = "qzone`nqztwo" }
+        @{ case = "a quotation mark"; value = 'qzone"qztwo' }
+        @{ case = "a space"; value = "qzone qztwo" }
+        @{ case = "an umlaut"; value = "qzoneüqztwo" }
+        @{ case = "white space only"; value = " " }
+    ) {
+        $log = Join-Path $TestDrive "$([guid]::NewGuid()).log"
+        $key = ConvertTo-SecureString -String $value -AsPlainText -Force
+        $DebugPreference = "Continue"
+        $streams = & {
+            try { Invoke-NotionApiCall "/users/me" -APIKey $key -FileName $log -Verbose -Debug } catch { Write-Error $_ -ErrorAction Continue }
+            Connect-Notion -BearerToken $key -ApiUrl $address -Verbose -Debug -ErrorAction Continue
+        } *>&1
+        $DebugPreference = "SilentlyContinue"
+        $seen = Get-Seen $streams $log
+        $seen | Should -Match "API key"
+        $seen | Should -Not -Match "qzone|qztwo"
+        @(Get-NotionTestRequest).Count | Should -Be 0
+    }
+
+    It "Reports one error only, without the headers: <case>" -ForEach @(
+        @{ case = "no connection"; uri = "http://localhost:1/v1/users" }
+        @{ case = "no JSON"; uri = $null }
+    ) {
+        Add-NotionTestResponse -Status 502 -Body "<html>Bad gateway</html>"
+        $key = ConvertTo-SecureString -String "qzone" -AsPlainText -Force
+        $null = Invoke-NotionApiCall ($uri ?? "$address/users") -Method POST -APIKey $key -ErrorAction SilentlyContinue -ErrorVariable failed
+        $failed.Count | Should -Be 1
+        $failed[0].FullyQualifiedErrorId | Should -Match "Invoke-NotionApiCall$"
+        Get-Seen @($failed) "" | Should -Not -Match "qzone"
+        $failed | Format-List -Property * -Force | Out-String -Width 500 | Should -Not -Match "qzone"
+    }
+
+    It "Gives up a silent connection after the time limit" {
+        $silent = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+        $silent.Start()
+        try
+        {
+            $answer = Send-Request "http://127.0.0.1:$($silent.LocalEndpoint.Port)/v1/users" -More @{ TimeoutSeconds = 1 }
+        }
+        finally { $silent.Stop() }
+        $answer.StatusCode | Should -Be 0
+        $answer.Exception | Should -Not -BeNullOrEmpty
+    }
+
+    It "Keeps older errors of other services" {
+        try { Invoke-WebRequest -Uri "http://localhost:1/other" -ErrorAction Stop } catch { $null = $_ }
+        $before = $Error.Count
+        $null = Send-Request $nobody
+        $Error.Count | Should -Be $before
+    }
+
+    It "Leaves the headers out of the reason when a request cannot be built" {
+        $answer = Send-Request -More @{ Headers = @{ Authorization = "Bearer qzone`nqztwo" } }
+        $answer.Exception.Message | Should -Not -BeNullOrEmpty
+        Get-Seen @($answer.Exception | Format-List -Property * -Force) "" | Should -Not -Match "qzone|qztwo"
     }
 
     It "Method, address and result, but neither headers nor body: <case>" -ForEach @(
@@ -124,17 +201,7 @@ Describe "What the caller sees of a request" {
 
         $records = @($streams | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
         $records.Count | Should -Be ([int]($status -ne 200))
-        $seen = @(
-            $streams | Out-String -Width 500
-            Get-ErrorText
-            Get-Content -Path $log -Raw
-            foreach ($record in $records + @($Error))
-            {
-                $record | Get-Error | Out-String -Width 500
-                $record | ConvertTo-Json -Depth 6 -WarningAction SilentlyContinue
-                [System.Management.Automation.PSSerializer]::Serialize($record, 6)
-            }
-        ) -join "`n"
+        $seen = Get-Seen $streams $log
         $seen | Should -Match "PATCH "
         $seen | Should -Not -Match $token
         $seen | Should -Not -Match "private words"

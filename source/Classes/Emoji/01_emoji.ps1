@@ -1,7 +1,7 @@
 class notion_emoji : notion_icon
 # https://developers.notion.com/reference/notion_emoji-object
 {
-    [notion_icon_type]$type = "emoji"
+    [string]$type = "emoji"
     [string]$emoji
 
     notion_emoji()
@@ -23,5 +23,10 @@ class notion_emoji : notion_icon
             return [notion_emoji]::new($Value)
         }
         return [notion_emoji]::new($Value.emoji)
+    }
+
+    [object] ToRequest()
+    {
+        return [ordered]@{ type = "emoji"; emoji = $this.emoji }
     }
 }

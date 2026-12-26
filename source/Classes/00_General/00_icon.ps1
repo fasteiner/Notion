@@ -41,9 +41,8 @@ class notion_icon
         }
         else
         {
-            Write-Error "You must provide either a URL or an ExpiryTime to create a notion_icon." -Category InvalidArgument -TargetObject $url -RecommendedAction "Please provide a valid URL or URL and ExpiryTime."
+            throw [System.ArgumentException]::new("Provide a URL, or a URL and an expiry time, to create an icon.")
         }
-        return $null
     }
 
     static [notion_icon] ConvertFromObject($Value)
@@ -51,6 +50,10 @@ class notion_icon
         if ($null -eq $Value)
         {
             return $null
+        }
+        if ($Value -is [notion_icon])
+        {
+            return $Value
         }
         $icon_obj = $null
         if ($value -is [string])
@@ -66,7 +69,23 @@ class notion_icon
             }
         }
 
-        switch ($Value.type)
+        # without a type the content tells what it is, e.g. @{ emoji = "💡" }
+        $icon_type = $Value.type
+        if (-not $icon_type)
+        {
+            $icon_type = @("emoji", "custom_emoji", "icon", "external", "file").Where({ $Value.$_ }, "First")[0]
+            if (-not $icon_type)
+            {
+                throw [System.ArgumentException]::new("This is no icon. Use an emoji, a URL, New-NotionIcon, Get-NotionCustomEmoji or an object of the Notion API.")
+            }
+            # the file classes read the type from the object; the one of the caller is not changed
+            $Value = [pscustomobject]@{
+                type       = $icon_type
+                $icon_type = $Value.$icon_type
+            }
+        }
+
+        switch ($icon_type)
         {
             # not supported according to the documentation, but it is returned by the API
             "file"
@@ -81,12 +100,25 @@ class notion_icon
             {
                 $icon_obj = [notion_emoji]::new($Value.emoji) 
             }
+            "custom_emoji"
+            {
+                $icon_obj = [notion_custom_emoji]::ConvertFromObject($Value)
+            }
+            "icon"
+            {
+                $icon_obj = [notion_native_icon]::ConvertFromObject($Value)
+            }
             default
             {
-                Write-Error "Unknown icon type $($Value.type)" -Category InvalidData -TargetObject $Value -RecommendedAction "Please provide a valid icon type (file, external or emoji)"
+                $icon_obj = [notion_unsupported_icon]::new($Value)
             }
         }
         return $icon_obj
     }
 
+    # The icon the way Notion takes it in a request.
+    [object] ToRequest()
+    {
+        return $this
+    }
 }

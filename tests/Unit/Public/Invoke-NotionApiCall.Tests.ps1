@@ -64,6 +64,24 @@ Describe "Invoke-NotionApiCall" {
             $sent[0].Headers."Notion-Version" | Should -Be "2022-06-28"
         }
 
+        It "Sends the body without indentation, because Notion limits the size of a request" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "page" }))
+            $null = Invoke-NotionApiCall "/pages/1" -Method PATCH -Body @{ a = @{ b = 1, 2 } }
+            $sent[0].Body | Should -BeExactly '{"a":{"b":[1,2]}}'
+        }
+
+        It "Sends a boolean as Notion writes it" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "user" }))
+            $null = Invoke-NotionApiCall "/users/me" -QueryParameter @{ a = $true; }
+            $sent[0].Uri | Should -BeExactly "https://api.notion.com/v1/users/me?a=true"
+        }
+
+        It "Removes white space around the key" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "user" }))
+            $null = Invoke-NotionApiCall "/users/me" -APIKey (ConvertTo-SecureString -String " $plainKey`r`n" -AsPlainText -Force)
+            $sent[0].Headers.Authorization | Should -BeExactly "Bearer $plainKey"
+        }
+
         It "Uses its own API version for one call only" {
             Set-Answer (New-Answer ([pscustomobject]@{ object = "page" })), (New-Answer ([pscustomobject]@{ object = "page" }))
             $null = Invoke-NotionApiCall "/pages/1" -APIVersion "2025-09-03"
@@ -109,7 +127,7 @@ Describe "Invoke-NotionApiCall" {
             @{ uri = "ftp://api.notion.com/v1/users" }
         ) {
             Set-Answer @()
-            { Invoke-NotionApiCall $uri } | Should -Throw -ErrorId "UriNotAllowed,Invoke-NotionApiCall"
+            { Invoke-NotionApiCall $uri -ErrorAction Stop } | Should -Throw -ErrorId "UriNotAllowed,Invoke-NotionApiCall"
             $sent.Count | Should -Be 0
         }
 
@@ -122,7 +140,7 @@ Describe "Invoke-NotionApiCall" {
             Set-Answer (New-Answer ([pscustomobject]@{ object = "user" }))
             $null = Invoke-NotionApiCall "https://notion.example.com/v1/users/me" -APIKey $key
             $sent.Count | Should -Be 1
-            { Invoke-NotionApiCall "http://notion.example.com/v1/users/me" -APIKey $key } | Should -Throw -ErrorId "UriNotAllowed,Invoke-NotionApiCall"
+            { Invoke-NotionApiCall "http://notion.example.com/v1/users/me" -APIKey $key -ErrorAction Stop } | Should -Throw -ErrorId "UriNotAllowed,Invoke-NotionApiCall"
             $sent.Count | Should -Be 1
         }
 
@@ -145,7 +163,7 @@ Describe "Invoke-NotionApiCall" {
             InModuleScope -ModuleName Notion { $script:keptKey = $script:NotionAPIKey; $script:NotionAPIKey = $null }
             try
             {
-                { Invoke-NotionApiCall "/users" } | Should -Throw "*Connect-Notion*" -ErrorId "APIKeyNotSet,Invoke-NotionApiCall"
+                { Invoke-NotionApiCall "/users" -ErrorAction Stop } | Should -Throw "*Connect-Notion*" -ErrorId "APIKeyNotSet,Invoke-NotionApiCall"
             }
             finally
             {
@@ -238,6 +256,16 @@ Describe "Invoke-NotionApiCall" {
             $result.Count | Should -Be 200
             @($said).Count | Should -Be 1
             $said | Should -Match "query_result_limit_reached"
+            Set-Answer $first
+            (Invoke-NotionApiCall "/databases/1/query" -Method POST -First 10 -WarningVariable said).Count | Should -Be 10
+            @($said).Count | Should -Be 0 -Because "everything that was asked for has arrived"
+        }
+
+        It "Sends a <method> request once, even if Notion has more items than the answer holds" -ForEach @{ method = "PATCH" }, @{ method = "PUT" }, @{ method = "DELETE" } {
+            Set-Answer (New-ListAnswer (New-Item100 1 3) "c1"), (New-ListAnswer (New-Item100 4 3))
+            $result = Invoke-NotionApiCall "/blocks/1/children" -Method $method -Body @{ children = @() }
+            $result.id | Should -Be 1, 2, 3
+            $sent.Count | Should -Be 1
         }
 
         It "Follows the cursor of an endpoint it does not know" {
@@ -313,6 +341,31 @@ Describe "Invoke-NotionApiCall" {
             $failed[0].CategoryInfo.Category | Should -Be $category
             $failed[0].Exception.Message | Should -Match "$status.*$code.*Notion explains it\."
             $failed[0].TargetObject.RequestId | Should -Be "req-1"
+        }
+
+        It "Does not take an answer that cannot be read for a success (<content>)" -ForEach @(
+            @{ content = "<html>Please sign in</html>" }
+            @{ content = $null }
+        ) {
+            Set-Answer (New-Answer $content)
+            { Invoke-NotionApiCall "/users/me" -ErrorAction Stop } | Should -Throw -ErrorId "Notion.InvalidAnswer,Invoke-NotionApiCall"
+        }
+
+        It "Sends nothing if the body cannot become JSON" {
+            Set-Answer (New-ListAnswer (New-Item100 1 3))
+            $result = Invoke-NotionApiCall "/databases/1/query" -Method POST -Body @{ filter = @{ 2024 = 1 } } -ErrorAction SilentlyContinue -ErrorVariable failed
+            $result | Should -BeNullOrEmpty
+            $failed.Count | Should -Be 1
+            $failed[0].FullyQualifiedErrorId | Should -Be "BodyNotValid,Invoke-NotionApiCall"
+            $sent.Count | Should -Be 0
+        }
+
+        It "Returns the answer when the log file cannot be written" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "page"; id = "p1" }))
+            $page = Invoke-NotionApiCall "/pages" -Method POST -FileName (Join-Path $TestDrive "missing" "a.log") -ErrorAction Stop -ErrorVariable failed -WarningVariable said -WarningAction SilentlyContinue
+            $page.id | Should -Be "p1"
+            $failed.Count | Should -Be 0
+            "$said" | Should -Match "a\.log"
         }
 
         It "Handles an answer that is no JSON" {

@@ -24,6 +24,10 @@ function Invoke-NotionHttpRequest
     .PARAMETER Form
         The fields of a multipart/form-data request, for example a file. (Optional)
 
+    .PARAMETER TimeoutSeconds
+        How long to wait for the answer. Notion itself gives up after 60 seconds. The default is 90 seconds, and 15 minutes
+        for a form, because sending a file takes time.
+
     .EXAMPLE
         Invoke-NotionHttpRequest -Uri "https://api.notion.com/v1/users/me" -Method GET -Headers $headers
 
@@ -44,7 +48,9 @@ function Invoke-NotionHttpRequest
         [Parameter(HelpMessage = "The request body as JSON")]
         [string]$Body,
         [Parameter(HelpMessage = "The fields of a multipart/form-data request")]
-        [System.Collections.IDictionary]$Form
+        [System.Collections.IDictionary]$Form,
+        [Parameter(HelpMessage = "The time limit in seconds")]
+        [int]$TimeoutSeconds = $PSBoundParameters.ContainsKey("Form") ? 900 : 90
     )
 
     $request = @{
@@ -54,6 +60,7 @@ function Invoke-NotionHttpRequest
         # A refused request is an answer like any other, not an error of PowerShell.
         SkipHttpErrorCheck = $true
         ErrorAction        = "Stop"
+        TimeoutSec         = $TimeoutSeconds
         # The module writes its own, shorter line for each request.
         Verbose            = $false
         Debug              = $false
@@ -72,18 +79,16 @@ function Invoke-NotionHttpRequest
         }
     }
     $answer = [pscustomobject]@{ StatusCode = 0; RetryAfter = $null; Content = $null; Exception = $null }
-    try
+    $response = Invoke-NotionQuietly -ScriptBlock { param ($request) Invoke-WebRequest @request } -ArgumentList $request
+    if ($response -is [System.Management.Automation.ErrorRecord])
     {
-        $response = Invoke-WebRequest @request
-    }
-    catch
-    {
-        $answer.Exception = $_.Exception
-        # Invoke-NotionApiCall reports the failure. A second record of it in $Error would only be in the way.
-        while ($global:Error.Count -and ($global:Error[0].TargetObject -is [System.Net.Http.HttpRequestMessage] -or $global:Error[0].Exception -eq $answer.Exception))
+        # Only the reason: .NET quotes a header that it cannot send.
+        $reason = $response.Exception.Message
+        foreach ($value in $Headers.Values)
         {
-            $global:Error.RemoveAt(0)
+            $reason = $reason.Replace([string]$value, "...").Replace(([string]$value -replace "^Bearer "), "...")
         }
+        $answer.Exception = [System.Net.Http.HttpRequestException]::new($reason)
         return $answer
     }
 
@@ -97,15 +102,12 @@ function Invoke-NotionHttpRequest
     $text = [System.Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray())
     if ($text)
     {
-        try
+        $content = Invoke-NotionQuietly -ScriptBlock { param ($text) , (ConvertFrom-NotionJson -Json $text) } -ArgumentList $text
+        $isUnreadable = $content -is [System.Management.Automation.ErrorRecord]
+        $answer.Content = $isUnreadable ? $text : $content
+        if ($isUnreadable)
         {
-            $answer.Content = ConvertFrom-NotionJson -Json $text
-        }
-        catch
-        {
-            Write-Verbose "The answer is not JSON: $($_.Exception.Message)"
-            $global:Error.RemoveAt(0)
-            $answer.Content = $text
+            Write-Verbose "The answer is not JSON."
         }
     }
     return $answer
