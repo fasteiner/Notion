@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
   ask any more.
 - The page commands take pages and IDs from the pipeline.
+- **Breaking:** in `Update-NotionPage`, only `-PageId` can be given without its name, and `$null` for the
+  title, the icon or the cover clears it. Check variables that can be empty.
 - `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
   cover (`$null`). `notion_page` has `is_locked`.
 - `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
@@ -51,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `-Title` takes numbers and other plain values as text.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
 - A partial page no longer gets the current time as `created_time` and `last_edited_time`.
 - `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be

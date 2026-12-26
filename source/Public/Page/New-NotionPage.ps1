@@ -29,7 +29,8 @@ function New-NotionPage
         The cover image of the page: the URL of an image or a file object (see New-NotionFile).
 
     .PARAMETER Title
-        The title of the page: a text or rich text objects. It replaces a title given in the properties.
+        The title of the page: a text or rich text objects. Other plain values, such as a number, become a text.
+        It replaces a title given in the properties.
 
     .INPUTS
         [notion_page], [notion_database], [notion_parent]
@@ -91,55 +92,17 @@ function New-NotionPage
             {
                 throw "The parent has to be a page, a database or a parent object (see New-NotionParent)."
             }
-            $body = @{ parent = $parentObject }
-
-            $pageProperties = [notion_pageproperties]::ConvertFromObject($Properties)
-            $request = $pageProperties.ToRequest()
-            $skipped = $pageProperties.GetSkipped()
-            foreach ($entry in $pageProperties.GetEnumerator())
+            $values = @{ TitleOnly = $parentObject.type -eq 'page_id' }
+            foreach ($name in 'Properties', 'Title', 'Icon', 'Cover')
             {
-                $isTitle = $entry.Value -is [notion_title_page_property]
-                if ($isTitle -and $Title)
+                if ($null -ne $PSBoundParameters[$name])
                 {
-                    $request.Remove($entry.Key)
-                    $skipped = $skipped.Where({ $_ -cne $entry.Key })
-                }
-                elseif (-not $isTitle -and $parentObject.type -eq 'page_id' -and $request.ContainsKey($entry.Key))
-                {
-                    # A page below a page has only a title
-                    $request.Remove($entry.Key)
-                    $skipped += $entry.Key
+                    $values[$name] = $PSBoundParameters[$name]
                 }
             }
-            if ($Title)
-            {
-                # The title property can have any name, but its id is always "title"
-                $request['title'] = [notion_title_page_property]::new($Title).ToRequest()
-            }
-            $body.properties = $request
-            if ($skipped)
-            {
-                Write-Warning "These properties cannot be set for the new page: $(($skipped | Sort-Object) -join ', ')"
-            }
-
-            if ($Icon)
-            {
-                $iconObject = [notion_icon]::ConvertFromObject($Icon)
-                if (-not $iconObject)
-                {
-                    throw "The icon cannot be used."
-                }
-                $body.icon = $iconObject | Remove-NullValuesFromObject
-            }
-            if ($Cover)
-            {
-                $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
-                if (-not $coverObject)
-                {
-                    throw "The cover cannot be used."
-                }
-                $body.cover = $coverObject | Remove-NullValuesFromObject
-            }
+            $body = ConvertTo-NotionPageRequest @values
+            $body.parent = $parentObject
+            $body.properties ??= @{}
 
             [notion_block[]]$blocks = foreach ($child in $Children)
             {

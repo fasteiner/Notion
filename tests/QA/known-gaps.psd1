@@ -81,13 +81,11 @@
         'Connect-Notion #1'
         'ConvertTo-NotionObject #1'
         'Get-NotionBlock #2'
-        'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
         'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
         'Invoke-NotionApiCall #1'
         'Move-NotionDatabaseToArchive #1'
-        'Move-NotionPageToArchive #1'
         'New-NotionBulletedListItemBlock #2'
         'New-NotionColumnBlock #1'
         'New-NotionColumnListBlock #1'
@@ -106,9 +104,7 @@
         'Remove-NotionDatabaseProperty #2'
         'Remove-NotionDatabaseProperty #3'
         'Remove-NotionDatabaseProperty #4'
-        'Remove-NotionPage #1'
         'Update-NotionBlock #1'
-        'Home.md #2'
     )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(

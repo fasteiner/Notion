@@ -10,10 +10,11 @@ function Update-NotionPage
         Only what is given is changed.
 
     .PARAMETER PageId
-        The ID of the page to change. Pages can be piped in.
+        The ID of the page to change. IDs and pages can be piped in.
 
     .PARAMETER Title
-        The new title: a text or rich text objects. An empty text clears the title.
+        The new title: a text or rich text objects. Other plain values, such as a number, become a text.
+        $null or an empty text clears the title.
 
     .PARAMETER Properties
         The new values as a hashtable: the name of the property and its value. A value of $null in the field of
@@ -38,24 +39,24 @@ function Update-NotionPage
         The new cover: the URL of an image or a file object. $null removes the cover.
 
     .INPUTS
-        [notion_page]
+        [notion_page], [string]
 
     .OUTPUTS
         [notion_page]
         The changed page. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-        Update-NotionPage -PageId $id -Title "New title" -Properties @{ Price = @{ type = "number"; number = 2.5 } }
+        Update-NotionPage -PageId $pageId -Title "New title" -Properties @{ Price = @{ type = "number"; number = 2.5 } }
 
         Changes the title and one property.
 
     .EXAMPLE
-        Get-NotionPage -PageId $id | Update-NotionPage -Icon $null -Cover $null -IsLocked $true
+        Get-NotionPage -PageId $pageId | Update-NotionPage -Icon $null -Cover $null -IsLocked $true
 
         Removes icon and cover of the piped page and locks it.
 
     .EXAMPLE
-        Update-NotionPage -PageId $id -EraseContent -Confirm:$false
+        Update-NotionPage -PageId $pageId -EraseContent -Confirm:$false
 
         Deletes the content of the page without asking.
 
@@ -66,7 +67,7 @@ function Update-NotionPage
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_page])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to change")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to change")]
         [Alias("Id")]
         [ValidateNotNullOrEmpty()]
         [string]$PageId,
@@ -99,54 +100,25 @@ function Update-NotionPage
         [object]$Cover
     )
 
+    begin
+    {
+        # "Yes to All" counts for all pages of the pipeline
+        $eraseAnswer = @{}
+        $trashAnswer = @{}
+    }
     process
     {
-        $body = @{}
         try
         {
-            $pageProperties = [notion_pageproperties]::ConvertFromObject($Properties)
-            $request = $pageProperties.ToRequest()
-            $skipped = $pageProperties.GetSkipped()
-            if ($PSBoundParameters.ContainsKey('Title'))
+            $values = @{}
+            foreach ($name in 'Properties', 'Title', 'Icon', 'Cover')
             {
-                # The title property can have any name, but its id is always "title"
-                foreach ($entry in $pageProperties.GetEnumerator())
+                if ($PSBoundParameters.ContainsKey($name))
                 {
-                    if ($entry.Value -is [notion_title_page_property])
-                    {
-                        $request.Remove($entry.Key)
-                        $skipped = $skipped.Where({ $_ -cne $entry.Key })
-                    }
+                    $values[$name] = $PSBoundParameters[$name]
                 }
-                $request['title'] = [notion_title_page_property]::new($Title.Where({ $_ })).ToRequest()
             }
-            if ($request.get_Count() -gt 0)
-            {
-                $body.properties = $request
-            }
-            if ($skipped)
-            {
-                Write-Warning "These properties cannot be changed with this module: $(($skipped | Sort-Object) -join ', ')"
-            }
-
-            if ($PSBoundParameters.ContainsKey('Icon'))
-            {
-                $iconObject = [notion_icon]::ConvertFromObject($Icon)
-                if ($null -ne $Icon -and $null -eq $iconObject)
-                {
-                    throw "The icon cannot be used."
-                }
-                $body.icon = $iconObject ? ($iconObject | Remove-NullValuesFromObject) : $null
-            }
-            if ($PSBoundParameters.ContainsKey('Cover'))
-            {
-                $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
-                if ($null -ne $Cover -and $null -eq $coverObject)
-                {
-                    throw "The cover cannot be used."
-                }
-                $body.cover = $coverObject ? ($coverObject | Remove-NullValuesFromObject) : $null
-            }
+            $body = ConvertTo-NotionPageRequest @values
         }
         catch
         {
@@ -177,9 +149,16 @@ function Update-NotionPage
         }
 
         $target = "Page $PageId"
-        $action = "Change $(($body.Keys | Sort-Object) -join ', ')"
-        $confirmed = ($body.in_trash -or $body.erase_content) ? (Confirm-NotionHighImpact -Target $target -Action $action) : $PSCmdlet.ShouldProcess($target, $action)
-        if (-not $confirmed)
+        if ($body.erase_content -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Delete all blocks' -Answer $eraseAnswer))
+        {
+            return
+        }
+        if ($body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Move to trash' -Answer $trashAnswer))
+        {
+            return
+        }
+        $changes = ($body.Keys.Where({ $_ -ne 'erase_content' -and -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
+        if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
         {
             return
         }
