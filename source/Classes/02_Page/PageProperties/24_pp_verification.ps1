@@ -43,6 +43,28 @@ class notion_verification_page_property : PagePropertiesBase
         $this.verification = [notion_verification]::new($state, $verified_by, $date)
     }
 
+    # A page that was never verified has nothing to send.
+    [bool] IsReadOnly()
+    {
+        return $null -eq $this.verification
+    }
+
+    # Sending a verification again would make this integration the one who verified the page.
+    [bool] CanWrite()
+    {
+        return $this.verification.state -eq "unverified" -or ($this.verification.state -eq "verified" -and -not $this.verification.verified_by)
+    }
+
+    [hashtable] ToRequest()
+    {
+        $request = @{ state = $this.verification.state }
+        if ($this.verification.date -and $this.verification.state -eq "verified")
+        {
+            $request.date = $this.verification.date.ToRequest()
+        }
+        return @{ verification = $request }
+    }
+
     static [notion_verification_page_property] ConvertFromObject($Value)
     {
         $verification_obj = [notion_verification_page_property]::new()

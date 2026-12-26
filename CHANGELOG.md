@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, lists of 25 or more people or mentions,
+  verifications by somebody.
+- Page properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
@@ -55,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
 
 - **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.

@@ -13,6 +13,21 @@ class notion_rich_text_page_property : PagePropertiesBase
         $this.rich_text += [rich_text_text]::new($text)
     }
 
+    [bool] CanWrite()
+    {
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.rich_text)
+    }
+
+    hidden [int] CountLimited()
+    {
+        return [PagePropertiesBase]::CountMentions($this.rich_text)
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ rich_text = [PagePropertiesBase]::GetTextRequest($this.rich_text) }
+    }
+
     static [notion_rich_text_page_property] ConvertFromObject($Value)
     {
         return [notion_rich_text_page_property]::new($Value.rich_text)

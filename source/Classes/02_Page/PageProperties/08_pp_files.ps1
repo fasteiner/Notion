@@ -8,6 +8,22 @@ class notion_files_page_property : PagePropertiesBase
         $this.files = @(foreach ($file in $files) { [notion_file]::ConvertFromObject($file) })
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{
+            files = @(foreach ($file in $this.files)
+                {
+                    $kind = [string]$file.type
+                    $request = @{ type = $kind; $kind = @{ url = $file.$kind.url } }
+                    if ($file.name)
+                    {
+                        $request.name = $file.name
+                    }
+                    $request
+                })
+        }
+    }
+
     static [notion_files_page_property] ConvertFromObject($Value)
     {
         return [notion_files_page_property]::new($Value.files)
