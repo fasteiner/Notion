@@ -31,7 +31,8 @@ The result on a page is a [notion_rollup](../../General/17_rollup.md).
 ```
 
 The function, the relation and the property are needed, the last two by name or by id. If a name and an id are set,
-the name is sent. Notion refuses a request that renames the relation and changes its rollup at the same time.
+the name is sent. If one request renames the relation and changes the rollup, the rollup needs the new name of the relation.
+A rollup that was read still has the old one.
 
 ## Related Classes
 

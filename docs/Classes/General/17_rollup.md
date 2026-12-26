@@ -49,7 +49,7 @@ This is the result of a rollup on a page. Its definition in the database is a
 [notion_rollup_database_property](../Database/DatabaseProperties/18_dp_rollup.md).
 
 - `$number` and `$date` are `$null` if there is no result.
-- `$array` holds page properties without an id, for example `$rollup.array[0].number`.
+- `$array` holds page properties, for example `$rollup.array[0].number`.
 - `notion_rollup_unsupported`: Notion did not calculate the result. `Get-NotionPageProperty` then returns the values of the
   related pages in `$array`.
 - `notion_rollup_incomplete`: there are more pages to read. `Get-NotionPageProperty` reads all of them.
