@@ -219,7 +219,7 @@ Describe "ConvertTo-NotionObject" {
 
         $result = $list | ConvertTo-NotionObject
 
-        $result.ForEach({ $_.GetType().Name }) | Should -Be @("notion_unsupported_object", "notion_user")
+        $result.ForEach({ $_.GetType().Name }) | Should -Be @("notion_unsupported_object", "notion_people_user")
         $result[0].original_type | Should -Be "comment"
         $result[0].raw.id | Should -Be "c1"
     }
