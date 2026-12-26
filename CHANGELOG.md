@@ -16,7 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the language and so on. Before, they went back to their default. (#164)
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
   a long message of the API. (#164)
-
 - A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
   `date = @{ start = '2026-01-01'; finish = '2026-02-01' }`. This goes for blocks, page properties and database properties. (#164)
 - A bookmark, an embed or an equation with its content in a wrong field, and an entry of `people` or `relation` without an id,
