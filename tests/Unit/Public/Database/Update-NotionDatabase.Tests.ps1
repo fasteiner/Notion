@@ -216,12 +216,12 @@ Describe 'The example of Update-NotionDatabase that adds an option' {
         $databaseId = 'd1'
 
         # The answer of Notion for a database with one select property.
-        function Add-Database ([string]$PropertyName)
+        function Add-Database ([string]$PropertyName, [string]$Type = 'select')
         {
             Add-NotionTestResponse -Body @{
                 object = 'database'; id = 'd1'; title = @(); description = @()
                 parent = @{ type = 'page_id'; page_id = 'p1' }
-                properties = @{ $PropertyName = @{ id = 'a'; name = $PropertyName; type = 'select'; select = @{ options = @(@{ id = 'o1'; name = 'Bread'; color = 'red' }) } } }
+                properties = @{ $PropertyName = @{ id = 'a'; name = $PropertyName; type = $Type; $Type = @{ options = @(@{ id = 'o1'; name = 'Bread'; color = 'red' }) } } }
             }
         }
     }
@@ -242,6 +242,15 @@ Describe 'The example of Update-NotionDatabase that adds an option' {
     It 'Should change nothing when the property has another name' {
         Add-Database -PropertyName 'aisle'
         Add-Database -PropertyName 'aisle'
+
+        { & ([scriptblock]::Create($code)) } | Should -Throw '*Aisle*'
+
+        @(Get-NotionTestRequest).Method | Should -Be @('GET')
+    }
+
+    It 'Should change nothing when the property is of another type' {
+        Add-Database -PropertyName 'Aisle' -Type 'multi_select'
+        Add-Database -PropertyName 'Aisle' -Type 'multi_select'
 
         { & ([scriptblock]::Create($code)) } | Should -Throw '*Aisle*'
 
