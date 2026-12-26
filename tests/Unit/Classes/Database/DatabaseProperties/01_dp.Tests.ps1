@@ -78,6 +78,43 @@ InModuleScope -ModuleName $global:moduleName {
             }
         }
     
+        Context "Removing a property" {
+            It "Should write a property that is to be removed as null" {
+                $dbProperties = [notion_databaseproperties]::new()
+                $dbProperties.MarkForRemoval("Old")
+
+                $dbProperties | ConvertTo-Json -Compress | Should -BeExactly '{"Old":null}'
+                $dbProperties.GetRemovals() | Should -Be "Old"
+            }
+
+            It "Should keep an explicit null" {
+                $dbProperties = [notion_databaseproperties]::ConvertFromObject(@{ Old = $null })
+
+                $dbProperties.GetRemovals() | Should -Be "Old"
+            }
+
+            It "Should not turn a property it cannot convert into a removal" {
+                $dbProperties = [notion_databaseproperties]::ConvertFromObject(
+                    @{ New = @{ type = "not_known_yet"; not_known_yet = @{} } }) 2>$null
+
+                $dbProperties.ContainsKey("New") | Should -BeFalse
+                $dbProperties.GetRemovals() | Should -BeNullOrEmpty
+            }
+        }
+
+        Context "Names that a hashtable uses itself" {
+            It "Should keep a property named <_>" -ForEach "Count", "Keys", "SyncRoot" {
+                $json = '{"' + $_ + '":{"id":"abc","name":"' + $_ + '","type":"number","number":{"format":"euro"}}}'
+
+                $dbProperties = [notion_databaseproperties]::ConvertFromObject(($json | ConvertFrom-Json))
+
+                $dbProperties.ContainsKey($_) | Should -BeTrue
+                $dbProperties[$_].number.format | Should -Be "euro"
+                $written = $dbProperties | ConvertTo-Json -Depth 5 -EnumsAsStrings | ConvertFrom-Json -AsHashtable
+                $written[$_].number.format | Should -Be "euro"
+            }
+        }
+
         Context "ConvertFromObject Tests" {
             It "Should convert from hashtable correctly" {
                 $mockHashtable = @{

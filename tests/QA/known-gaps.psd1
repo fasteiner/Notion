@@ -12,7 +12,6 @@
         'Add-NotionLogToFile'
         'Add-NotionPageToDatabase'
         'Disconnect-Notion'
-        'Edit-NotionDatabase'
         'Get-NotionBlock'
         'Get-NotionBlockChildren'
         'Get-NotionDatabase'
@@ -29,7 +28,6 @@
         'Remove-DefaultPropertyNames'
         'Remove-NotionBlock'
         'Remove-NotionDatabase'
-        'Remove-NotionDatabaseProperty'
         'Remove-NotionPage'
         'Remove-NullValuesFromObject'
         'Restore-NotionDatabase'
@@ -92,7 +90,6 @@
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
             'Disconnect-Notion'
-            'Edit-NotionDatabase'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
             'Get-NotionDatabase'
@@ -122,7 +119,6 @@
             'Remove-DefaultPropertyNames'
             'Remove-NotionBlock'
             'Remove-NotionDatabase'
-            'Remove-NotionDatabaseProperty'
             'Remove-NotionPage'
             'Remove-NullValuesFromObject'
             'Restore-NotionDatabase'
@@ -140,9 +136,6 @@
         )
         PSPossibleIncorrectComparisonWithNull = @(
             'Connect-Notion'
-        )
-        PSShouldProcess = @(
-            'Remove-NotionDatabaseProperty'
         )
         PSUseBOMForUnicodeEncodedFile = @(
             'ConvertTo-NotionObject'
