@@ -12,7 +12,9 @@ class notion_rollup
     # [notion_rollup]::Create("number", "sum", 5)
     static [notion_rollup] Create($type, $function, $data)
     {
-        return [notion_rollup]::ConvertFromObject(@{ type = $type; function = $function; $type = $data })
+        # As text: an enum value as a key is not found by the name of the field.
+        $kind = [string]$type
+        return [notion_rollup]::ConvertFromObject(@{ type = $kind; function = $function; $kind = $data })
     }
 
     # Factory method to convert from generic object to specific notion_rollup derived class

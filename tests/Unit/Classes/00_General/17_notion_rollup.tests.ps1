@@ -22,6 +22,13 @@ Describe 'notion_rollup' {
         $rollup | ForEach-Object $Read | Should -Be $Expected
     }
 
+    It 'takes the type and the function as enum values, too' {
+        $rollup = [notion_rollup]::Create([notion_rollup_type]::number, [notion_rollup_function_type]::sum, 5)
+        $rollup.number | Should -Be 5
+        $rollup.function | Should -Be 'sum'
+        [notion_rollup_page_property]::new(@{ start = '2026-09-15' }, [notion_rollup_function_type]::latest_date, [notion_rollup_type]::date).rollup.date.start | Should -Be '2026-09-15'
+    }
+
     It 'refuses <Case>' -ForEach @(
         @{ Case = 'an unknown type'; Type = 'text'; Function = 'sum' }
         @{ Case = 'an unknown function'; Type = 'number'; Function = 'summ' }
