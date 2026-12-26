@@ -124,6 +124,7 @@ Describe 'New-NotionStatusDatabaseProperty' {
         @{ Given = 'in Progress'; Sent = 'In progress' }
     ) {
         (New-NotionStatusDatabaseProperty -Name 'A' -Group $Given).ToRequest().status.options[0].group | Should -BeExactly $Sent
+        (@{ name = 'A'; group = $Given } | New-NotionStatusDatabaseProperty).ToRequest().status.options[0].group | Should -BeExactly $Sent
         (New-NotionDatabaseProperty -Type status -Name 'A' -Group $Given).ToRequest().status.options[0].group | Should -BeExactly $Sent
     }
 

@@ -86,6 +86,11 @@ function ConvertTo-NotionOption
     {
         $option.group = $Group
     }
+    if ($option.group -and -not ($InputObject -is [notion_status_option] -and $InputObject.group -ceq $InputObject.read_group))
+    {
+        # Notion refuses another case. A group that was read stays, it can have a name of its own.
+        $option.group = @('To-do', 'In progress', 'Complete').Where({ $_ -eq $option.group }, 'First')[0] ?? $option.group
+    }
     if ($InputObject -is [notion_status_option])
     {
         # Shows whether the group was changed after reading. A name of its own is refused by Notion.
