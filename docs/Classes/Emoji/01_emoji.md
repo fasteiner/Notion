@@ -1,6 +1,6 @@
 # Emoji
 
-[API Reference](https://developers.notion.com/reference/notion_emoji-object)
+[API Reference](https://developers.notion.com/reference/emoji-and-icon)
 
 ```mermaid
 classDiagram

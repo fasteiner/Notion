@@ -50,6 +50,22 @@ Describe 'ConvertTo-NotionOption' {
         }
     }
 
+    It 'Should leave a group alone that was read, it can have a name of its own' {
+        InModuleScope Notion {
+            $option = [notion_status_option]::ConvertFromObject(@{ id = 'o1'; name = 'A'; group = 'complete'; read_group = 'complete' })
+            (ConvertTo-NotionOption -InputObject $option).group | Should -BeExactly 'complete'
+            $option.group = 'to-do'
+            (ConvertTo-NotionOption -InputObject $option).group | Should -BeExactly 'To-do'
+        }
+    }
+
+    It 'Should send -Group as Notion writes it for an option that was read without a group' {
+        InModuleScope Notion {
+            $option = [notion_status_option]::ConvertFromObject(@{ id = 'o1'; name = 'A' })
+            (ConvertTo-NotionOption -InputObject $option -Group 'complete').group | Should -BeExactly 'Complete'
+        }
+    }
+
     It 'Should not change the given object' {
         InModuleScope Notion {
             $given = @{ name = 'Low' }

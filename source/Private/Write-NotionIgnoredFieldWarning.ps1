@@ -61,10 +61,9 @@ function Write-NotionIgnoredFieldWarning
         {
             Write-NotionIgnoredFieldWarning -Value $Value.$field -Result $Result.$field -Name "$Name.$field"
         }
-        elseif ($field -in 'object', 'type' -or ($Value.$field -is [array] -and $Value.$field.Count -eq 0) -or
-            ($field -eq 'data_source_id' -and $Value.database_id))
+        elseif ($field -in 'object', 'type' -or ($Value.$field -is [array] -and $Value.$field.Count -eq 0))
         {
-            # Nothing is lost: an empty list, and the second ID that Notion returns for the target of a relation
+            # Nothing is lost with an empty list, such as the merged cells that Notion returns for every table
             continue
         }
         else

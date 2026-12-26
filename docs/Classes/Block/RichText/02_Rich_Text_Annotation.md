@@ -4,7 +4,7 @@
 
 ```mermaid
 classDiagram
-    class annotation {
+    class notion_annotation {
         [bool] $bold = $false
         [bool] $italic = $false
         [bool] $strikethrough = $false

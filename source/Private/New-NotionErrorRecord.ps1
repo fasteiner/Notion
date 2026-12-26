@@ -40,6 +40,7 @@ function New-NotionErrorRecord
     $status = $Response.StatusCode
     $code = $Response.Content.code
     $explanation = $Response.Content.message
+    $sourceIds = $null
     if ($Response.Exception)
     {
         $id = "NotionConnectionFailed"
@@ -69,6 +70,12 @@ function New-NotionErrorRecord
         $message = "Notion answered with HTTP error $status"
         $message += $code ? " ($code)" : ""
         $message += $explanation ? ": $explanation" : "."
+        if ($Response.Content.additional_data.error_type -eq "multiple_data_sources_for_database")
+        {
+            $sourceIds = @($Response.Content.additional_data.child_data_source_ids)
+            $databaseId = $Response.Content.additional_data.database_id
+            $message += " The database has the data sources $($sourceIds -join ', '). Get-NotionDataSource -DatabaseId $databaseId returns them, Get-NotionDatabaseEntry and New-NotionPage take one of them."
+        }
     }
 
     $target = [pscustomobject]@{
@@ -78,6 +85,10 @@ function New-NotionErrorRecord
         Code      = $code
         Message   = $explanation
         RequestId = $Response.Content.request_id
+    }
+    if ($sourceIds)
+    {
+        $target | Add-Member -MemberType NoteProperty -Name "DataSourceIds" -Value $sourceIds
     }
     return [System.Management.Automation.ErrorRecord]::new(
         [System.Net.Http.HttpRequestException]::new($message),

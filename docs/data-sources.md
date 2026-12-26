@@ -1,6 +1,6 @@
 # Data sources: design
 
-> **Being built.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0. The classes are there, the commands follow.
+> **Being built.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0. Stage 1 is done.
 
 Since API version `2025-09-03`, a Notion database is a container for one or more **data sources**. The columns and the pages belong to a data source. This page says how the module supports them without breaking what works today.
 
@@ -57,6 +57,8 @@ Also checked, with a database made for it with two data sources:
 | The error for several data sources | names the ids and `Get-NotionDataSource -DatabaseId` |
 
 `Get-NotionDatabase` on a database with several data sources writes this error. It does not return a database without columns, because a later change could be based on it.
+
+A page read with `Get-NotionPage` has the database as its parent, because that command stays on the old version. A page read from a data source has the data source, so `New-NotionPage -Parent $page.parent` copies it to the same place. A copy into a database with several data sources is refused by Notion.
 
 ## Stage 2: write
 
