@@ -302,6 +302,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** the classes `notion_unfurl_attribute`, `notion_sub_type_unfurl_attribute`,
+  `notion_sub_type_child_unfurl_attribute` and `notion_section_unfurl_attribute`. No command used them.
 - **Breaking:** `[rich_text]::ConvertFromMarkdown()`, which created text the API rejects and lost characters.
 - `ToJson()` of `rich_text_mention` and `rich_text_mention_database`, which always failed.
 - `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
