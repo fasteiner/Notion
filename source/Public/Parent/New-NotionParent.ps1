@@ -9,7 +9,7 @@ function New-NotionParent
         It says where a new page or database is created. All types except workspace need an ID.
 
     .PARAMETER Type
-        The type of the parent (notion_parent_type) Values are: database_id, page_id, workspace, block_id.
+        The type of the parent (notion_parent_type) Values are: database_id, data_source_id, page_id, workspace, block_id.
 
     .PARAMETER Id
         The ID of the page, database or block. The workspace has none.
@@ -37,7 +37,7 @@ function New-NotionParent
     [OutputType([notion_parent])]
     param (
         [Parameter(Mandatory = $true, Position = 0)]
-        [ValidateSet("database_id", "page_id", "workspace", "block_id")]
+        [ValidateSet("database_id", "data_source_id", "page_id", "workspace", "block_id")]
         [string]$Type,
 
         [Parameter(Position = 1)]

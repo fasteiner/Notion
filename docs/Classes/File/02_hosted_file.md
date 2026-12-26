@@ -12,6 +12,7 @@ classDiagram
 
     class notion_hosted_file {
         [notion_hosted_file_structure]$file
+        [rich_text[]]$caption
         ConvertFromObject()
     }
     `notion_file` --|> `notion_hosted_file`:inherits

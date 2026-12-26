@@ -12,6 +12,13 @@ class notion_parent
         $this.type = $type
     }
 
+    # The parent as the API takes it: the type and its id, without what Notion only returns
+    [hashtable] ToRequest()
+    {
+        $field = [string]$this.type
+        return @{ type = $field; $field = $this.$field }
+    }
+
     static [notion_parent] Create([notion_parent_type]$type, [string]$id)
     {
         $parent = $null

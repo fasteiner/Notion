@@ -39,7 +39,7 @@ class notion_database
     [hashtable] ToRequest()
     {
         $request = @{
-            parent     = $this.parent
+            parent     = $this.parent.ToRequest()
             properties = $this.properties.ToRequest()
         }
         if ($this.title)
