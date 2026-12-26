@@ -118,6 +118,7 @@ script may have to change.
 
 ### Added
 
+- **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
 - **License:** the module is under the [MIT license](https://github.com/fasteiner/Notion/blob/main/LICENSE) now.
 - **Query a database:** `Get-NotionDatabaseEntry` with `-Filter`, `-Sort`, `-Property` and `-First`. `New-NotionFilter` and
   `New-NotionSort` create filters and sorts; a hashtable in the format of the API works too. An empty filter is refused,
