@@ -27,6 +27,13 @@ This page describes how the module is built and what every change has to follow.
 
 Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top level `children`. It also rejects a link that is a plain string, a top level `title` of a page and an empty string as the end of a date.
 
+### Properties in requests
+
+- A property returns only the field of its type, for example `@{ select = @{ name = 'Open' } }`. An empty value is an explicit `$null`, because that clears the field in Notion.
+- `notion_pageproperties` and `notion_databaseproperties` use the name of the column as the key. Read-only types (formula, rollup, created and last edited values, unique id, button) and unknown types are left out.
+- `GetSkipped()` returns the names of unknown columns that were left out. The command turns them into a warning.
+- Do not send the result through `Remove-NullValuesFromObject`, it would drop the explicit `$null`.
+
 ### Example
 
 ```powershell
