@@ -53,6 +53,15 @@ Describe 'New-NotionDatabase' {
         $sent.is_inline | Should -BeTrue
     }
 
+    It 'Should send the description of a property' {
+        $null = New-NotionDatabase -Parent $parent -Properties @{
+            Name  = New-NotionDatabaseProperty -Type title
+            Price = New-NotionDatabaseProperty -Type number -PropertyDescription 'Net price'
+        }
+
+        (Get-NotionTestRequest).Body.properties.Price.description | Should -Be 'Net price'
+    }
+
     It 'Should make a title property when no properties are given' {
         $null = New-NotionDatabase -Parent $parent -Title 'A'
 

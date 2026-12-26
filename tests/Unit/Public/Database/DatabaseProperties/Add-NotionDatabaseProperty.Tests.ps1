@@ -124,6 +124,32 @@ Describe 'Add-NotionDatabaseProperty' {
         $source['Kind'].select.options[0].id | Should -Be '1'
     }
 
+    It 'Should send the description of the property, given <Name>' -ForEach @(
+        @{ Name = 'as a parameter'; Definition = { New-NotionNumberDatabaseProperty }; Arguments = @{ PropertyDescription = 'Net price' }; Expected = 'Net price' }
+        @{ Name = 'in the definition'; Definition = { New-NotionDatabaseProperty -Type number -PropertyDescription 'Net price' }; Arguments = @{}; Expected = 'Net price' }
+        @{ Name = 'in both, the parameter counts'; Definition = { New-NotionDatabaseProperty -Type number -PropertyDescription 'Old' }; Arguments = @{ PropertyDescription = 'New' }; Expected = 'New' }
+        @{ Name = 'as null, the definition counts'; Definition = { New-NotionDatabaseProperty -Type number -PropertyDescription 'Old' }; Arguments = @{ PropertyDescription = $null }; Expected = 'Old' }
+    ) {
+        $property = & $Definition
+        $before = $property.description
+
+        $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property $property @Arguments
+
+        (Get-SentChange).Body.properties.Price.description | Should -Be $Expected
+        $property.description | Should -Be $before
+    }
+
+    It 'Should take the description of piped objects, and not that of a piped database' {
+        $null = [pscustomobject]@{ PropertyName = 'A'; Property = New-NotionCheckboxDatabaseProperty; PropertyDescription = 'About A' } | Add-NotionDatabaseProperty -DatabaseId 'd1'
+        (Get-SentChange).Body.properties.A.description | Should -Be 'About A'
+
+        Clear-NotionTestServer
+        1..2 | ForEach-Object { Add-NotionTestResponse -Body $response }
+        $database = InModuleScope Notion { $database = [notion_database]::new(); $database.id = 'd1'; $database.description = [rich_text_text]::new('About the database'); $database }
+        $null = $database | Add-NotionDatabaseProperty -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty)
+        (Get-SentChange).Body.properties.A.PSObject.Properties.Name | Should -Be 'checkbox'
+    }
+
     It 'Should add a property' {
         $database = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property (New-NotionNumberDatabaseProperty -Format euro)
 
