@@ -72,25 +72,16 @@ function New-NotionRelationDatabaseProperty
         [string]$SyncedPropertyName
     )
 
-    begin
-    {
-        $found = $false
-    }
     process
     {
-        $found = $true
         # Only a relation that both databases show has a matching property
         $synced = $SyncedPropertyId -or $SyncedPropertyName
         $type = $PSBoundParameters.ContainsKey('RelationType') ? $RelationType : ($synced ? 'dual_property' : 'single_property')
         if ($synced -and $type -eq 'single_property')
         {
-            # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
-            # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
-            # SilentlyContinue would ignore the throw.
-            $ErrorActionPreference = 'Stop'
-            throw [System.Management.Automation.ErrorRecord]::new(
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("-SyncedPropertyId and -SyncedPropertyName need the relation type dual_property."),
-                    "SyncedPropertyNeedsDual,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, ($DatabaseId ? $DatabaseId : $DataSourceId))
+                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, ($DatabaseId ? $DatabaseId : $DataSourceId)))
         }
         # A data source from the pipeline has an id like a database
         $sourceId = $MyInvocation.ExpectingInput -and $_ -is [notion_data_source] ? $_.id : $DataSourceId
@@ -100,17 +91,5 @@ function New-NotionRelationDatabaseProperty
             $property.relation.data_source_id = $sourceId
         }
         $property
-    }
-    end
-    {
-        if (-not $found)
-        {
-            # Nothing was piped in, for example because the database could not be read. Without an error the definition
-            # would be $null, and null means "remove the property" to Notion.
-            $ErrorActionPreference = 'Stop'
-            throw [System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("A relation needs the other database, but nothing was piped in."),
-                    "DatabaseMissing,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $null)
-        }
     }
 }

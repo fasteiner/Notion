@@ -91,9 +91,6 @@ function New-NotionStatusDatabaseProperty
     end
     {
         $property = [notion_status_database_property]::new()
-        # An error has to end everything around this command, too. Else @{ Total = if (...) { ... } } would go on with $null,
-        # which removes the property.
-        $ErrorActionPreference = 'Stop'
         Add-NotionPropertyOption -Property $property -Option $options -Parameter $PSBoundParameters -Cmdlet $PSCmdlet
         $property
     }

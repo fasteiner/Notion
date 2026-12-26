@@ -92,11 +92,7 @@ function New-NotionRichTextAnnotation
         catch
         {
             # Ends the statement of the caller, too. Else the text would lose its format.
-            # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
-            # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
-            # SilentlyContinue would ignore the throw.
-            $ErrorActionPreference = 'Stop'
-            throw $_
+            $PSCmdlet.ThrowTerminatingError($_)
         }
     }
     elseif ($PSCmdlet.ParameterSetName -eq 'WithProperties')

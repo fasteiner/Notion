@@ -48,10 +48,6 @@ function New-NotionRichTextEquation
     catch
     {
         # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
-        # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
-        # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
-        # SilentlyContinue would ignore the throw.
-        $ErrorActionPreference = 'Stop'
-        throw $_
+        $PSCmdlet.ThrowTerminatingError($_)
     }
 }

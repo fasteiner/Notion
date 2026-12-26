@@ -85,6 +85,8 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
 | `Get-NotionPageProperty` returned one object for each part. | It returns one complete property, and for a rollup its result. |
 
+In a property of a page, `$null` still clears the value, because that is how Notion does it. A text command that fails returns nothing, so with `rich_text = if ($done) { New-NotionRichText "Done" -Annotations @{ color = "grey" } }` you see the error, but the field is cleared. The same goes for a text that was kept in a variable. Create such a text first, with `-ErrorAction Stop` within `try`.
+
 ## Changed classes
 
 Only important for scripts that use the classes directly.
