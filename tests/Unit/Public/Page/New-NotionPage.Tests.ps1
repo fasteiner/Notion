@@ -103,6 +103,21 @@ Describe 'New-NotionPage' {
         $pages.id | Should -Be '59833787-2cf9-4fdf-8782-e53db20768a5'
     }
 
+    It 'Should replace the title of the properties with an empty one' {
+        $null = New-NotionPage -Parent $parent -Title '' -Properties @{ title = @{ type = 'title'; title = @(@{ type = 'text'; text = @{ content = 'Old' } }) } }
+
+        (Get-NotionTestRequest).Text | ConvertFrom-Json | Select-Object -ExpandProperty properties | ConvertTo-Json -Depth 9 -Compress | Should -Be '{"title":{"title":[]}}'
+    }
+
+    It 'Should send nothing for an icon that the module does not know' {
+        $icon = [pscustomobject]@{ type = 'unsupported'; raw = @{} }
+        InModuleScope Notion -Parameters @{ Parent = $parent; Icon = $icon } {
+            { New-NotionPage -Parent $Parent -Title 'A' -Icon $Icon -ErrorAction Stop 2>$null } | Should -Throw
+        }
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It 'Should leave out other properties below a page and warn' {
         $null = New-NotionPage -Parent $parent -Title 'A' -Properties @{ Price = @{ type = 'number'; number = 5 } } -WarningVariable warning -WarningAction SilentlyContinue
 

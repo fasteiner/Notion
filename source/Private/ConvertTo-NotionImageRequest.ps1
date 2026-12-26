@@ -51,7 +51,8 @@ function ConvertTo-NotionImageRequest
     {
         [notion_file]::ConvertFromObject($Value)
     }
-    if (-not $image)
+    # An icon of an unknown type can be read, but not sent
+    if (-not $image -or "$($image.type)" -eq 'unsupported')
     {
         throw "The $($Cover ? 'cover' : 'icon') cannot be used."
     }
