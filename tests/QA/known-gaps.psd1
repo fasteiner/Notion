@@ -77,7 +77,6 @@
         'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
         'Invoke-NotionApiCall #1'
-        'Move-NotionDatabaseToArchive #1'
         'New-NotionBulletedListItemBlock #2'
         'New-NotionColumnBlock #1'
         'New-NotionColumnListBlock #1'
@@ -92,10 +91,6 @@
         'New-NotionVideoBlock #1'
         'Remove-NotionBlock #1'
         'Remove-NotionBlock #2'
-        'Remove-NotionDatabaseProperty #1'
-        'Remove-NotionDatabaseProperty #2'
-        'Remove-NotionDatabaseProperty #3'
-        'Remove-NotionDatabaseProperty #4'
         'Update-NotionBlock #1'
     )
     ScriptAnalyzer = @{

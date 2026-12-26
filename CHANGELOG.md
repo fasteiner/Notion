@@ -64,7 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent. It moves the database to the
+  trash now.
+- The database commands return nothing after a failed request; before, it was an empty database.
 - `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
 - `-Title` takes numbers and other plain values as text.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.

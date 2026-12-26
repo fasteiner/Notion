@@ -10,19 +10,26 @@ function Update-NotionDatabase
 
         If one of the values cannot be used, the function writes an error and changes nothing.
 
+        Locking a database is not possible: with the version of the API that this module uses, Notion ignores
+        it without an error.
+
     .PARAMETER DatabaseId
-        The ID of the database to change. Databases can be piped in.
+        The ID of the database to change. IDs and databases can be piped in.
 
     .PARAMETER Title
-        The new title: a text or rich text objects. An empty text clears the title.
+        The new title: a text or rich text objects. Other plain values, such as a number, become a text.
+        $null or an empty text clears the title.
 
     .PARAMETER Properties
         The properties to add or change as a hashtable: the name of the property and its definition.
         A property with the value $null is removed, together with its values on all pages. This is confirmed for
         each property.
 
+        The options of a select, multi-select or status property replace the existing ones: an option that is not
+        in the list is removed, without a question. See the last example for adding an option.
+
     .PARAMETER Description
-        The new description: a text or rich text objects. An empty text clears the description.
+        The new description, like the title. $null or an empty text clears the description.
 
     .PARAMETER Icon
         The new icon: an emoji, the URL of an image or an icon object. $null removes the icon.
@@ -37,21 +44,28 @@ function Update-NotionDatabase
         $true moves the database to the trash after a confirmation, $false brings it back.
 
     .INPUTS
-        [notion_database]
+        [notion_database], [string]
 
     .OUTPUTS
         [notion_database]
         The changed database. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-        Update-NotionDatabase -DatabaseId $id -Title "Grocery List" -Properties @{ Price = @{ type = "number"; number = @{ format = "euro" } } }
+        Update-NotionDatabase -DatabaseId $databaseId -Title "Grocery List" -Properties @{ Price = @{ type = "number"; number = @{ format = "euro" } } }
 
         Changes the title and adds the property "Price" or changes its format.
 
     .EXAMPLE
-        Get-NotionDatabase -DatabaseId $id | Update-NotionDatabase -Properties @{ Price = $null } -Confirm:$false
+        Get-NotionDatabase -DatabaseId $databaseId | Update-NotionDatabase -Properties @{ Price = $null } -Confirm:$false
 
         Removes the property "Price" from the piped database without asking.
+
+    .EXAMPLE
+        $category = (Get-NotionDatabase -DatabaseId $databaseId).properties["Category"]
+        $options = @($category.select.options).Where({ $_ }) + @{ name = "Fruit" }
+        Update-NotionDatabase -DatabaseId $databaseId -Properties @{ Category = @{ type = "select"; select = @{ options = $options } } }
+
+        Adds the option "Fruit" to the select property "Category" and keeps the options it has.
 
     .LINK
         https://developers.notion.com/reference/update-a-database
@@ -60,7 +74,7 @@ function Update-NotionDatabase
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to change")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to change")]
         [Alias("Id")]
         [ValidateNotNullOrEmpty()]
         [string]$DatabaseId,
@@ -95,6 +109,12 @@ function Update-NotionDatabase
         [bool]$InTrash
     )
 
+    begin
+    {
+        # "Yes to All" counts for all databases of the pipeline
+        $removeAnswer = @{}
+        $trashAnswer = @{}
+    }
     process
     {
         $body = @{}
@@ -102,11 +122,11 @@ function Update-NotionDatabase
         {
             if ($PSBoundParameters.ContainsKey('Title'))
             {
-                $body.title = [notion_database]::GetTextRequest($Title)
+                $body.title = @(ConvertTo-NotionTextRequest -Text $Title)
             }
             if ($PSBoundParameters.ContainsKey('Description'))
             {
-                $body.description = [notion_database]::GetTextRequest($Description)
+                $body.description = @(ConvertTo-NotionTextRequest -Text $Description)
             }
             if ($PSBoundParameters.ContainsKey('Icon'))
             {
@@ -150,7 +170,7 @@ function Update-NotionDatabase
         $target = "Database $DatabaseId"
         foreach ($name in $databaseProperties.GetRemovals())
         {
-            if (-not (Confirm-NotionHighImpact -Target "Property '$name' of database $DatabaseId" -Action 'Remove the property and all its values'))
+            if (-not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target "Property '$name' of database $DatabaseId" -Action 'Remove the property and all its values' -Answer $removeAnswer))
             {
                 $request.Remove($name)
             }
@@ -163,9 +183,12 @@ function Update-NotionDatabase
         {
             return
         }
-        $action = "Change $(($body.Keys | Sort-Object) -join ', ')"
-        $confirmed = $body.in_trash ? (Confirm-NotionHighImpact -Target $target -Action $action) : $PSCmdlet.ShouldProcess($target, $action)
-        if (-not $confirmed)
+        if ($body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Move to trash' -Answer $trashAnswer))
+        {
+            return
+        }
+        $changes = ($body.Keys.Where({ -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
+        if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
         {
             return
         }
