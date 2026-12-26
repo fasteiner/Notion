@@ -54,5 +54,11 @@ Describe "New-NotionVideoBlock" {
         ) {
             (New-NotionVideoBlock -File $file).video.external.url | Should -Be "https://example.com/x.mp4"
         }
+
+        It "Should create the class from a URL or from a file" {
+            [notion_video_block]::new("https://example.com/x.mp4").video.external.url | Should -Be "https://example.com/x.mp4"
+            $file = [notion_external_file]::new("https://example.com/x.mp4")
+            [notion_video_block]::new($file).video.external.url | Should -Be "https://example.com/x.mp4"
+        }
     }
 }
