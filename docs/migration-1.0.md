@@ -23,7 +23,7 @@ The [changelog](../CHANGELOG.md) lists what is new. This page only shows what a 
 | Removed | Use instead |
 |---|---|
 | `New-NotionBlock` | The command of the block type, for example `New-NotionParagraphBlock` |
-| `Add-NotionHeaderToBlock` | `New-NotionHeadingBlock` and `Add-NotionBlock` |
+| `Add-NotionHeaderToBlock`, `Add-NotionHeaderToPage`, `Add-NotionHeadingToBlock`, `Add-NotionHeadingToPage`, which never worked | `New-NotionHeadingBlock` and `Add-NotionBlock` |
 | `New-NotionChildPageBlock` | `New-NotionPage` |
 | `New-NotionChildDatabaseBlock` | `New-NotionDatabase` |
 | `New-NotionLinkPreviewBlock` | Nothing, Notion only returns this block |

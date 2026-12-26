@@ -47,7 +47,7 @@ function New-NotionToDoBlock
         [Parameter()]
         [switch]$Checked,
 
-        [Parameter()]
+        [Parameter(Position = 1)]
         [notion_color]$Color = [notion_color]::default,
 
         [Parameter()]

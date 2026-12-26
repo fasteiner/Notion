@@ -51,5 +51,9 @@ Describe "New-NotionFileBlock" {
             $result | Should -BeOfType "notion_file_block"
             $result.file.external.url | Should -Be "https://example.com/example.pdf"
         }
+
+        It "Should throw for a name without a file" {
+            { New-NotionFileBlock -Name "a.pdf" } | Should -Throw "*needs -Url or -File*"
+        }
     }
 }

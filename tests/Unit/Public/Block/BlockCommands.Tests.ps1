@@ -122,5 +122,46 @@ Describe "Commands that create blocks" {
         It "Should throw for an object that is no text" {
             { New-NotionParagraphBlock -RichText ([pscustomobject]@{ a = 1 }) } | Should -Throw "*not a rich text object*"
         }
+
+        Context "<command> with a file" -ForEach @(
+            @{ command = "New-NotionImageBlock"; type = "image" }, @{ command = "New-NotionFileBlock"; type = "file" }
+            @{ command = "New-NotionPdfBlock"; type = "pdf" }, @{ command = "New-NotionVideoBlock"; type = "video" }
+            @{ command = "New-NotionAudioBlock"; type = "audio" }
+        ) {
+            It "Should recognize <name> without -File, and from the pipeline" -ForEach @(
+                @{ name = "a file object"; value = { New-NotionFile -Type external -Url "https://example.com/a" } }
+                @{ name = "a hashtable"; value = { @{ type = "external"; external = @{ url = "https://example.com/a" } } } }
+                @{ name = "an object with the file in the field of the type"; value = { [pscustomobject]@{ $type = New-NotionFile -Type external -Url "https://example.com/a" } } }
+                @{ name = "a URL"; value = { "https://example.com/a" } }
+                @{ name = "a URI"; value = { [uri]"https://example.com/a" } }
+            ) {
+                $file = & $value
+                (& $command $file).$type.external.url | Should -Be "https://example.com/a"
+                ($file | & $command).$type.external.url | Should -Be "https://example.com/a"
+            }
+
+            It "Should throw for <name>" -ForEach @(
+                @{ name = "a number"; value = { 5 } }
+                @{ name = "an object that is no file"; value = { [pscustomobject]@{ a = 1 } } }
+                @{ name = "a text that is no URL"; value = { "a.png" } }
+            ) {
+                $file = & $value
+                { & $command $file } | Should -Throw "*file*URL*"
+            }
+
+            It "Should throw if -Url gets a file" {
+                { & $command -Url (New-NotionFile -Type external -Url "https://example.com/a") } | Should -Throw "*file*URL*"
+            }
+        }
+
+        It "Should know New-NotionTextBlock, the old name of New-NotionParagraphBlock" {
+            $block = New-NotionTextBlock "a" "red"
+            $block.paragraph.rich_text[0].plain_text | Should -Be "a"
+            $block.paragraph.color | Should -Be "red"
+        }
+
+        It "Should take the color of a to-do without its name, as before" {
+            (New-NotionToDoBlock "a" "red").to_do.color | Should -Be "red"
+        }
     }
 }
