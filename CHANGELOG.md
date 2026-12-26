@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The copy of a synced block is sent without the content of the original, and without a warning.
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - A block with an unknown type or unreadable content no longer stops the conversion of the whole page.

@@ -49,3 +49,26 @@ Describe "Numbered list item" {
         }
     }
 }
+
+Describe "Copy of a synced block" {
+    It "is sent without children and without a warning, <Case>" -ForEach @(
+        @{ Case = "if its content was read"; Read = $true }
+        @{ Case = "if its content was not read"; Read = $false }
+    ) {
+        $json = '{"id":"b2","has_children":true,"type":"synced_block","synced_block":{"synced_from":{"type":"block_id","block_id":"b1"}}}'
+        $copy = [notion_block]::ConvertFromObject(($json | ConvertFrom-Json))
+        if ($Read)
+        {
+            # As Get-NotionBlock does it
+            $copy.children = @([notion_paragraph_block]::new("content of the original"))
+        }
+        $request, $warnings = InModuleScope $moduleName -Parameters @{ Copy = $copy } {
+            $result = ConvertTo-NotionBlockRequest -Block $Copy -WarningVariable warnings -WarningAction SilentlyContinue
+            $result
+            "$warnings"
+        }
+        $request.synced_block.synced_from.block_id | Should -Be "b1"
+        $request.synced_block.PSObject.Properties.Name | Should -Be "synced_from"
+        $warnings | Should -BeNullOrEmpty
+    }
+}
