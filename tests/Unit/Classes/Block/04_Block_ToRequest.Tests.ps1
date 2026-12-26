@@ -77,16 +77,16 @@ Describe "notion_block.ToRequest()" {
             $request.toggle.children[1].toggle.children[0].type | Should -Be "divider"
         }
 
-        It "Should not send the expiry time of files and icons hosted by Notion" {
+        It "Should send neither the expiry time of a file nor an icon hosted by Notion" {
             $hosted = @{ type = "file"; file = @{ url = "https://example.com/a.png"; expiry_time = "2024-01-01T00:00:00.000Z" } }
             $image = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "image"; image = $hosted })
             $callout = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "callout"; callout = @{ rich_text = @(); color = "default"; icon = $hosted } })
 
-            foreach ($file in $image.ToRequest().image.file, $callout.ToRequest().callout.icon.file)
-            {
-                $file.url | Should -Be "https://example.com/a.png"
-                $file.PSObject.Properties.Name | Should -Not -Contain "expiry_time"
-            }
+            $file = $image.ToRequest().image.file
+            $file.url | Should -Be "https://example.com/a.png"
+            $file.PSObject.Properties.Name | Should -Not -Contain "expiry_time"
+            $callout.ToRequest().callout.PSObject.Properties.Name | Should -Not -Contain "icon"
+            $callout.callout.icon | Should -Not -BeNullOrEmpty
             $image.image.file.expiry_time | Should -Not -BeNullOrEmpty
         }
 
@@ -113,6 +113,28 @@ Describe "notion_block.ToRequest()" {
         It "Should send an explicit null for an original synced block" {
             $json = (New-NotionSyncedBlock).ToRequest() | ConvertTo-Json -Depth 5 -Compress -EnumsAsStrings
             $json | Should -BeLike '*"synced_block":{"synced_from":null}*'
+        }
+
+        It "Should keep the children of a <type> block from its content" -ForEach @(
+            @("paragraph", "bulleted_list_item", "numbered_list_item", "quote", "to_do", "toggle", "callout", "heading_1", "heading_2", "heading_3", "heading_4").ForEach({ @{ type = $_; content = @{ rich_text = @() }; child = @{ type = "divider"; divider = @{} } } })
+            @{ type = "synced_block"; content = @{ synced_from = $null }; child = @{ type = "divider"; divider = @{} } }
+            @{ type = "column"; content = @{}; child = @{ type = "divider"; divider = @{} } }
+            @{ type = "tab"; content = @{}; child = @{ type = "paragraph"; paragraph = @{ rich_text = @() } } }
+            @{ type = "column_list"; content = @{}; child = @{ type = "column"; column = @{ children = @(@{ type = "divider"; divider = @{} }) } } }
+            @{ type = "table"; content = @{ table_width = 1 }; child = @{ type = "table_row"; table_row = @{ cells = @(, @(@{ type = "text"; text = @{ content = "a" }; plain_text = "a" })) } } }
+        ) {
+            $content.children = @($child, $child)
+            $block = [notion_block]::ConvertFromObject((ConvertTo-TestJson @{ type = $type; $type = $content }))
+
+            $block.GetChildren().Count | Should -Be 2
+            $request = ConvertTo-TestJson $block.ToRequest()
+            $request.$type.children.type | Should -Be @($child.type, $child.type)
+        }
+
+        It "Should make a heading with children toggleable, as the API requires" {
+            $block = [notion_block]::ConvertFromObject(@{ type = "heading_1"; heading_1 = @{ rich_text = @(); children = @(@{ type = "divider"; divider = @{} }) } })
+            $block.heading_1.is_toggleable | Should -BeTrue
+            [notion_block]::ConvertFromObject(@{ type = "heading_1"; heading_1 = @{ rich_text = @() } }).heading_1.is_toggleable | Should -BeFalse
         }
     }
 }

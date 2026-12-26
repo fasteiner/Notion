@@ -10,7 +10,7 @@ function Split-NotionBlockRequest
         Children beyond that are removed from the blocks and returned, with the place they belong to.
         They have to be added in further requests, once their parent exists.
 
-        Some blocks cannot be created without children: a table needs its rows, a column list its columns and every
+        Some blocks cannot be created without children: a table needs its rows, a tab block its tabs, a column list its columns and every
         column a block. If they do not fit, they are taken out as a whole, together with the blocks behind them.
 
     .PARAMETER Block

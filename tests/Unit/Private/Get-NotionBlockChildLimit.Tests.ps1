@@ -25,6 +25,8 @@ Describe "Get-NotionBlockChildLimit" {
             @{ type = "toggle"; level = 1; children = @("column_list"); expected = 0 }
             @{ type = "toggle"; level = 3; children = @("divider"); expected = 0 }
             @{ type = "column"; level = 2; children = @("table", "table"); expected = 1 }
+            @{ type = "toggle"; level = 2; children = @("divider", "tab"); expected = 1 }
+            @{ type = "tab"; level = 3; children = @("paragraph", "paragraph"); expected = 2 }
             @{ type = "column"; level = 3; children = @("divider", "divider"); expected = 1 }
             @{ type = "table"; level = 3; children = @("table_row", "table_row"); expected = 2 }
         ) {

@@ -136,6 +136,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty` and `New-NotionStatusDatabaseProperty` keep the
   description and the group of an option, they were lost without a message.
+
+- A list inside the list of blocks (`-Block $heading, $items`) is an error. Before, its blocks were missing on the page without a message.
+- `[notion_block]::ConvertFromObject()` keeps the children of headings, synced blocks and tables.
+- Files hosted by Notion, for example an uploaded image that was read from a page, are left out with a warning when blocks are added. Before, up to 100 blocks were rejected because of them. A block is sent without such an icon, and a column that would be empty gets an empty paragraph. Tab blocks without tabs are left out, too.
+- Tab blocks inside a column are added with their tabs.
+- **Breaking:** `[notion_block]::new()` no longer accepts a list of children. Use `addChildren()` of the block.
 - The copy of a synced block is sent without the content of the original, and without a warning.
 
 - Rich text in the form of the Notion examples, without a `type` (`@{ text = @{ content = 'Tuscan kale' } }`), works everywhere, also in `-Properties`. Long titles and descriptions are split like other texts.

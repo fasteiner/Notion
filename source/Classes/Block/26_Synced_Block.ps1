@@ -68,7 +68,12 @@ class Synced_Block_structure
         }
         else
         {
-            return [Synced_Block_structure]::new()
+            $original = [Synced_Block_structure]::new()
+            foreach ($child in $Value.children)
+            {
+                $original.AddChild($child)
+            }
+            return $original
         }
     }
 }

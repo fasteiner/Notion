@@ -33,7 +33,7 @@ function Get-NotionBlockSizeLimit
     )
 
     # Without its first child the API does not accept these blocks
-    $least = $Type -in @('table', 'column') ? 1 : 0
+    $least = $Type -in @('table', 'tab', 'column') ? 1 : 0
     $size = 0
     for ($index = 0; $index -lt $Children.Count; $index++)
     {

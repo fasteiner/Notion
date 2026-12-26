@@ -39,11 +39,11 @@ function Get-NotionBlockChildLimit
     )
 
     $limit = [Math]::Min($Children.Count, 100)
-    if ($Type -in @('table', 'column_list'))
+    if ($Type -in @('table', 'tab', 'column_list'))
     {
-        # Only here if the block itself has to stay, so it needs its children. A table inside a column of a
-        # request that is too large needs only one row.
-        return $Type -eq 'table' -and $MaxLevel -eq 1 -and $Level -gt 1 ? 1 : $limit
+        # Only here if the block itself has to stay, so it needs its children. A table or tab block
+        # inside a column of a request that is too large needs only one child.
+        return $Type -ne 'column_list' -and $MaxLevel -eq 1 -and $Level -gt 1 ? 1 : $limit
     }
     if ($Level -gt $MaxLevel)
     {
@@ -51,7 +51,7 @@ function Get-NotionBlockChildLimit
     }
     for ($index = 0; $index -lt $limit; $index++)
     {
-        $isWhole = $Children[$index].type -eq 'column_list' -or ($Children[$index].type -eq 'table' -and $Level -ge $MaxLevel)
+        $isWhole = $Children[$index].type -eq 'column_list' -or ($Children[$index].type -in @('table', 'tab') -and $Level -ge $MaxLevel)
         $isNeeded = $Type -eq 'column' -and $index -eq 0
         if ($isWhole -and -not $isNeeded)
         {

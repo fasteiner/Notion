@@ -59,6 +59,7 @@ Only important for scripts that use the classes directly.
 | `$block.quote`, `to_do`, `toggle` and the list items of a new block were `$null`. | They are empty objects, ready for text and children. |
 | `$block.callout.icon` was a `[notion_emoji]`. | It is a `[notion_icon]`: an emoji, a file or an external image. |
 | `column_list` was an array, `column` a hashtable. | Both are objects with a list `children`. |
+| `[notion_block]::new($children)` made a block without a type. | It is gone. Create the block with its command and `-Children`, or call `addChildren()`. |
 | The link of a rich text was a string. | It is an object with `url`. |
 | The type of an icon was a `[notion_icon_type]`. | It is a string. The enum is gone. |
 | `[notion_icon]::Create($null, $null)` returned `$null`. | It throws. |
