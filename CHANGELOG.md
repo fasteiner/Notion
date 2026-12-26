@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
   (before: `0`, `""`, an empty object or an error).
 - **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** a time keeps its offset (`2026-09-15T09:00:00.000+02:00`; before: converted to UTC). Dates are taken as
+  `[datetime]`, `[DateTimeOffset]` or ISO 8601 text; other text is refused.
 - **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
 - **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
   (`person_email` is gone), what the API tells about a bot in `bot`.
