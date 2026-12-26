@@ -9,6 +9,11 @@ class notion_people_page_property : PagePropertiesBase
         $this.people = @(foreach ($person in $people) { [notion_user]::ConvertFromObject($person) })
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ people = @(foreach ($person in $this.people) { @{ object = $person.object; id = $person.id } }) }
+    }
+
     static [notion_people_page_property] ConvertFromObject($Value)
     {
         return [notion_people_page_property]::new($Value.people)

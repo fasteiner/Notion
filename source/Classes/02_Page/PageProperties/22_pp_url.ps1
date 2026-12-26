@@ -9,6 +9,11 @@ class notion_url_page_property : PagePropertiesBase
         $this.url = $url ? [string]$url : $null
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ url = $this.url ? $this.url : $null }
+    }
+
     static [notion_url_page_property] ConvertFromObject($Value)
     {
         return [notion_url_page_property]::new($Value.url)

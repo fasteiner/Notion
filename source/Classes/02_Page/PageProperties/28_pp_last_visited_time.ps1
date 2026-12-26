@@ -12,6 +12,11 @@ class notion_last_visited_time_page_property : PagePropertiesBase
         }
     }
 
+    [bool] IsReadOnly()
+    {
+        return $true
+    }
+
     static [notion_last_visited_time_page_property] ConvertFromObject($Value)
     {
         return [notion_last_visited_time_page_property]::new($Value.last_visited_time)

@@ -55,6 +55,24 @@ class notion_place_page_property : PagePropertiesBase
         $this.place = [notion_place]::ConvertFromObject($place)
     }
 
+    # Without the empty fields. $null clears the place.
+    [hashtable] ToRequest()
+    {
+        if ($null -eq $this.place)
+        {
+            return @{ place = $null }
+        }
+        $request = @{ lat = $this.place.lat; lon = $this.place.lon }
+        foreach ($field in "name", "address", "aws_place_id", "google_place_id")
+        {
+            if ($this.place.$field)
+            {
+                $request[$field] = $this.place.$field
+            }
+        }
+        return @{ place = $request }
+    }
+
     static [notion_place_page_property] ConvertFromObject($Value)
     {
         return [notion_place_page_property]::new($Value.place)

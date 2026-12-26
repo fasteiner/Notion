@@ -23,6 +23,11 @@ class notion_status_page_property : PagePropertiesBase{
         $this.status = [notion_status]::new($color, $id, $name)
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ status = [PagePropertiesBase]::GetOptionRequest($this.status) }
+    }
+
     static [notion_status_page_property] ConvertFromObject($Value)
     {
         $status_obj = [notion_status_page_property]::new()

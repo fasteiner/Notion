@@ -38,3 +38,31 @@ Describe "Page property location" {
         ($property | ConvertTo-Json -EnumsAsStrings | ConvertFrom-Json).location.any | Should -Be "value"
     }
 }
+
+Describe "Requests of the new page properties" {
+    It "leaves out <Type>, which only Notion sets" -ForEach @(
+        @{ Type = "button"; Value = '{}' }
+        @{ Type = "location"; Value = '{"any":"value"}' }
+        @{ Type = "last_visited_time"; Value = '"2026-12-26T10:00:00.000Z"' }
+    ) {
+        $json = '{"Column":{"id":"abc","type":"' + $Type + '","' + $Type + '":' + $Value + '}}'
+        $properties = [notion_pageproperties]::ConvertFromObject(($json | ConvertFrom-Json))
+        $properties["Column"].IsReadOnly() | Should -BeTrue
+        $properties.ToRequest().Keys | Should -Not -Contain "Column"
+    }
+
+    It "sends a place without its empty fields" {
+        $json = '{"Office":{"id":"plce","type":"place","place":{"lat":0,"lon":16.37,"name":"Vienna","address":null,"aws_place_id":null,"google_place_id":null}}}'
+        $request = [notion_pageproperties]::ConvertFromObject(($json | ConvertFrom-Json)).ToRequest()
+        $sent = $request | ConvertTo-Json -Depth 9 | ConvertFrom-Json -AsHashtable
+        ($sent.Office.place.Keys | Sort-Object) -join "," | Should -Be "lat,lon,name"
+        $sent.Office.place.lat | Should -Be 0
+    }
+
+    It "sends null to clear a place" {
+        $json = '{"Office":{"id":"plce","type":"place","place":null}}'
+        $request = [notion_pageproperties]::ConvertFromObject(($json | ConvertFrom-Json)).ToRequest()
+        $request.Office.ContainsKey("place") | Should -BeTrue
+        $null -eq $request.Office.place | Should -BeTrue
+    }
+}

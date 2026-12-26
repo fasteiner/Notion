@@ -8,6 +8,11 @@ class notion_location_page_property : PagePropertiesBase
         $this.location = $location
     }
 
+    [bool] IsReadOnly()
+    {
+        return $true
+    }
+
     static [notion_location_page_property] ConvertFromObject($Value)
     {
         return [notion_location_page_property]::new($Value.location)

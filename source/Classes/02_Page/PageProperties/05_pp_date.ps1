@@ -33,12 +33,39 @@ class notion_date_page_property_structure
 
     hidden [string] FormatDate($Value, [string]$fieldName)
     {
-        if ($this.time_zone)
+        $text = $null
+        if ($Value -and -not $this.time_zone)
         {
-            # With a time zone the API wants the local time without an offset.
-            return $Value -is [datetime] ? $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture) : $Value
+            $text = ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName -ErrorAction SilentlyContinue
         }
-        return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName
+        # With a time zone the API wants the local time without an offset.
+        elseif ($Value -is [datetime])
+        {
+            $text = $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture)
+        }
+        elseif ($Value -match '^\d{4}-\d{2}-\d{2}')
+        {
+            $text = $Value
+        }
+        if (-not $text)
+        {
+            throw [System.ArgumentException]::new("The $fieldName of the date is no date: '$Value'")
+        }
+        return $text
+    }
+
+    # $null when there is no date
+    [hashtable] ToRequest()
+    {
+        if (-not $this.start)
+        {
+            return $null
+        }
+        return @{
+            start     = $this.FormatDate($this.start, "start")
+            end       = $this.end ? $this.FormatDate($this.end, "end") : $null
+            time_zone = $this.time_zone ? $this.time_zone : $null
+        }
     }
 
     static [notion_date_page_property_structure] ConvertFromObject($Value)
@@ -76,6 +103,11 @@ class notion_date_page_property : PagePropertiesBase
     notion_date_page_property($start, $end, $time_zone) : base("date")
     {
         $this.date = [notion_date_page_property_structure]::new($start, $end, $time_zone)
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ date = $this.date ? $this.date.ToRequest() : $null }
     }
 
     static [notion_date_page_property] ConvertFromObject($Value)
