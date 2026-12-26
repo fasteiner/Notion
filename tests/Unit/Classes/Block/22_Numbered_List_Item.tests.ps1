@@ -20,7 +20,7 @@ Describe "notion_numbered_list_item_block Tests" {
             $block = [notion_numbered_list_item_block]::new()
             $block | Should -BeOfType "notion_numbered_list_item_block"
             $block.type | Should -Be "numbered_list_item"
-            $block.numbered_list_item | Should -BeNullOrEmpty
+            $block.numbered_list_item.rich_text | Should -BeNullOrEmpty
         }
 
         It "Should create a notion_numbered_list_item_block with rich_text" {

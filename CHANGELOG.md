@@ -7,20 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
-- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
 
 ### Changed
 
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
-- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+- **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
+- **Breaking:** `[notion_block]::ConvertFromObject()` throws for input that is not a block, and for input without an ID that has an unknown type.
+- **Breaking:** `created_by`, `last_edited_by`, `created_time` and `last_edited_time` stay empty when Notion did not send them.
+- **Breaking:** `addChild()` stores a `notion_block` instead of a hashtable.
+- **Breaking:** New quotes, to-dos, toggles and list items have an empty content object instead of `$null`.
 
 ### Fixed
 
-- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
-- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
+- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
 
