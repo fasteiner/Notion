@@ -52,7 +52,7 @@ Also checked, with a database made for it with two data sources:
 | `Get-NotionDatabaseEntry -DataSourceId` | own parameter set, same filters and sorting, `POST /data_sources/{id}/query` |
 | `New-NotionPage -Parent $dataSource` | creates the page in this data source |
 | `Move-NotionPage -DatabaseId` | finds the data source if there is exactly one |
-| Relation columns | keep `data_source_id` and send it instead of `database_id`, if the module has read the column or the caller has set it. A raw answer or saved JSON with both ids sends `database_id`, as in 1.0: a script may have changed it |
+| Relation columns | keep `data_source_id` and send it instead of `database_id`, if a command has just read the column or the caller has set it. A raw answer or saved JSON with both ids sends `database_id`, as in 1.0: a script may have changed it |
 | `ConvertTo-NotionObject` | knows `data_source` |
 | The error for several data sources | names the ids and `Get-NotionDataSource -DatabaseId` |
 

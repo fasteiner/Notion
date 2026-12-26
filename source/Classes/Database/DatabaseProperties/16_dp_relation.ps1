@@ -31,7 +31,7 @@ class notion_database_relation_base
     # The table of the database that the relation leads to. $null: not given, or not returned by Notion
     [string] $data_source_id = [NullString]::Value
     [notion_database_relation_type] $type
-    # Both ids as they were converted, to see which one the caller changes afterwards. FromNotion: the module itself has
+    # Both ids as they were converted, to see which one the caller changes afterwards. FromNotion: a command has just
     # read them, so they belong together. In a raw answer or in saved JSON, a script may have changed the database before.
     # A table next to the objects, because ConvertTo-Json also writes hidden fields.
     hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $readIds = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
@@ -105,7 +105,7 @@ class notion_database_relation_base
         return $relation_obj
     }
 
-    # For the classes that hold an answer of Notion: the two ids of its relations belong together
+    # Only for Register-NotionReadRelation: the two ids of these relations belong together
     hidden static [void] SetFromNotion([hashtable]$Properties)
     {
         foreach ($property in $Properties.get_Values())

@@ -49,7 +49,7 @@ function Restore-NotionDatabase
         $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body @{ in_trash = $false }
         if ($null -ne $response)
         {
-            [notion_database]::ConvertFromObject($response)
+            [notion_database]::ConvertFromObject($response) | Register-NotionReadRelation
         }
     }
 }
