@@ -78,6 +78,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A request without an answer ends after 90 seconds, sending a file after 15 minutes.
 - `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
 - Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
+
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** a time keeps its offset (`2026-09-15T09:00:00.000+02:00`; before: converted to UTC). Dates are taken as
+  `[datetime]`, `[DateTimeOffset]` or ISO 8601 text; other text is refused.
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
@@ -103,6 +113,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
   and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
 - Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
+
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 

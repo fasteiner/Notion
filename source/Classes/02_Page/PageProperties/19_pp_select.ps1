@@ -1,6 +1,6 @@
-
 class notion_select_page_property : PagePropertiesBase {
     # https://developers.notion.com/reference/page-property-values#select
+    # $null when the property is empty
     [notion_select] $select
 
     notion_select_page_property() : base("select")
@@ -15,6 +15,8 @@ class notion_select_page_property : PagePropertiesBase {
 
     static [notion_select_page_property] ConvertFromObject($Value)
     {
-        return [notion_select_page_property]::new($Value.select.color, $Value.select.id, $Value.select.name)
+        $select_obj = [notion_select_page_property]::new()
+        $select_obj.select = [notion_select]::ConvertFromObject($Value.select)
+        return $select_obj
     }
 }
