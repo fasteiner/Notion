@@ -95,6 +95,14 @@ Describe 'Send-NotionFile' {
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -eq '/file_uploads/u1' }
     }
 
+    It 'Should return the name with its umlauts' {
+        $umlauts = Join-Path $TestDrive 'Größe.txt'
+        Set-Content -LiteralPath $umlauts -Value 'x'
+
+        (Send-NotionFile -Path $umlauts).name | Should -Be 'Größe.txt'
+        (Send-NotionFile -Path $umlauts -Name 'Übersicht.txt').name | Should -Be 'Übersicht.txt'
+    }
+
     It 'Should never use an address from the answer' {
         $null = Send-NotionFile -Path $file
 

@@ -18,6 +18,7 @@ function Send-NotionFile
 
     .PARAMETER Name
         The name of the file in Notion, with its extension. The default is the name of the local file.
+        File blocks and file properties show it.
 
     .PARAMETER ContentType
         The MIME type, for example "application/pdf". Without it Notion uses the extension of the name.
@@ -134,7 +135,10 @@ function Send-NotionFile
                     ))
                 return
             }
-            return [notion_uploaded_file]::new($upload.id)
+            $result = [notion_uploaded_file]::new($upload.id)
+            # Notion removes characters such as umlauts from the name of the upload, the name of the block keeps them
+            $result.name = $body.filename
+            return $result
         }
         finally
         {
