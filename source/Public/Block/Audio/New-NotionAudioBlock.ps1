@@ -28,6 +28,7 @@ function New-NotionAudioBlock
     .LINK
         https://developers.notion.com/reference/block#audio
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object, changes nothing in Notion')]
     [CmdletBinding(DefaultParameterSetName = "Url")]
     [OutputType([notion_audio_block])]
     param (

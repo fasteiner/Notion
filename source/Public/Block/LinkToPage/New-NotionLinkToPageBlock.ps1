@@ -38,6 +38,7 @@ function New-NotionLinkToPageBlock
     .LINK
         https://developers.notion.com/reference/patch-block-children
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object, changes nothing in Notion')]
     [CmdletBinding(DefaultParameterSetName = "Page")]
     [OutputType([notion_link_to_page_block])]
     param (
