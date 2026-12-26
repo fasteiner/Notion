@@ -20,7 +20,8 @@ function Add-NotionPropertyOption
         no value of its own.
 
     .PARAMETER Cmdlet
-        $PSCmdlet of the calling command, which reports the errors.
+        $PSCmdlet of the calling command, whose name is part of the error id. The errors are thrown, so the
+        calling command sets $ErrorActionPreference to Stop. Else -ErrorAction SilentlyContinue would ignore them.
 
     .EXAMPLE
         Add-NotionPropertyOption -Property $property -Option $options -Parameter $PSBoundParameters -Cmdlet $PSCmdlet
@@ -56,9 +57,9 @@ function Add-NotionPropertyOption
     }
     if ($given.Id -and $Option.Count -ne 1)
     {
-        $Cmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+        throw [System.Management.Automation.ErrorRecord]::new(
                 [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
-                'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $given.Id))
+                "IdNeedsOneName,$($Cmdlet.MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $given.Id)
     }
     try
     {
@@ -69,9 +70,9 @@ function Add-NotionPropertyOption
     }
     catch
     {
-        # Always ends the command: with only a part of the options, Notion would remove the others
-        $Cmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+        # With only a part of the options, Notion would remove the others
+        throw [System.Management.Automation.ErrorRecord]::new(
                 [System.ArgumentException]::new($_.Exception.Message, $_.Exception),
-                'InvalidOption', [System.Management.Automation.ErrorCategory]::InvalidArgument, $item))
+                "InvalidOption,$($Cmdlet.MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $item)
     }
 }

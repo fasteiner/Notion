@@ -84,9 +84,13 @@ function New-NotionRelationDatabaseProperty
         $type = $PSBoundParameters.ContainsKey('RelationType') ? $RelationType : ($synced ? 'dual_property' : 'single_property')
         if ($synced -and $type -eq 'single_property')
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            # Not ThrowTerminatingError: within if, $( ) or a function that would end only the innermost statement, and the
+            # value would be $null, which removes or clears something in Notion. Without the preference, -ErrorAction
+            # SilentlyContinue would ignore the throw.
+            $ErrorActionPreference = 'Stop'
+            throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("-SyncedPropertyId and -SyncedPropertyName need the relation type dual_property."),
-                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, ($DatabaseId ? $DatabaseId : $DataSourceId)))
+                    "SyncedPropertyNeedsDual,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, ($DatabaseId ? $DatabaseId : $DataSourceId))
         }
         # A data source from the pipeline has an id like a database
         $sourceId = $MyInvocation.ExpectingInput -and $_ -is [notion_data_source] ? $_.id : $DataSourceId
@@ -103,9 +107,10 @@ function New-NotionRelationDatabaseProperty
         {
             # Nothing was piped in, for example because the database could not be read. Without an error the definition
             # would be $null, and Update-NotionDatabase removes a property that is $null.
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $ErrorActionPreference = 'Stop'
+            throw [System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("A relation needs the other database, but nothing was piped in."),
-                    'DatabaseMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $null))
+                    "DatabaseMissing,$($MyInvocation.MyCommand.Name)", [System.Management.Automation.ErrorCategory]::InvalidArgument, $null)
         }
     }
 }
