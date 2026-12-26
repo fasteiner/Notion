@@ -31,12 +31,12 @@ class notion_status_group
 
 class notion_status_database_property_structure 
 {
+    # $null: not given, Notion keeps the options it has. An empty list removes them.
     [notion_status[]] $options
     [notion_status_group[]] $groups
 
     notion_status_database_property_structure()
     {
-        $this.options = @()
         $this.groups = @()
     }
 
@@ -83,14 +83,14 @@ class notion_status_database_property_structure
 
     static [notion_status_database_property_structure] ConvertFromObject($Value)
     {
-        if (-not $Value) {
-            throw [System.ArgumentNullException]::new("Value cannot be null.")
-        }
         if ($Value -is [notion_status_database_property_structure]) {
             return $Value
         }
         $notion_status_database_property_structure_obj = [notion_status_database_property_structure]::new()
-        $notion_status_database_property_structure_obj.options = $Value.options.ForEach({ [notion_status]::ConvertFromObject($_) })
+        if ($null -ne $Value.options)
+        {
+            $notion_status_database_property_structure_obj.options = @(foreach ($option in $Value.options) { [notion_status]::ConvertFromObject($option) })
+        }
         $notion_status_database_property_structure_obj.groups = $Value.groups.ForEach({ [notion_status_group]::ConvertFromObject($_) })
         return $notion_status_database_property_structure_obj
     }
