@@ -11,7 +11,7 @@ function Send-NotionFilePart
         that fails.
 
     .PARAMETER Source
-        The opened file.
+        The opened file, read from its current position.
 
     .PARAMETER Name
         The name of the file, for messages.
@@ -23,7 +23,7 @@ function Send-NotionFilePart
         The size of a part in bytes. The last part can be smaller.
 
     .PARAMETER Count
-        The number of parts.
+        The number of parts the file is sent in.
 
     .OUTPUTS
         The last answer of Notion, nothing if a part failed.

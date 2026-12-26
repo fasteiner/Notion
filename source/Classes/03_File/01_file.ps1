@@ -92,13 +92,12 @@ class notion_file : notion_icon
     [object] ToRequest()
     {
         $request = $this.ToIconRequest()
-        if ($this.name)
+        foreach ($field in "name", "caption")
         {
-            $request.name = $this.name
-        }
-        if ($this.caption)
-        {
-            $request.caption = $this.caption
+            if ($this.$field)
+            {
+                $request | Add-Member -MemberType NoteProperty -Name $field -Value $this.$field
+            }
         }
         return $request
     }
@@ -108,6 +107,6 @@ class notion_file : notion_icon
     {
         $key = [string] $this.type
         $value = if ($key -eq "file_upload") { @{ id = $this.file_upload.id } } else { @{ url = $this.$key.url } }
-        return [ordered]@{ type = $key; $key = $value }
+        return [PSCustomObject]@{ type = $key; $key = [PSCustomObject] $value }
     }
 }
