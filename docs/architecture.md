@@ -171,7 +171,8 @@ function Remove-NotionPage
 
 The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, views, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. Only the data source endpoints need `2025-09-03` or newer.
 
-- Moving a page: the target is a `page_id`. Notion rejects a `database_id`.
+- Moving a page: the target is a `page_id` or a `data_source_id`. Notion rejects a `database_id`, so `Move-NotionPage` finds the data source of a database.
+- A command that needs the data source of a database asks `Resolve-NotionDataSource`. It never picks one of several.
 - Markdown: always send `markdown_version = 'v2'`. Do not use `after`, `replace_content_range` or `v1`, they are deprecated.
 - Inserting blocks: use `position` (`start`, `end`, `after_block`), not `after`.
 
