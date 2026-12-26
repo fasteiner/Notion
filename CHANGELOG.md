@@ -152,6 +152,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
 
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
+- **Comments:** `Get-NotionComment` lists the comments of a page (`-PageId`, `-Page`) or a block
+  (`-BlockId`, `-Block`), complete across all pages of the answer (`-First`, `-PageSize` limit it),
+  and retrieves one comment (`-CommentId`). `Add-NotionComment` adds a comment to a page, a block
+  or a parent object, or a reply to a discussion (`-DiscussionId`); it can show a custom author name
+  (`-DisplayName`, `-DisplayNameType`) and attach up to three uploaded files (`-FileUploadId`).
+  `New-NotionComment` builds a comment object locally for `Add-NotionComment -Comment`.
+- **Comments:** `Update-NotionComment` changes the text of a comment, `Remove-NotionComment` deletes
+  one (with `-WhatIf` and confirmation). Notion allows both only for comments of the same
+  integration; for others the commands say so instead of a bare "not found".
+  `Add-NotionComment` also supports `-WhatIf` and `-Confirm`; rich text that cannot be converted
+  ends in an error without a request.
+- **Tests:** unit tests for the `notion_comment` class and the comment commands, and an integration
+  test that comments on its own test page.
 
 ### Changed
 
@@ -296,6 +309,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - `New-NotionFile` accepts `-Url` together with `-Caption` and `-ExpiryTime`, takes type, name and address by position, and no longer needs an expiry time for a file hosted by Notion.
+
+- `notion_comment` reads comments as the API returns them: parent (page or block), author,
+  several rich text parts, `attachments` and `display_name`; a reply to a discussion needs no parent,
+  and given creation and edit times are kept.
 
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
