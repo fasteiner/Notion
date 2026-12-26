@@ -146,6 +146,8 @@
     )
     # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
     BrokenExample = @(
+        'architecture.md #1' # a pattern for a class, it stands on its own only in the module
+        'architecture.md #3' # a pattern for a test
         'Add-NotionBlockToPage #1'
         'Add-NotionBlockToPage #2'
         'Add-NotionDatabaseProperty #1'
@@ -155,7 +157,6 @@
         'Add-NotionHeaderToBlock #2'
         'Add-NotionPageToDatabase #1'
         'Connect-Notion #1'
-        'ConvertTo-NotionObject #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
@@ -185,7 +186,6 @@
         'Remove-NotionDatabaseProperty #4'
         'Remove-NotionPage #1'
         'Update-NotionBlock #1'
-        'Home.md #2'
     )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
