@@ -123,3 +123,7 @@ $block = [notion_paragraph_block]::new('Built from a class')
 ## Missing something?
 
 The module does not cover the whole Notion API yet. Please [open an issue](https://github.com/fasteiner/Notion/issues) for what you miss or what does not work. If you want to help, read [Contributing](https://github.com/fasteiner/Notion/blob/main/CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
