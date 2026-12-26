@@ -35,9 +35,9 @@ function ConvertTo-NotionObject
         Returns the two blocks of the list.
 
     .EXAMPLE
-        Invoke-NotionApiCall -uri '/search' -method POST -body @{ query = 'Tasks' } | ConvertTo-NotionObject
+        '{ "object": "user", "id": "e450a39e-9051-4d36-bc4e-8581611fc592", "type": "person", "name": "Jane" }' | ConvertFrom-Json | ConvertTo-NotionObject
 
-        Returns the pages and databases with "Tasks" in the title.
+        Converts JSON, for example an answer that was saved to a file.
 
     .OUTPUTS
         The class that belongs to the object, or notion_unsupported_object.
