@@ -4,118 +4,11 @@
     whose gap is closed gives a warning: remove it then.
 #>
 @{
-    UnitTest = @(
-        'Get-NotionBlockChildren'
-        'New-NotionParent'
-        'Remove-NullValuesFromObject'
-    )
-    Synopsis = @(
-        'Get-NotionBlockChildren'
-    )
-    Description = @(
-        'Get-NotionBlockChildren'
-    )
-    Example = @(
-        'Get-NotionBlockChildren'
-    )
-    Parameters = @(
-        'Copy-NotionVariable'
-        'Get-NotionBlockChildren'
-    )
-    OutputType = @(
-        'Add-NotionHeaderToBlock'
-        'Connect-Notion'
-        'ConvertTo-NotionObject'
-        'Disconnect-Notion'
-        'Get-NotionUser'
-        'Invoke-NotionApiCall'
-        'New-NotionBlock'
-        'New-NotionBulletedListItemBlock'
-        'New-NotionChildDatabaseBlock'
-        'New-NotionColumnBlock'
-        'New-NotionColumnListBlock'
-        'New-NotionDividerBlock'
-        'New-NotionEmbedBlock'
-        'New-NotionEmoji'
-        'New-NotionEquationBlock'
-        'New-NotionFileBlock'
-        'New-NotionLinkPreviewBlock'
-        'New-NotionNumberedListItemBlock'
-        'New-NotionParagraphBlock'
-        'New-NotionQuoteBlock'
-        'New-NotionRichTextAnnotation'
-        'New-NotionSyncedBlock'
-        'New-NotionTableOfContentsBlock'
-        'New-NotionToDoBlock'
-        'New-NotionToggleBlock'
-        'Restore-NotionPage'
-    )
-    WhatIf = @(
-        'Add-NotionBlockToPage'
-        'Add-NotionDatabaseProperty'
-        'Add-NotionDatabaseToParent'
-        'Add-NotionHeaderToBlock'
-        'Add-NotionPageToDatabase'
-        'Edit-NotionDatabase'
-        'New-NotionDatabase'
-        'New-NotionPage'
-        'Remove-NotionDatabaseProperty'
-        'Restore-NotionDatabase'
-    )
-    ParameterName = @(
-        'Add-NotionBlockToPage'
-        'Add-NotionDatabaseProperty'
-        'Add-NotionDatabaseToParent'
-        'Add-NotionHeaderToBlock'
-        'Add-NotionPageToDatabase'
-        'Connect-Notion'
-        'Edit-NotionDatabase'
-        'Get-NotionBlock'
-        'Invoke-NotionApiCall'
-        'New-NotionBlock'
-        'New-NotionDatabase'
-        'New-NotionHeadingBlock'
-        'New-NotionPage'
-        'New-NotionPdfBlock'
-        'New-NotionTableBlock'
-        'New-NotionToDoBlock'
-        'New-NotionVideoBlock'
-        'Update-NotionPageProperty'
-    )
-    WriteHost = @(
-        'Connect-Notion'
-        'Disconnect-Notion'
-        'New-NotionBlock'
-        'New-NotionPage'
-    )
     # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
-    BrokenExample = @(
-        'Connect-Notion #1'
-        'Get-NotionBlock #2'
-        'Get-NotionUser #1'
-        'New-NotionParent #1'
-    )
+    BrokenExample = @()
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
             'Add-NotionLogToFile'
-        )
-        PSAvoidTrailingWhitespace = @(
-            'ConvertTo-NotionFormattedDateTime'
-            'ConvertTo-NotionObject'
-            'Get-NotionBlock'
-            'Get-NotionBlockChildren'
-            'Get-NotionUser'
-            'New-NotionEmoji'
-            'Remove-NullValuesFromObject'
-        )
-        PSAvoidUsingWriteHost = @(
-            'Remove-NullValuesFromObject'
-        )
-        PSUseBOMForUnicodeEncodedFile = @(
-            'New-NotionEmoji'
-        )
-        PSUseOutputTypeCorrectly = @(
-            'New-NotionEmoji'
         )
         PSUseSingularNouns = @(
             'Get-NotionBlockChildren'

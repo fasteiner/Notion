@@ -55,5 +55,13 @@ function ConvertTo-NotionOption
     {
         $option.id = $given.id ? "$($given.id)" : $Id
     }
+    # Left out if not given: Notion keeps the description and the group it has
+    foreach ($field in 'description', 'group')
+    {
+        if ($null -ne $given.$field)
+        {
+            $option.$field = $given.$field
+        }
+    }
     return $option
 }

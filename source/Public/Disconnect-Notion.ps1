@@ -17,6 +17,7 @@ function Disconnect-Notion
 
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [OutputType([void])]
     param ()
 
     if ($PSCmdlet.ShouldProcess("Notion API connection"))
