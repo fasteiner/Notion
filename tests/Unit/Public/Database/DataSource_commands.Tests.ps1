@@ -87,7 +87,7 @@ Describe 'Data sources' {
 
             $global:_ = [notion_data_source]::ConvertFromObject((New-Source 'ds9' 'Other'))
             try { $null = Get-NotionDatabaseEntry -DatabaseId 'db1' }
-            finally { Remove-Variable -Name _ -Scope Global }
+            finally { $global:_ = $null }
 
             (Get-NotionTestRequest).Path | Should -Be '/v1/databases/db1/query'
         }
