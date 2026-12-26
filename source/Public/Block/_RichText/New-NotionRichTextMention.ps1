@@ -54,6 +54,7 @@ function New-NotionRichTextMention
     .LINK
         https://developers.notion.com/reference/rich-text#mention
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object, changes nothing in Notion')]
     [CmdletBinding(DefaultParameterSetName = "Page")]
     [OutputType([rich_text_mention])]
     param (
