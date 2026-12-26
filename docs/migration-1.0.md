@@ -76,7 +76,8 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | Dates and decimal numbers in a text had the format of the computer. | The text is the same everywhere: `1.5`, `2026-12-26`, `2026-12-26 17:05`. |
 | `New-NotionParent` without `-Type`, or without `-Id` for a page, database or block, returned a parent that Notion refused, or failed. | It is an error. Only `workspace` needs no ID. |
 | `New-NotionTableBlock` sent rows with different numbers of cells. | It refuses them, because Notion refuses such a table. |
-| `Update-NotionPageProperty` and `Edit-NotionDatabase` never asked. | `Update-NotionPage` asks before it moves a page to the trash, `Update-NotionDatabase` before it removes a property. Use `-Confirm:$false` in scripts. |
+| `Update-NotionPageProperty` never asked. | `Update-NotionPage` asks before it moves a page to the trash. Use `-Confirm:$false` in scripts. |
+| The help of `Edit-NotionDatabase` said that `$null` as a definition removes the property. | It is an error, because `$null` often comes from a command that failed. Remove a property with `Remove-NotionDatabaseProperty -DatabaseId $id -Property "Price"`. |
 | `ConvertTo-NotionObject` ignored what it did not know. | Unknown answers of Notion are kept as `notion_unsupported_object`, everything else throws. |
 | `Connect-Notion` and `Disconnect-Notion` wrote to the console. | They write to the verbose stream. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |

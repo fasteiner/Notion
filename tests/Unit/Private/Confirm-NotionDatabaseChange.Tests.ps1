@@ -26,34 +26,29 @@ InModuleScope -ModuleName Notion {
             $body.properties['Done'].ContainsKey('checkbox') | Should -BeTrue
         }
 
-        It 'leaves out only the property whose removal was declined' {
-            Mock Confirm-NotionHighImpact { $Target -notmatch 'Keep' }
+        It 'refuses properties without a definition, and asks nothing' {
+            Mock Confirm-NotionHighImpact { $true }
 
-            $body = Test-Caller -Properties @{ Keep = $null; Old = $null }
+            Test-Caller -Body @{ in_trash = $true } -Properties @{ B = $null; A = $null; Done = @{ checkbox = @{} } } -ErrorVariable problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
 
-            $body.properties.Keys | Should -Be 'Old'
-            Should -Invoke Confirm-NotionHighImpact -Times 1 -Exactly -ParameterFilter { $Target -eq "Property 'Old' of data source ds1" }
+            $problem[-1].FullyQualifiedErrorId | Should -Be 'PropertyIsNull,Test-Caller'
+            "$($problem[-1])" | Should -Match 'data source ds1 was not changed.*: A, B\.'
+            Should -Invoke Confirm-NotionHighImpact -Times 0
         }
 
-        It 'returns nothing when <Case> is declined' -ForEach @(
-            @{ Case = 'the only removal'; Body = @{}; Properties = @{ Old = $null } }
-            @{ Case = 'the trash'; Body = @{ in_trash = $true; title = @() }; Properties = @{} }
-        ) {
+        It 'returns nothing when the trash is declined' {
             Mock Confirm-NotionHighImpact { $false }
 
-            Test-Caller -Body $Body -Properties $Properties | Should -BeNullOrEmpty
+            Test-Caller -Body @{ in_trash = $true; title = @() } | Should -BeNullOrEmpty
         }
 
-        It 'asks once for each kind of question over the whole pipeline' {
-            Mock Confirm-NotionHighImpact { $true }
+        It 'passes the answers of the caller on, so that "Yes to All" counts for the whole pipeline' {
+            Mock Confirm-NotionHighImpact { $Answer.Asked = 1 + $Answer.Asked; $true }
             $answer = @{}
 
-            $null = Test-Caller -Properties @{ A = $null } -Answer $answer
-            $first = $answer.PropertyAnswer
-            $null = Test-Caller -Properties @{ B = $null } -Answer $answer
+            1..2 | ForEach-Object { $null = Test-Caller -Body @{ in_trash = $true } -Answer $answer }
 
-            [object]::ReferenceEquals($answer.PropertyAnswer, $first) | Should -BeTrue
-            [object]::ReferenceEquals($answer.PropertyAnswer, $answer.TrashAnswer) | Should -BeFalse
+            $answer.Asked | Should -Be 2
         }
 
         It 'returns nothing for the trash with -WhatIf' {

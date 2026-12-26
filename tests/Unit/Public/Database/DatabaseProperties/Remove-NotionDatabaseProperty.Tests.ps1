@@ -96,6 +96,22 @@ Describe 'Remove-NotionDatabaseProperty' {
         (Get-NotionTestRequest).Text | ConvertFrom-Json | ConvertTo-Json -Compress | Should -BeExactly '{"properties":{"pvxY":null}}'
     }
 
+    It 'Should remove a property of a data source, <Name>' -ForEach @(
+        @{ Name = 'given by its id'; Call = { Remove-NotionDatabaseProperty -DataSourceId 'ds1' -Property 'Score' -Confirm:$false } }
+        @{ Name = 'with a piped name'; Call = { 'Score' | Remove-NotionDatabaseProperty -DataSourceId 'ds1' -Confirm:$false } }
+        @{ Name = 'piped in'; Call = { [notion_data_source]::ConvertFromObject($source) | Remove-NotionDatabaseProperty -Property 'Score' -Confirm:$false } }
+    ) {
+        $source = @{ object = 'data_source'; id = 'ds1'; title = @(); properties = @{}; parent = @{ type = 'database_id'; database_id = 'db1' } }
+        Add-NotionTestResponse -Body $source
+
+        & $Call | Should -BeOfType 'notion_data_source'
+
+        $request = Get-NotionTestRequest
+        $request.Path | Should -Be '/v1/data_sources/ds1'
+        $request.Headers['Notion-Version'] | Should -Be '2025-09-03'
+        $request.Text | ConvertFrom-Json | ConvertTo-Json -Compress | Should -BeExactly '{"properties":{"Score":null}}'
+    }
+
     It 'Should refuse what is no property and send nothing' {
         { Get-Date | Remove-NotionDatabaseProperty -DatabaseId $databaseId -Confirm:$false -ErrorAction Stop } |
             Should -Throw -ErrorId 'NotADatabaseProperty,Remove-NotionDatabaseProperty'

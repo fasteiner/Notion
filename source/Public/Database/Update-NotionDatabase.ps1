@@ -22,8 +22,8 @@ function Update-NotionDatabase
 
     .PARAMETER Properties
         The properties to add or change as a hashtable: the name of the property and its definition.
-        A property with the value $null is removed, together with its values on all pages. This is confirmed for
-        each property.
+        A definition that is $null is an error and nothing is changed: it often comes from a command that failed.
+        To remove a property with its values, use Remove-NotionDatabaseProperty.
 
         The options of a select, multi-select or status property replace the existing ones: an option that is not
         in the list is removed, without a question. See the last example for adding an option.
@@ -56,9 +56,9 @@ function Update-NotionDatabase
         Changes the title and adds the property "Price" or changes its format.
 
     .EXAMPLE
-        Get-NotionDatabase -DatabaseId $databaseId | Update-NotionDatabase -Properties @{ Price = $null } -Confirm:$false
+        Get-NotionDatabase -DatabaseId $databaseId | Remove-NotionDatabaseProperty -Property "Price"
 
-        Removes the property "Price" from the piped database without asking.
+        Removes the property "Price" after a confirmation. Update-NotionDatabase never removes a property.
 
     .EXAMPLE
         $aisle = (Get-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop).properties["Aisle"]
@@ -87,7 +87,7 @@ function Update-NotionDatabase
         [AllowEmptyCollection()]
         [object[]]$Title,
 
-        [Parameter(HelpMessage = "The properties to add or change, null removes a property")]
+        [Parameter(HelpMessage = "The properties to add or change")]
         [hashtable]$Properties = @{},
 
         [Parameter(HelpMessage = "The new description of the database")]

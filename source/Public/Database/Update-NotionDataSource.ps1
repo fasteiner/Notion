@@ -15,8 +15,9 @@ function Update-NotionDataSource
         The new title: text or rich text objects. An empty text removes it.
 
     .PARAMETER Properties
-        The columns to add or to change, as for Update-NotionDatabase. $null removes a column with all its values; the
-        command asks before it does that.
+        The columns to add or to change, as for Update-NotionDatabase. A definition that is $null is an error and nothing is
+        changed: it often comes from a command that failed. To remove a column with its values, use
+        Remove-NotionDatabaseProperty -DataSourceId.
 
     .PARAMETER Icon
         The new icon: an emoji, a URL or an icon object. $null removes it.
@@ -40,11 +41,10 @@ function Update-NotionDataSource
         $properties = @{
             Price = @{ name = "Cost" }
             Done  = New-NotionCheckboxDatabaseProperty
-            Old   = $null
         }
         Update-NotionDataSource -DataSourceId "12345678-90ab-cdef-1234-567890abcdef" -Properties $properties -WhatIf
 
-        Shows what would happen: the column "Price" is renamed, "Done" is added and "Old" is removed.
+        Shows what would happen: the column "Price" is renamed and "Done" is added.
 
     .LINK
         https://developers.notion.com/reference/update-a-data-source
@@ -63,7 +63,7 @@ function Update-NotionDataSource
         [AllowEmptyCollection()]
         [object[]]$Title,
 
-        [Parameter(HelpMessage = "The columns to add or change, null removes a column")]
+        [Parameter(HelpMessage = "The columns to add or change")]
         [hashtable]$Properties = @{},
 
         [Parameter(HelpMessage = "The new icon, null removes the icon")]
