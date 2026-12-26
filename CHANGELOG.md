@@ -95,7 +95,8 @@ script may have to change.
   `notion_text_block_structure`. The classes of blocks and properties are found by the name of their type.
 - `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on Linux, Windows and macOS,
-  and exactly the package that was built is published.
+  and exactly the package that was built is published. The wiki is updated by a release from `main` only, no longer by a
+  prerelease from `Dev`.
 - **Build:** GitHub Actions and build modules are pinned to fixed versions.
 - **Tests:** no Notion token is needed any more, a local web server answers for the API. Every example in the help, the
   README, the wiki and `docs` is run.
@@ -143,7 +144,8 @@ script may have to change.
 - Property types `button`, `place` and `verification` in databases, `button` and `place` on pages. `location` and
   `last_visited_time` can be read.
 - Database properties and their options have a `description`. Status properties have `default_option`, and their options tell
-  the `group`. New number formats: `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
+  the `group`. It is kept when the property is copied to another database; a warning names the options whose group Notion
+  does not take. New number formats: `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
 - Numbered list items tell the start and the format of their list (read only).
 - Custom emojis and Notion's own icons are kept when a page or database is read, also as mentions in a text. An unknown icon
   is a `notion_unsupported_icon`, an unknown mention a `rich_text_mention_unsupported`.
@@ -163,7 +165,8 @@ script may have to change.
   sends more in several requests; if one fails, an error says what was added.
 - A block with an unknown type, a code block in one of 18 missing languages, or a mention of a date no longer makes a whole
   page unreadable.
-- `Update-NotionBlock` works for image, video, PDF and file blocks, and clears a caption that was emptied.
+- `Update-NotionBlock` works for image, video, PDF and file blocks, and clears a caption that was emptied. Image, PDF and video
+  blocks and callout icons with a file that has a name can be sent.
 - Children, missing colors and callout icons are no longer lost when text blocks are read.
 - Content that was lost when a block was created: the text of callouts and code blocks without color, icon or language, a file
   given with `-File`, numbers and dates as text, and the color blue of a paragraph. Bulleted list items without a color,
