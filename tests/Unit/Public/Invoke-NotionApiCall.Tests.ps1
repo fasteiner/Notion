@@ -338,7 +338,7 @@ Describe "Invoke-NotionApiCall" {
         It "Keeps the key and the content out of errors, messages and the log file" {
             $log = Join-Path $TestDrive "notion.log"
             Set-Answer (New-Refusal 400 "validation_error")
-            $said = Invoke-NotionApiCall "/pages/1" -Method PATCH -Body @{ text = "private words" } -FileName $log -Verbose -Debug -ErrorVariable failed *>&1
+            $said = Invoke-NotionApiCall "/pages/1" -Method PATCH -Body @{ text = "private words" } -FileName $log -Verbose -Debug -ErrorAction Continue -ErrorVariable failed *>&1
             $all = @($said; $failed; $failed.TargetObject; $failed.Exception) | Format-List -Property * -Force | Out-String
             $all += Get-Content -Path $log -Raw
             $all | Should -Match "PATCH https://api.notion.com/v1/pages/1: HTTP 400"
