@@ -38,6 +38,12 @@ Describe 'An error in one of several properties' {
         }
     }
 
+    It 'Should say what is wrong with the value of a property without a name, too' {
+        InModuleScope Notion {
+            { [notion_pageproperties]::ConvertFromObject(@{ '' = 5 }) } | Should -Throw "*The value is not a page property*"
+        }
+    }
+
     It 'Should keep the cause, and name the property only once' {
         InModuleScope Notion {
             $problem = $null

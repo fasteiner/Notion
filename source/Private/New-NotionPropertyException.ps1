@@ -24,6 +24,7 @@ function New-NotionPropertyException
     [OutputType([System.ArgumentException])]
     param (
         [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
         [string]$Name,
 
         [Parameter(Mandatory = $true)]
