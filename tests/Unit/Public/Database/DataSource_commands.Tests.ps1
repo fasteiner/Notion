@@ -65,6 +65,15 @@ Describe 'Data sources' {
             $request.Body.sorts[0].property | Should -Be 'Name'
         }
 
+        It 'asks for all answers of a long list with the same version' {
+            Add-NotionTestList -Results $page -NextCursor 'c2'
+            Add-NotionTestList -Results $page
+
+            @(Get-NotionDatabaseEntry -DataSourceId 'ds1').Count | Should -Be 2
+
+            (Get-NotionTestRequest).ForEach({ $_.Headers['Notion-Version'] }) | Should -Be '2025-09-03', '2025-09-03'
+        }
+
         It 'takes data sources from the pipeline' {
             Add-NotionTestList -Results $page
 
