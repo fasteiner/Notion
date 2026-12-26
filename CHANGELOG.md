@@ -5,6 +5,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
+- `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
+- `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
+- `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
+
 ### Changed
 
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
@@ -15,11 +22,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** `Invoke-NotionApiCall` returns complete lists. Before, a list ended after 100 items without a hint. Use `-First` for fewer.
+- **Breaking:** an empty list returns nothing instead of the list object.
+- **Breaking:** a request that fails writes one error with a category, an error id (for example `Notion.object_not_found`) and Notion's explanation. This includes a lost connection, which was silent before. `-ErrorAction Stop` with `try` and `catch` works.
+- **Breaking:** `Invoke-NotionApiCall -Uri` is mandatory, and a full address has to belong to the connected API. Addresses have to be https, except for a server on the same computer.
+- **Breaking:** `Invoke-NotionApiCall` returns dates as the text that Notion sent, with their time zone, instead of a local `DateTime`.
+- **Breaking:** `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream instead of the console.
+- `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
+- `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
+- Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
 
 ### Fixed
 
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+- `-First` with more items than one answer holds no longer runs forever.
+- `-APIVersion` applies to its own call only, also in lists with several answers.
+- Umlauts and emojis are sent correctly in PowerShell versions before 7.4.
+- The session's `$Error` list is no longer cleared.
+- The body that is passed to `Invoke-NotionApiCall` is no longer changed.
+
+### Removed
+
+- The unused Active Directory parameters of the internal log function.
 
 ## [0.13.0] - 2025-09-25
 
