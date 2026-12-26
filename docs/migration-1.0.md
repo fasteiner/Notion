@@ -44,7 +44,6 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
 | `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. |
 | `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
-| Options without a color became `default`. | A color is only sent if it was given. |
 | `Get-NotionPageProperty` returned one object for each part. | It returns one complete property, and for a rollup its result. |
 
 ## Changed classes

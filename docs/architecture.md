@@ -27,7 +27,11 @@ This page describes how the module is built and what every change has to follow.
 
 `notion_block.ToRequest()` returns only `object`, `type` and the field of the type. Children belong into that field (`paragraph.children`), even if they are stored in `children` of the object. Every command that sends blocks uses this method.
 
-Rich text and files have a `ToRequest()` of their own. Blocks and properties use it, so there is one place for each.
+Rich text has a `ToRequest()` of its own, which blocks, properties and comments use. A file has one for properties, and `ToIconRequest()` for icons and covers.
+
+What Notion returns but does not accept is left out, and the command names it in a warning. `CanBeCreated()` answers this for a block: child pages, link previews, files and icons that Notion hosts, and a tab block without tabs. Check the content (`-is [notion_hosted_file]`), not a list of block types.
+
+A block that cannot exist without children (table, tab, column list, column) also needs an entry in `Get-NotionBlockChildLimit` and `Get-NotionBlockSizeLimit`.
 
 Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top level `children`. It also rejects a link that is a plain string, a top level `title` of a page and an empty string as the end of a date.
 
@@ -43,7 +47,7 @@ Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top lev
 - Two names that differ only by case do not fit into one PowerShell object. `Invoke-NotionApiCall` then returns the columns as a hashtable, and `.PSObject.Properties` does not show them. Read them through `[notion_databaseproperties]::ConvertFromObject()` or `[notion_pageproperties]::ConvertFromObject()`, never directly.
 - Go through a dictionary with `GetEnumerator()` or `get_Keys()`. `.Keys` returns the value of a column with the name `Keys`.
 - **A list that Notion has cut off is not sent.** A page answer has at most 25 people, mentions or related pages. Sending them back would remove the others. `CanWrite()` is `$false` then, and `Get-NotionPageProperty` reads all of them.
-- Notion's own form without a type is accepted from the caller: `@{ Price = @{ number = 5 } }`.
+- Notion's own form without a type is accepted from the caller: `@{ Price = @{ number = 5 } }`, and `@{ text = @{ content = 'Tuscan kale' } }` for rich text. If the content is not clear, throw.
 
 ### Dates
 
@@ -138,9 +142,10 @@ function Remove-NotionPage
 - Approved verbs, singular nouns with the prefix `Notion`, parameters in PascalCase. An old name stays as an alias.
 - `-WhatIf` and `-Confirm` for everything that changes something in Notion. `ConfirmImpact` is `High` for deleting and replacing, `Medium` for changing. Commands that only build an object (`New-Notion…Block`) do not need it.
 - Every parameter has an effect. If a value is missing, content is never dropped silently.
+- A parameter that narrows a result, such as `-Filter`, refuses an empty value. Otherwise a mistake returns everything, and the next command in the pipeline changes everything.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
-- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB.
+- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB. Only `New-NotionPage` still sends the first 100 blocks together with the page. It does not divide what is inside them, so a table of more than 100 rows, header included, has to be added with `Add-NotionBlock`.
 - A command that changes something and can also delete asks before the deletion with `Confirm-NotionHighImpact`. "Yes to All" counts for the whole pipeline.
 - Only `GET` and `POST` read a list to its end. A request that changes something is sent once.
 - Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.
