@@ -168,12 +168,21 @@ Describe 'Data sources' {
             $request.ContainsKey('database_id') | Should -BeFalse
         }
 
-        It 'follows the caller to another database' {
+        It 'follows the caller after reading: <Case>' -ForEach @(
+            @{ Case = 'another database'; Database = 'db9'; Source = 'ds2'; Sent = @{ database_id = 'db9' } }
+            @{ Case = 'another data source'; Database = 'db1'; Source = 'ds9'; Sent = @{ data_source_id = 'ds9' } }
+            @{ Case = 'both'; Database = 'db9'; Source = 'ds9'; Sent = @{ data_source_id = 'ds9' } }
+            @{ Case = 'another data source and no database'; Database = $null; Source = 'ds9'; Sent = @{ data_source_id = 'ds9' } }
+            @{ Case = 'no database'; Database = $null; Source = 'ds2'; Sent = @{ data_source_id = 'ds2' } }
+            @{ Case = 'no data source'; Database = 'db1'; Source = $null; Sent = @{ database_id = 'db1' } }
+        ) {
             $property = [DatabasePropertiesBase]::ConvertFromObject(($relation | ConvertFrom-Json))
-            $property.relation.database_id = 'db9'
+            $property.relation.database_id = $Database
+            $property.relation.data_source_id = $Source
             $request = $property.ToRequest().relation
-            $request.database_id | Should -Be 'db9'
-            $request.ContainsKey('data_source_id') | Should -BeFalse
+            $request.Remove('type')
+            $request.Remove('single_property')
+            $request | ConvertTo-Json -Compress | Should -BeExactly ($Sent | ConvertTo-Json -Compress)
         }
 
         It 'can be made with a data source only' {
