@@ -20,7 +20,7 @@ class notion_title_page_property : PagePropertiesBase
 
     [bool] CanWrite()
     {
-        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.title)
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.title) -and $this.FitsRequest($this.title)
     }
 
     hidden [int] CountLimited()

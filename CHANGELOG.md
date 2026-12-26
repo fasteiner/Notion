@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionDatabaseProperty` and one command for each type of database property, for example
   `New-NotionSelectDatabaseProperty`. They make the definitions for `New-NotionDatabase`,
   `Update-NotionDatabase` and `Add-NotionDatabaseProperty`.
+
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
@@ -35,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
+
+- `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
+- `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
+- `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
+- `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
@@ -66,6 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 
+
+- **Breaking:** `Get-NotionPageProperty` returns a title, text, relation or people as one complete property, not one object
+  for each part, and the result of a rollup, not the related pages.
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -235,6 +246,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionRichText -MarkdownText`, which was never implemented.
 
 
+- **Breaking:** `Invoke-NotionApiCall` returns complete lists. Before, a list ended after 100 items without a hint. Use `-First` for fewer.
+- **Breaking:** an empty list returns nothing instead of the list object.
+- **Breaking:** a request that fails writes one error with a category, an error id (for example `Notion.object_not_found`) and Notion's explanation. This includes a lost connection, which was silent before. `-ErrorAction Stop` with `try` and `catch` works.
+- **Breaking:** `Invoke-NotionApiCall -Uri` is mandatory, and a full address has to belong to the connected API. Addresses have to be https, except for a server on the same computer.
+- **Breaking:** `Invoke-NotionApiCall` returns dates as the text that Notion sent, with their time zone, instead of a local `DateTime`.
+- **Breaking:** `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream instead of the console.
+- `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
+- `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
+- Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
@@ -259,6 +279,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `Get-NotionPageProperty` returns an empty property as such, not nothing. Pages and page ids can be piped in, and names work.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
   `-Confirm` work now, databases and property objects can be piped in.
 - `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`

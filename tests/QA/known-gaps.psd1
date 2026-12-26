@@ -6,7 +6,6 @@
 @{
     UnitTest = @(
         'Get-NotionBlockChildren'
-        'Get-NotionPageProperty'
         'New-NotionParent'
         'Remove-NullValuesFromObject'
     )
@@ -93,8 +92,6 @@
     BrokenExample = @(
         'Connect-Notion #1'
         'Get-NotionBlock #2'
-        'Get-NotionPageProperty #1'
-        'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
         'New-NotionParent #1'
     )
@@ -105,10 +102,8 @@
         PSAvoidTrailingWhitespace = @(
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
-            'Disconnect-Notion'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
-            'Get-NotionPageProperty'
             'Get-NotionUser'
             'New-NotionEmoji'
             'Remove-NullValuesFromObject'

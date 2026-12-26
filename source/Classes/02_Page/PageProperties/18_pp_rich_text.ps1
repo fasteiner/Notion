@@ -15,7 +15,7 @@ class notion_rich_text_page_property : PagePropertiesBase
 
     [bool] CanWrite()
     {
-        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.rich_text)
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.rich_text) -and $this.FitsRequest($this.rich_text)
     }
 
     hidden [int] CountLimited()

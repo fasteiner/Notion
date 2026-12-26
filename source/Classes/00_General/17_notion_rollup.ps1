@@ -206,6 +206,8 @@ class notion_rollup_number: notion_rollup
 class notion_rollup_unsupported: notion_rollup
 {
     [object] $unsupported
+    # The values of the related pages, only with Get-NotionPageProperty
+    [PagePropertiesBase[]] $array = @()
 
     notion_rollup_unsupported()
     {
@@ -219,6 +221,8 @@ class notion_rollup_unsupported: notion_rollup
 
     static [notion_rollup_unsupported] ConvertFromObject($Value)
     {
-        return [notion_rollup_unsupported]::new($Value.unsupported)
+        $rollup_obj = [notion_rollup_unsupported]::new($Value.unsupported)
+        $rollup_obj.array = @(foreach ($item in $Value.array) { [PagePropertiesBase]::ConvertFromObject($item) })
+        return $rollup_obj
     }
 }
