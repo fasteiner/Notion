@@ -354,6 +354,13 @@ process
             Get-Error | Out-String | Write-Host -ForegroundColor Yellow
         }
 
+        # Synopsis: Link to the complete release notes, because the PowerShell Gallery gets only the beginning.
+        task Add_Release_Notes_Link {
+            . Set-SamplerTaskVariable
+            Import-Module -Name 'Configuration' -ErrorAction 'Stop'
+            Add-ReleaseNotesLink -ManifestPath $BuiltModuleManifest -Uri 'https://github.com/fasteiner/Notion/releases'
+        }
+
         task Copy_Wiki_Content_Custom {
             $error.Clear()
             Write-Host -ForegroundColor Yellow "TS: Copy_Wiki_Content_Custom"
