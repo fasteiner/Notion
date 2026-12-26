@@ -95,6 +95,8 @@ function Start-NotionExample
                     {
                         '/users' { @{ object = 'user'; type = 'person'; name = 'Example'; avatar_url = $null; person = @{ email = 'user@example.com' } }; break }
                         '/databases/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
+                        '/views/[^/]+/queries' { @{ object = 'view_query'; results = @(@{ object = 'page'; id = $id }); has_more = $false }; break }
+                        '/views' { @{ object = 'view'; name = 'Open'; type = 'table' }; break }
                         '/data_sources/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
                         '/data_sources' { @{ object = 'data_source'; title = $text; description = @(); properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } } }; break }
                         '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; data_sources = @(@{ id = $id; name = 'Example' }); properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} }; Aisle = @{ id = 'aisle'; name = 'Aisle'; type = 'select'; select = @{ options = @(@{ id = 'bread'; name = 'Bread'; color = 'red' }) } } } }; break }

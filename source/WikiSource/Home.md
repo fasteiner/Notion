@@ -26,6 +26,8 @@ The sidebar lists all commands, and the classes and enums.
 | change the title or the properties of a page | `Update-NotionPage` |
 | move a page below another one | `Move-NotionPage` |
 | read the rows of a database | `Get-NotionDatabaseEntry`, with `New-NotionFilter` and `New-NotionSort` |
+| see the views of a database, or its rows as a view shows them | `Get-NotionView`, `Get-NotionViewEntry` |
+| create, change or delete a view | `New-NotionView`, `Update-NotionView`, `Remove-NotionView` |
 | create or change a database | `New-NotionDatabase`, `Update-NotionDatabase` |
 | add or remove a column | `New-Notion…DatabaseProperty`, then `Add-NotionDatabaseProperty`; `Remove-NotionDatabaseProperty` |
 | delete or bring back | `Remove-NotionPage`, `Restore-NotionPage`, `Remove-NotionDatabase`, `Restore-NotionDatabase` |
