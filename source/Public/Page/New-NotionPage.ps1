@@ -9,7 +9,9 @@ function New-NotionPage
         Content, icon and cover can be given right away. If one of the values cannot be used, the function
         writes an error and creates nothing.
 
-        Notion takes at most 100 blocks with a new page. Further blocks are added right after it.
+        Notion takes at most 100 blocks with a new page, and as many inside each of them. What is beyond that, for
+        example more rows of a table, is added right after it. If that fails, the page is returned, and an error says
+        what is missing.
 
     .PARAMETER Parent
         The parent of the page: a page, a database or a parent object (see New-NotionParent).
@@ -86,6 +88,7 @@ function New-NotionPage
 
     process
     {
+        $parts = @()
         try
         {
             $parentObject = [notion_parent]::ConvertFromObject($Parent)
@@ -116,7 +119,12 @@ function New-NotionPage
             }
             if ($blocks)
             {
-                $body.children = @(ConvertTo-NotionBlockRequest -Block ($blocks | Select-Object -First 100))
+                $requests = @(ConvertTo-NotionBlockRequest -Block $blocks)
+                if ($requests)
+                {
+                    $parts = @(Group-NotionBlockRequest -Block $requests)
+                    $body.children = $parts[0].Blocks.ToArray()
+                }
             }
         }
         catch
@@ -139,9 +147,13 @@ function New-NotionPage
         }
         # First the page, so the caller has it even if adding the other blocks fails
         [notion_page]::ConvertFromObject($response)
-        if ($blocks.Count -gt 100)
+        if ($parts.Count -gt 1 -or $parts.Later.Count -gt 0)
         {
-            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100)
+            $result = Send-NotionBlockRequest -ParentId $response.id -Rest $parts
+            if ($result.Problem)
+            {
+                Write-Error -Message ("$($result.Problem) $($result.Cause)".Trim()) -Category WriteError -TargetObject $response.id -RecommendedAction 'Solve the problem and add only the missing blocks with Add-NotionBlock.'
+            }
         }
     }
 }

@@ -150,6 +150,74 @@ Describe 'New-NotionPage' {
         $request[1].Body.children[0].paragraph.rich_text[0].text.content | Should -Be '101'
     }
 
+    It 'Should add the rows of a long table after the page' {
+        $table = New-NotionTableBlock -TableData @(1..250 | ForEach-Object { , @("$_") })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'd1'; type = 'divider'; divider = @{} }, @{ object = 'block'; id = 't1'; type = 'table'; table = @{ table_width = 1 } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'r101'; type = 'table_row'; table_row = @{ cells = @() } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'r201'; type = 'table_row'; table_row = @{ cells = @() } })
+
+        $page = New-NotionPage -Parent $parent -Title 'A' -Children (New-NotionDividerBlock), $table
+
+        $page.id | Should -Be '59833787-2cf9-4fdf-8782-e53db20768a5'
+        $request = @(Get-NotionTestRequest)
+        $request.Method | Should -Be 'POST', 'GET', 'PATCH', 'PATCH'
+        $request[0].Body.children[1].table.children | Should -HaveCount 100
+        $request[1].Path | Should -BeLike '/v1/blocks/59833787-2cf9-4fdf-8782-e53db20768a5/children*'
+        $request[2].Path | Should -Be '/v1/blocks/t1/children'
+        $request[2].Body.children[0].table_row.cells[0][0].text.content | Should -Be '101'
+        $request[3].Body.children | Should -HaveCount 50
+    }
+
+    It 'Should add blocks below the second level after the page' {
+        $inner = New-NotionToggleBlock -RichText '3'
+        $inner.addChild((New-NotionParagraphBlock -RichText '4'))
+        foreach ($level in 2, 1)
+        {
+            $outer = New-NotionToggleBlock -RichText "$level"
+            $outer.addChild($inner)
+            $inner = $outer
+        }
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'l1'; type = 'toggle'; toggle = @{ rich_text = @() } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'l2'; type = 'toggle'; toggle = @{ rich_text = @() } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'l3'; type = 'toggle'; toggle = @{ rich_text = @() } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'l4'; type = 'paragraph'; paragraph = @{ rich_text = @() } })
+
+        $null = New-NotionPage -Parent $parent -Title 'A' -Children $inner
+
+        $request = @(Get-NotionTestRequest)
+        $request.Method | Should -Be 'POST', 'GET', 'GET', 'GET', 'PATCH'
+        $request[4].Path | Should -Be '/v1/blocks/l3/children'
+    }
+
+    It 'Should return the page and say what is missing when the rows of a table fail' {
+        $table = New-NotionTableBlock -TableData @(1..101 | ForEach-Object { , @("$_") })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 't1'; type = 'table'; table = @{ table_width = 1 } })
+        Add-NotionTestError -Status 400 -Message 'Test error'
+
+        $page = New-NotionPage -Parent $parent -Title 'A' -Children $table -ErrorAction SilentlyContinue -ErrorVariable problem
+
+        $page.id | Should -Be '59833787-2cf9-4fdf-8782-e53db20768a5'
+        "$problem" | Should -BeLike '*at least 1 block(s) inside the block t1 are missing*'
+    }
+
+    It 'Should not say that nothing was added when the blocks of the page cannot be read' {
+        $table = New-NotionTableBlock -TableData @(1..101 | ForEach-Object { , @("$_") })
+        Add-NotionTestError -Status 400 -Message 'Test error'
+
+        $page = New-NotionPage -Parent $parent -Title 'A' -Children $table -ErrorAction SilentlyContinue -ErrorVariable problem
+
+        $page.id | Should -Be '59833787-2cf9-4fdf-8782-e53db20768a5'
+        "$problem" | Should -BeLike '*first 1 of 1 blocks were added*could not be read*'
+    }
+
+    It 'Should name a block that is left out once' {
+        $children = @(1..101 | ForEach-Object { New-NotionDividerBlock }) + [notion_child_page_block]::new('x')
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'b101'; type = 'divider'; divider = @{} })
+        $null = New-NotionPage -Parent $parent -Title 'A' -Children (@([notion_child_page_block]::new('y')) + $children) -WarningVariable warning -WarningAction SilentlyContinue
+        $warning | Should -HaveCount 1
+        "$warning" | Should -BeLike '2 block(s) left out*'
+    }
+
     It 'Should send nothing when <Name> cannot be used' -ForEach @(
         @{ Name = 'the parent'; Arguments = @{ Parent = 'some-id' } }
         @{ Name = 'a property'; Arguments = @{ Properties = @{ X = 5 } } }

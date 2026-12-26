@@ -6,6 +6,8 @@ function Update-NotionBlock
 
     .DESCRIPTION
         Replaces the content of a block. The children of the block are not changed, see Add-NotionBlock and Remove-NotionBlock.
+        What a block object does not have, such as the color, stays as it is in Notion. A block with text needs its text;
+        to change only other fields, use BlockId and Properties.
 
     .PARAMETER BlockId
         The id of the block to update.
@@ -57,11 +59,33 @@ function Update-NotionBlock
         if ($PSCmdlet.ParameterSetName -eq 'ByObject')
         {
             $id = $Block.id
+            if ($Block -is [notion_unsupported_block])
+            {
+                # The API would answer with a long list of all types of blocks
+                $type = $Block.original_type
+                $reason = "The module does not know the type '$type'."
+                if ([notion_block]::GetBlockClass($type))
+                {
+                    $reason = "The object is no complete block of the type '$type'."
+                    try
+                    {
+                        [notion_block]::AssertText($type, $Block.raw.$type, $true)
+                    }
+                    catch
+                    {
+                        $reason += " $($_.Exception.Message)"
+                    }
+                }
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new("The block '$id' was not updated. $reason To change single fields, use -BlockId and -Properties."),
+                        'BlockNotReadable', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Block))
+                return
+            }
             $type = [string]$Block.type
             # The children have their own endpoint, the width of a table is fixed when it is created.
             # The API rejects the kind of a file, and a file hosted by Notion.
             $body = @{
-                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, table_width, type, file
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty (@('children', 'table_width', 'type', 'file') + $Block.GetNotGiven())
                 in_trash = $Block.in_trash
             }
         }

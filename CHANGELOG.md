@@ -5,6 +5,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
+  the language and so on. Before, they went back to their default. (#164)
+- `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
+  a long message of the API. (#164)
+
+### Fixed
+
+- `Get-NotionBlockChildren | Add-NotionBlock` leaves out only the tables, columns and tabs whose content was not read, with a
+  warning. Before, Notion refused all blocks. (#164)
+- `New-NotionPage` takes tables with 100 rows and more, and blocks inside each other on more than three levels. (#164)
+
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
 Notion returns is kept, even if the module does not know its type.
