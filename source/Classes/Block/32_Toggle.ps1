@@ -1,30 +1,36 @@
-class Toggle_structure
+class Toggle_structure : notion_text_block_structure
 {
-    [rich_text[]] $rich_text
-    [notion_color] $color = "default"
-    [notion_block[]] $children = @()
-    #TODO: Implement addchildren
-
-    Toggle_structure() {}
-
-    Toggle_structure($rich_text, $color = "default")
+    Toggle_structure() : base()
     {
-        $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
-        $this.color = [Enum]::Parse([notion_color], $color)
+    }
+
+    Toggle_structure($rich_text) : base($rich_text)
+    {
+    }
+
+    Toggle_structure($rich_text, $color) : base($rich_text, $color)
+    {
     }
 
     static [Toggle_structure] ConvertFromObject($Value)
     {
-        return [Toggle_structure]::new($Value.rich_text, $Value.color ?? "default")
+        if ($Value -is [Toggle_structure])
+        {
+            return $Value
+        }
+        $structure = [Toggle_structure]::new()
+        $structure.SetTextProperties($Value)
+        return $structure
     }
 }
+
 class notion_toggle_block : notion_block
 # https://developers.notion.com/reference/block#toggle-blocks
 {
     [notion_blocktype] $type = "toggle"
     [Toggle_structure] $toggle
 
-    notion_toggle_block() : base("toggle")
+    notion_toggle_block()
     {
 
     }
@@ -45,4 +51,4 @@ class notion_toggle_block : notion_block
         $Toggle_Obj.toggle = [Toggle_structure]::ConvertFromObject($Value.toggle)
         return $Toggle_Obj
     }
-}  
+}
