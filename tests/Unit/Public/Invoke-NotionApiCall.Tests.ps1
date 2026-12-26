@@ -335,7 +335,7 @@ Describe "Invoke-NotionApiCall" {
             $Error.Exception.Message | Should -Contain "An older error"
         }
 
-        It "Keeps the key and the content out of errors, messages and the log file" {
+        It "Describes a request by method, address and status only" {
             $log = Join-Path $TestDrive "notion.log"
             Set-Answer (New-Refusal 400 "validation_error")
             $said = Invoke-NotionApiCall "/pages/1" -Method PATCH -Body @{ text = "private words" } -FileName $log -Verbose -Debug -ErrorAction Continue -ErrorVariable failed *>&1
