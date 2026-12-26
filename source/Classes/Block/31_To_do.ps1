@@ -32,6 +32,7 @@ class notion_to_do_block : notion_block
 
     notion_to_do_block()
     {
+        $this.to_do = [to_do_structure]::new()
     }
 
     notion_to_do_block($rich_text)
@@ -39,7 +40,7 @@ class notion_to_do_block : notion_block
         $this.to_do = [to_do_structure]::new($rich_text, $false, "default")
     }
 
-    notion_to_do_block($rich_text, [bool] $checked = $false, $color = "default")
+    notion_to_do_block($rich_text, [bool] $checked, $color)
     {
         $this.to_do = [to_do_structure]::new($rich_text, $checked, $color)
     }
