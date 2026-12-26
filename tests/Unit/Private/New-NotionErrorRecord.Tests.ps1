@@ -42,4 +42,16 @@ Describe "New-NotionErrorRecord" {
         $record.CategoryInfo.Category | Should -Be "ConnectionError"
         $record.Exception.Message | Should -Match "No such host\."
     }
+
+    It "Takes no ids of data sources from a variable of the caller" {
+        $global:sourceIds = @("other")
+        try
+        {
+            $record = InModuleScope Notion {
+                New-NotionErrorRecord -Method GET -Uri "https://a.b/c" -Response ([pscustomobject]@{ StatusCode = 404; Content = [pscustomobject]@{ code = "object_not_found" }; Exception = $null })
+            }
+        }
+        finally { Remove-Variable -Name sourceIds -Scope Global }
+        $record.TargetObject.PSObject.Properties.Name | Should -Not -Contain "DataSourceIds"
+    }
 }

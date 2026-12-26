@@ -40,6 +40,7 @@ function New-NotionErrorRecord
     $status = $Response.StatusCode
     $code = $Response.Content.code
     $explanation = $Response.Content.message
+    $sourceIds = $null
     if ($Response.Exception)
     {
         $id = "NotionConnectionFailed"
