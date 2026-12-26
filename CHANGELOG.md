@@ -5,8 +5,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
+
 ### Fixed
 
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 

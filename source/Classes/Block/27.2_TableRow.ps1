@@ -52,10 +52,6 @@ class TableRow_structure
 
     static [TableRow_structure] ConvertFromObject($Value)
     {
-        if ($Value -is [TableRow_structure])
-        {
-            return $Value
-        }
         return [TableRow_structure]::new($Value)
     }
 }

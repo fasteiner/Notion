@@ -95,6 +95,16 @@ Describe "notion_table_row_block" {
             [notion_table_row_block]::new($row.table_row).table_row.cells.Count | Should -Be 2
         }
 
+        It "Should not change the original when a cell is added to the copy" {
+            $row = [notion_table_row_block]::new(@("a", "b"))
+            $copy = [notion_table_row_block]::new($row.table_row)
+
+            $copy.table_row.AddCell("c")
+
+            $copy.table_row.cells.Count | Should -Be 3
+            $row.table_row.cells.Count | Should -Be 2
+        }
+
         It "Should throw for a cell it cannot read" {
             { [notion_table_row_block]::new(@("a", @{ foo = "bar" })) } | Should -Throw
         }
