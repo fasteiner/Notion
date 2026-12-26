@@ -60,8 +60,7 @@ class notion_external_file : notion_file
         }
         if (-not $value.external)
         {
-            Write-Error "Value does not contain 'external' property. Cannot convert to notion_external_file." -Category InvalidData -RecommendedAction "Ensure the input object has the 'external' property."
-            return $null
+            throw [System.ArgumentException]::new("The value has no property 'external' and cannot become an external file.")
         }
         Write-Verbose "[notion_external_file]::ConvertFromObject($($Value | ConvertTo-Json))"
         $notionFileOb = [notion_external_file]::new()
