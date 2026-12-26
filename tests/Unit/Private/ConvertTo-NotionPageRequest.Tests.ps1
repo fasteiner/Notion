@@ -26,6 +26,15 @@ Describe 'ConvertTo-NotionPageRequest' {
         }
     }
 
+    It 'Should send a property named <_>, like a member of a hashtable' -ForEach 'Count', 'Keys' {
+        InModuleScope Notion -Parameters @{ Name = $_ } {
+            $properties = [notion_pageproperties]::ConvertFromObject(("{`"$Name`":{`"id`":`"a`",`"type`":`"number`",`"number`":5}}" | ConvertFrom-Json))
+            $request = ConvertTo-NotionPageRequest -Properties $properties -ErrorAction Stop
+            $sent = $request.properties | ConvertTo-Json -Depth 9 | ConvertFrom-Json -AsHashtable
+            $sent[$Name].number | Should -Be 5
+        }
+    }
+
     It 'Should leave out other properties with -TitleOnly and warn' {
         InModuleScope Notion {
             $request = ConvertTo-NotionPageRequest -TitleOnly -Properties @{ Price = @{ type = 'number'; number = 5 } } -WarningVariable warning -WarningAction SilentlyContinue
