@@ -8,6 +8,11 @@ class notion_files_page_property : PagePropertiesBase
         $this.files = @(foreach ($file in $files) { [notion_file]::ConvertFromObject($file) })
     }
 
+    [bool] CanWrite()
+    {
+        return $this.FitsRequest($this.files)
+    }
+
     [hashtable] ToRequest()
     {
         return @{

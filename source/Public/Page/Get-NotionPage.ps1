@@ -2,62 +2,52 @@ function Get-NotionPage
 {
     <#
     .SYNOPSIS
-        Retrieves properties of a Notion page using the Notion API.
-    
+        Reads a Notion page with its properties.
+
     .DESCRIPTION
-        The `Get-NotionPage` function retrieves  a specified Notion page by making a GET request
-        to the Notion API's `/v1/pages/{page_id}` endpoint, utilizing the `Invoke-NotionApiCall` function.
-    
+        The Get-NotionPage function reads a page: its properties, parent, icon and cover.
+        Get-NotionPageChildren reads the content of the page.
+
     .PARAMETER PageId
-        The unique identifier of the Notion page. This is a required parameter.
+        The ID of the page to read. IDs and pages can be piped in.
 
     .PARAMETER Raw
-        If this switch is enabled, the raw response from the API call will be returned.
-    
-    .EXAMPLE
-        $pageId = "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787"
-        Get-NotionPage -PageId $pageId
-    
-        This example retrieves the page with the specified ID.
-    
-    .NOTES
-        - Ensure that the Notion API integration has access to the page.
-        - The API token and version are handled within the `Invoke-NotionApiCall` function.
+        Returns the answer of Notion as it is instead of a page object.
 
-        - If you need the page content use [Get-NotionPageChildren](./Get-NotionPageChildren.ps1) to get the children of the page.
+    .INPUTS
+        [string], [notion_page]
 
     .OUTPUTS
-        notion_page
+        [notion_page]
+        The page, or the answer of Notion with -Raw. Nothing if the request failed.
+
+    .EXAMPLE
+        Get-NotionPage -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787"
+
+        Reads the page with this ID.
 
     .LINK
-        https://developers.notion.com/reference/retrieve-a-page-property-item
+        https://developers.notion.com/reference/retrieve-a-page
     #>
     [CmdletBinding()]
     [OutputType([notion_page])]
     param (
-        [Parameter(Mandatory = $true, Position = 0)]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to read")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$PageId,
-        [Parameter()]
+
+        [Parameter(HelpMessage = "Returns the answer of Notion as it is")]
         [switch]$Raw
     )
-    
-    if (-not (Test-NotionApiSettings $MyInvocation.MyCommand.Name))
+
+    process
     {
-        return
+        $response = Invoke-NotionApiCall -method GET -uri "/pages/$PageId"
+        if ($null -eq $response)
+        {
+            return
+        }
+        $Raw ? $response : [notion_page]::ConvertFromObject($response)
     }
-
-    # Construct the API endpoint URL
-    $url = "/pages/$PageId"
-
-    # Make the API call using the Invoke-NotionApiCall function
-    $response = Invoke-NotionApiCall -uri $url -method "GET"
-
-    # Return the response to the caller
-    $pageObj = [notion_page]::ConvertFromObject($response)
-    if ($Raw)
-    {
-        return $response
-    }
-    return $pageObj
 }
