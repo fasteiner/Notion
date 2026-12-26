@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`ConvertTo-NotionObject`:** nothing is lost any more. An object of an unknown type is returned as
+  `notion_unsupported_object` with the original data, a "template" no longer ends the conversion, and
+  the command writes nothing to the console.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 
