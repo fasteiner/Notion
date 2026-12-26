@@ -36,6 +36,8 @@ function New-NotionPage
         Creates the page from a template: "default" for the default template of the database, the id of a template, or
         a template from Get-NotionTemplate. It cannot be used together with -Children.
         Notion fills in the page in the background: the returned page does not have the content of the template yet.
+        Notion does not report when this fails. If the content is missing, look with Get-NotionBlockChildren before you apply
+        the template again: content that was already copied would be there twice.
 
     .PARAMETER TemplateTimeZone
         The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time

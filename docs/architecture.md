@@ -155,13 +155,13 @@ function Remove-NotionPage
 | Promise | Meaning |
 |---|---|
 | All pages | Without `-First` all entries, with `-First n` exactly the first n. |
-| Lists are recognised by `object = list` | A new endpoint needs no change in this file. |
+| Lists are recognised by `object = list` | A new endpoint needs no change in this file. An answer without `object`, but with `has_more`, `next_cursor` and exactly one array, is a list as well, for example `templates`. |
 | Empty list | Returns nothing. |
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
 | Text | Is sent as UTF-8, also before PowerShell 7.4. |
 | Dates | Come back as the text Notion sent, with the time zone, and not as `[datetime]`. |
-| `-Raw` | The whole answer, with the items of all pages in `results`. Only for answers that have more than the items, such as a page property. |
+| `-Raw` | The whole answer, with the items of all pages in `results`, or in the field Notion uses, such as `templates`. Only for answers that have more than the items, such as a page property. |
 | `-APIVersion` | For this call only. |
 | Incomplete result (`request_status`) | Writes a warning. |
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
