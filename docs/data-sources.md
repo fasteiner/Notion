@@ -1,6 +1,6 @@
 # Data sources: design
 
-> **Design, not built yet.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0.
+> **Being built.** Plan for [#81](https://github.com/fasteiner/Notion/issues/81), after version 1.0. The classes are there, the commands follow.
 
 Since API version `2025-09-03`, a Notion database is a container for one or more **data sources**. The columns and the pages belong to a data source. This page says how the module supports them without breaking what works today.
 
@@ -12,21 +12,22 @@ Since API version `2025-09-03`, a Notion database is a container for one or more
 
 ## What Notion does
 
-Checked against the API with ids that do not exist, and with databases that were only read:
+Checked against the API:
 
 | Request | `2022-06-28` | `2025-09-03` |
 |---|---|---|
 | `GET`, `PATCH /data_sources/{id}`, `POST /data_sources/{id}/query` | not available (`invalid_request_url` for `GET`) | works |
 | `POST /pages` with the parent `data_source_id` | works | works |
-| A relation column with `data_source_id` | accepted | not checked |
+| A relation column with `data_source_id` | accepted | works |
 | `GET /databases/{id}` | columns in `properties` | no `properties`, no `created_by`, no `last_edited_by`; new are `data_sources`, `is_locked` and `show_data_source_title` |
 | `POST /search`, filter `database` | works | refused, the value is `data_source` |
 
 The id of a database and the id of its data source are different, also if there is only one.
 
-From the documentation, not checked, because no database with several data sources was available:
+Also checked, with a database made for it with two data sources:
 
-- With `2022-06-28`, reading, changing or querying such a database, creating a page in it and a relation to it fail with `validation_error`. `additional_data` has `error_type: multiple_data_sources_for_database` and the ids in `child_data_source_ids`.
+- With `2022-06-28`, reading, changing or querying such a database, creating a page in it and a relation to it fail with `validation_error`. `additional_data` has `error_type: multiple_data_sources_for_database` and the ids in `child_data_source_ids`. The relation was not checked.
+- `POST /pages` with the parent `data_source_id` and `POST /pages/{id}/move` to a `data_source_id` work with `2022-06-28`, also there. The answer names the database as the parent; with `2025-09-03` it names both.
 
 ## Decisions
 
