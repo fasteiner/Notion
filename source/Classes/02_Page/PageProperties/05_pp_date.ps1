@@ -33,12 +33,25 @@ class notion_date_page_property_structure
 
     hidden [string] FormatDate($Value, [string]$fieldName)
     {
-        if ($this.time_zone)
+        $text = $null
+        if (-not $this.time_zone)
         {
-            # With a time zone the API wants the local time without an offset.
-            return $Value -is [datetime] ? $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture) : $Value
+            $text = ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName -ErrorAction SilentlyContinue
         }
-        return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName
+        # With a time zone the API wants the local time without an offset.
+        elseif ($Value -is [datetime])
+        {
+            $text = $Value.ToString("yyyy-MM-ddTHH:mm:ss.fff", [cultureinfo]::InvariantCulture)
+        }
+        elseif ($Value -match '^\d{4}-\d{2}-\d{2}')
+        {
+            $text = $Value
+        }
+        if (-not $text)
+        {
+            throw [System.ArgumentException]::new("The $fieldName of the date is no date: '$Value'")
+        }
+        return $text
     }
 
     static [notion_date_page_property_structure] ConvertFromObject($Value)

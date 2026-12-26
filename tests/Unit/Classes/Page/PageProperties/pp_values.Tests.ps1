@@ -165,6 +165,17 @@ Describe 'Page properties' {
     }
 }
 
+Describe 'A date that is none' {
+    It 'is refused: <Case>' -ForEach @(
+        @{ Case = 'start'; Arguments = 'soon', $null }
+        @{ Case = 'end'; Arguments = '2026-09-15', 'later' }
+        @{ Case = 'start in a time zone'; Arguments = 'soon', $null, 'Europe/Vienna' }
+        @{ Case = 'no start'; Arguments = $null, '2026-09-15' }
+    ) {
+        { [notion_date_page_property]::new.Invoke($Arguments) } | Should -Throw '*is no date*'
+    }
+}
+
 Describe 'A day' {
     It 'stays a day in <Zone>' -ForEach @(@{ Zone = 'Asia/Tokyo' }, @{ Zone = 'America/New_York' }) {
         # The time zone of a process is fixed, so this needs one of its own.
