@@ -103,6 +103,22 @@ class notion_table_row_block : notion_block
 
     
 
+    [PSCustomObject] ToRequest()
+    {
+        # A cell is a list of rich texts, an empty cell an empty list. Every cell has to be sent, else the row is too short.
+        $cells = [System.Collections.Generic.List[object]]::new()
+        foreach ($cell in $this.table_row.cells)
+        {
+            $texts = @($cell).Where({ $null -ne $_ -and -not ($_ -is [rich_text_text] -and [string]::IsNullOrEmpty($_.text.content)) })
+            $cells.Add([object[]]@($texts.ForEach({ $_ | Remove-NullValuesFromObject })))
+        }
+        return [PSCustomObject]@{
+            object    = "block"
+            type      = "table_row"
+            table_row = [PSCustomObject]@{ cells = $cells.ToArray() }
+        }
+    }
+
     static [notion_table_row_block] ConvertFromObject($Value)
     {
         $table_row_Obj = [notion_table_row_block]::new()

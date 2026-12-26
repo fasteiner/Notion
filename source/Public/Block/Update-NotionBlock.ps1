@@ -52,7 +52,12 @@ function Update-NotionBlock
         if ($PSCmdlet.ParameterSetName -eq "ByObject") 
         {
             $BlockId = $Block.Id
-            $body = $Block | Select-Object -ExcludeProperty created_by, created_time
+            $type = [string]$Block.type
+            # The children have their own endpoint. The API rejects the kind of a file, and a file hosted by Notion.
+            $body = @{
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, type, file
+                in_trash = $Block.in_trash
+            }
         }
         else{
             $body = $Properties
@@ -64,7 +69,6 @@ function Update-NotionBlock
         {
             try 
             {
-                $body = $body | Remove-NullValuesFromObject
                 $Response = Invoke-NotionApiCall -Uri $Uri -Method Patch -Body $body
                 return [Notion_Block]::ConvertFromObject($Response)
             } catch 
