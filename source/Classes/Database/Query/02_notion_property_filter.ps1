@@ -261,8 +261,23 @@ class notion_property_filter : notion_filter
         {
             return $value.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", $culture)
         }
-        # An ISO 8601 date or one of the relative dates of Notion (today, one_week_ago ...)
-        return [string]$value
+        $text = [string]$value
+        if ($text -in @("today", "tomorrow", "yesterday", "one_week_ago", "one_week_from_now", "one_month_ago", "one_month_from_now"))
+        {
+            return $text.ToLowerInvariant()
+        }
+        $parts = [regex]::Match($text, '^\d{4}-\d{2}-\d{2}(?<time>T\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?(?<offset>Z|[+-]\d{2}:\d{2})?)?$')
+        $time = [System.DateTimeOffset]::MinValue
+        # Without an offset the text is the local time
+        if (-not $parts.Success -or -not [System.DateTimeOffset]::TryParse($text, $culture, [System.Globalization.DateTimeStyles]::AssumeLocal, [ref]$time))
+        {
+            throw [System.ArgumentException]::new("'$text' is no date. Use a day like 2026-09-15, a time like 2026-09-15T09:00:00+02:00 or a relative date like today.")
+        }
+        if ($parts.Groups["time"].Success -and -not $parts.Groups["offset"].Success)
+        {
+            return $time.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", $culture)
+        }
+        return $text
     }
 
     [System.Object] ToRequest()
@@ -320,6 +335,10 @@ class notion_property_filter : notion_filter
             }
             $path += $entry.Name
             $condition = $entry.Value
+        }
+        if (-not $fields["timestamp"] -and -not $fields["property"])
+        {
+            throw [System.ArgumentException]::new("A filter needs the name or id of a property, or a timestamp.")
         }
         if ($fields.Contains("timestamp"))
         {
