@@ -144,6 +144,15 @@ Describe "Add-NotionComment" {
             }
         }
 
+        It "Should not send empty values: Notion refuses annotations or href set to null" {
+            $null = Add-NotionComment -PageId "page-1" -RichText "Plain"
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $names = $Body.rich_text[0].PSObject.Properties.Name
+                $names -notcontains "annotations" -and $names -notcontains "href" -and "$($Body.rich_text[0].type)" -eq "text"
+            }
+        }
+
         It "Should refuse empty rich text" {
             { Add-NotionComment -PageId "page-1" -RichText "" -ErrorAction Stop } | Should -Throw
             Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0

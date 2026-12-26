@@ -39,6 +39,15 @@ Describe "Update-NotionComment" {
         }
     }
 
+    It "Should not send empty values: Notion refuses annotations or href set to null" {
+        $null = Update-NotionComment -CommentId "c1" -RichText "Plain"
+
+        Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+            $names = $Body.rich_text[0].PSObject.Properties.Name
+            $names -notcontains "annotations" -and $names -notcontains "href"
+        }
+    }
+
     It "Should take a comment object from the pipeline" {
         $comment = [notion_comment]::ConvertFromObject((New-TestCommentResponse -Id "c2"))
 

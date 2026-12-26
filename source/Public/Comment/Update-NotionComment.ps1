@@ -66,7 +66,7 @@ function Update-NotionComment
         }
         if ($PSCmdlet.ShouldProcess($CommentId, "Update Notion comment"))
         {
-            Invoke-NotionOwnCommentRequest -CommentId $CommentId -Method PATCH -Body @{ rich_text = @($content) } -Action "update"
+            Invoke-NotionOwnCommentRequest -CommentId $CommentId -Method PATCH -Body @{ rich_text = @($content | Remove-NullValuesFromObject) } -Action "update"
         }
     }
 }
