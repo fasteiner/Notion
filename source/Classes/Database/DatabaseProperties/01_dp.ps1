@@ -37,6 +37,19 @@ class notion_databaseproperties : hashtable
             })
     }
 
+    # Reads one value. An error says which property it is about.
+    hidden static [DatabasePropertiesBase] ConvertValue([string] $name, $Value)
+    {
+        try
+        {
+            return [DatabasePropertiesBase]::ConvertFromObject($Value)
+        }
+        catch
+        {
+            throw New-NotionPropertyException -Name $name -Exception $_.Exception
+        }
+    }
+
     static [notion_databaseproperties] ConvertFromObject($Value)
     {
         $dbproperties = [notion_databaseproperties]::new()
@@ -60,7 +73,7 @@ class notion_databaseproperties : hashtable
                 $dbproperties.MarkForRemoval($key)
                 continue
             }
-            $dbproperties.Add($key, [DatabasePropertiesBase]::ConvertFromObject($item))
+            $dbproperties.Add($key, [notion_databaseproperties]::ConvertValue($key, $item))
         }
         return $dbproperties
     }
@@ -78,10 +91,17 @@ class notion_databaseproperties : hashtable
                 $request[$entry.Key] = $null
                 continue
             }
-            $property = [DatabasePropertiesBase]::ConvertFromObject($entry.Value)
+            $property = [notion_databaseproperties]::ConvertValue($entry.Key, $entry.Value)
             if ($property.CanWrite())
             {
-                $request[$entry.Key] = $property.ToRequest()
+                try
+                {
+                    $request[$entry.Key] = $property.ToRequest()
+                }
+                catch
+                {
+                    throw New-NotionPropertyException -Name $entry.Key -Exception $_.Exception
+                }
                 [DatabasePropertiesBase]::AddDescription($request[$entry.Key], $property)
                 if ($property.name -and $property.name -cne $entry.Key)
                 {
@@ -98,7 +118,7 @@ class notion_databaseproperties : hashtable
     {
         return @(foreach ($entry in ([hashtable]$this).GetEnumerator())
             {
-                if ($null -ne $entry.Value -and -not [DatabasePropertiesBase]::ConvertFromObject($entry.Value).CanWrite())
+                if ($null -ne $entry.Value -and -not [notion_databaseproperties]::ConvertValue($entry.Key, $entry.Value).CanWrite())
                 {
                     $entry.Key
                 }
