@@ -79,6 +79,7 @@ function New-NotionPage
         [object]$Cover,
 
         [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
+        [AllowEmptyString()]
         [object[]]$Title
     )
 
@@ -99,7 +100,7 @@ function New-NotionPage
             foreach ($entry in $pageProperties.GetEnumerator())
             {
                 $isTitle = $entry.Value -is [notion_title_page_property]
-                if ($isTitle -and $Title)
+                if ($isTitle -and $PSBoundParameters.ContainsKey('Title'))
                 {
                     $request.Remove($entry.Key)
                     $skipped = $skipped.Where({ $_ -cne $entry.Key })
@@ -111,10 +112,10 @@ function New-NotionPage
                     $skipped += $entry.Key
                 }
             }
-            if ($Title)
+            if ($PSBoundParameters.ContainsKey('Title'))
             {
                 # The title property can have any name, but its id is always "title"
-                $request['title'] = [notion_title_page_property]::new($Title).ToRequest()
+                $request['title'] = [notion_title_page_property]::new($Title.Where({ $_ })).ToRequest()
             }
             $body.properties = $request
             if ($skipped)
@@ -125,7 +126,8 @@ function New-NotionPage
             if ($Icon)
             {
                 $iconObject = [notion_icon]::ConvertFromObject($Icon)
-                if (-not $iconObject)
+                # An icon of an unknown type can be read, but not sent
+                if (-not $iconObject -or "$($iconObject.type)" -eq 'unsupported')
                 {
                     throw "The icon cannot be used."
                 }
@@ -134,7 +136,7 @@ function New-NotionPage
             if ($Cover)
             {
                 $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
-                if (-not $coverObject)
+                if (-not $coverObject -or "$($coverObject.type)" -eq 'unsupported')
                 {
                     throw "The cover cannot be used."
                 }
