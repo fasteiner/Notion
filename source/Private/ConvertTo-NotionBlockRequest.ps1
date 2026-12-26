@@ -36,7 +36,7 @@ function ConvertTo-NotionBlockRequest
         $item = $open.Dequeue()
         if (-not $item.CanBeCreated())
         {
-            $skipped.Add([string]$item.type)
+            $skipped.Add([string]($item.original_type ?? $item.type))
             continue
         }
         foreach ($child in $item.GetChildren())

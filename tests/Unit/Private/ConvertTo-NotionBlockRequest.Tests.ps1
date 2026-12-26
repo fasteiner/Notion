@@ -34,6 +34,12 @@ Describe "ConvertTo-NotionBlockRequest" {
             "$warning" | Should -BeLike "2 block(s) left out*child_page, link_preview*"
         }
 
+        It "Should name the original type of a block without a class" {
+            $block = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "something_new"; id = "1"; something_new = @{ a = 1 } })
+            ConvertTo-NotionBlockRequest -Block $block -WarningVariable warning -WarningAction SilentlyContinue | Should -BeNullOrEmpty
+            "$warning" | Should -BeLike "1 block(s) left out*something_new"
+        }
+
         It "Should return nothing for an empty list" {
             ConvertTo-NotionBlockRequest -Block @() | Should -BeNullOrEmpty
         }

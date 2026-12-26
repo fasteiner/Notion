@@ -59,6 +59,19 @@ Describe "notion_block.ToRequest()" {
             $request.toggle.children[1].toggle.children[0].type | Should -Be "divider"
         }
 
+        It "Should not send the expiry time of files and icons hosted by Notion" {
+            $hosted = @{ type = "file"; file = @{ url = "https://example.com/a.png"; expiry_time = "2024-01-01T00:00:00.000Z" } }
+            $image = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "image"; image = $hosted })
+            $callout = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "callout"; callout = @{ rich_text = @(); color = "default"; icon = $hosted } })
+
+            foreach ($file in $image.ToRequest().image.file, $callout.ToRequest().callout.icon.file)
+            {
+                $file.url | Should -Be "https://example.com/a.png"
+                $file.PSObject.Properties.Name | Should -Not -Contain "expiry_time"
+            }
+            $image.image.file.expiry_time | Should -Not -BeNullOrEmpty
+        }
+
         It "Should send every cell of a table, also empty cells and cells with several texts" {
             $row = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "table_row"; table_row = @{ cells = @() } })
             $row.table_row.cells = @(
