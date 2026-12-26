@@ -8,7 +8,7 @@ This page describes how the module is built and what every change has to follow.
 |---|---|---|
 | Commands | `source/Public` | Parameters, confirmation, **one** API call, return a class. No manual conversion. |
 | Classes | `source/Classes` | Data, reading JSON (`ConvertFromObject`), building requests (`ToRequest`), validation. **No network, no console output.** |
-| API call | `Invoke-NotionApiCall` | The only place that uses `Invoke-RestMethod`. |
+| API call | `Invoke-NotionApiCall` | Parameters, lists and errors. HTTP itself is only in the private `Invoke-NotionHttpRequest`. |
 
 ## Classes
 
@@ -36,10 +36,23 @@ Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top lev
 - `notion_pageproperties` and `notion_databaseproperties` use the name of the column as the key. Read-only types (formula, rollup, created and last edited values, unique id, button) and unknown types are left out.
 - `GetSkipped()` returns the names of unknown columns that were left out. The command turns them into a warning.
 - Do not send the result through `Remove-NullValuesFromObject`, it would drop the explicit `$null`.
+- **Not given is not empty.** `null` or an empty list clears something in Notion: a description, or all options of a select column. A field that the caller did not give is left out of the request.
+- Everything is converted before the first request. If one value is wrong, nothing is sent.
+- Names of columns are case-sensitive. Use `[hashtable]::new([StringComparer]::Ordinal)`, because `@{}` treats `Title` and `title` as the same.
+- Notion's own form without a type is accepted from the caller: `@{ Price = @{ number = 5 } }`.
+
+### Dates
+
+There is one class for the start, end and time zone of a date: `notion_date_page_property_structure`. Properties, mentions and filters use it.
+
+- A day (`yyyy-MM-dd`) stays a day.
+- A `[datetime]` without a kind is local time. A moment is sent with its offset.
+- With `time_zone` there is a time and no offset.
+- Text that is no date throws.
 
 ### Example
 
-```powershell
+```pwsh
 class Quote_structure : notion_text_block_structure
 {
     Quote_structure() : base() { }
@@ -69,7 +82,7 @@ class notion_quote_block : notion_block
 
 ## Commands
 
-```powershell
+```pwsh
 function Remove-NotionPage
 {
     <#
@@ -119,7 +132,7 @@ function Remove-NotionPage
 - Every parameter has an effect. If a value is missing, content is never dropped silently.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
-- Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself.
+- Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.
 
 ## What commands can rely on: `Invoke-NotionApiCall`
 
@@ -131,6 +144,9 @@ function Remove-NotionPage
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
 | Text | Is sent as UTF-8, also before PowerShell 7.4. |
+| Dates | Come back as the text Notion sent, with the time zone, and not as `[datetime]`. |
+| `-Raw` | The whole answer, with the items of all pages in `results`. Only for answers that have more than the items, such as a page property. |
+| `-APIVersion` | For this call only. |
 | Incomplete result (`request_status`) | Writes a warning. |
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
 | Body | The object of the caller is never changed. |
@@ -149,7 +165,7 @@ The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown
 - **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
 - Unit tests need no token and no network.
 
-```powershell
+```pwsh
 It 'sends in_trash and returns the page' {
     InModuleScope Notion {
         Mock Invoke-NotionApiCall { $pageFromFixture }
