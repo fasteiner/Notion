@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
 
+### Fixed
+
+- `ConvertTo-NotionObject` returns the result of a rollup from the whole answer to a page property
+  (`Invoke-NotionApiCall -Raw`). Before, it returned the related pages, or nothing. `Get-NotionPageProperty` was right already.
+
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
 Notion returns is kept, even if the module does not know its type.
