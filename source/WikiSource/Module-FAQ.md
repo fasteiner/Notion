@@ -33,6 +33,9 @@ Get-NotionPage -PageId $pageId
 
 # The content: one object for each block
 Get-NotionPageChildren -PageId $pageId
+
+# Also what is inside toggles, lists, columns and tables, in the property "children"
+Get-NotionPageChildren -PageId $pageId -Recurse
 ```
 
 ## How do I create a page?

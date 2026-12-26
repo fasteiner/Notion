@@ -168,6 +168,18 @@ Describe 'New-NotionPage' {
         $request[3].Body.children | Should -HaveCount 50
     }
 
+    It 'Should add the rows of a long table without notifications, too' {
+        $table = New-NotionTableBlock -TableData @(1..101 | ForEach-Object { , @("$_") })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 't1'; type = 'table'; table = @{ table_width = 1 } })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'r101'; type = 'table_row'; table_row = @{ cells = @() } })
+
+        $null = New-NotionPage -Parent $parent -Title 'A' -Children $table -Silent
+
+        $request = @(Get-NotionTestRequest)
+        $request.Method | Should -Be 'POST', 'GET', 'PATCH'
+        $request[2].Body.notifications.mode | Should -Be 'silent'
+    }
+
     It 'Should add blocks below the second level after the page' {
         $inner = New-NotionToggleBlock -RichText '3'
         $inner.addChild((New-NotionParagraphBlock -RichText '4'))
@@ -233,6 +245,21 @@ Describe 'New-NotionPage' {
         $failure.FullyQualifiedErrorId | Should -Contain 'InvalidPage,New-NotionPage'
         Get-NotionTestRequest | Should -BeNullOrEmpty
         { New-NotionPage @given -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'Should ask for no notifications with -Silent, also for the blocks after the first 100' {
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'b101'; type = 'divider'; divider = @{} })
+
+        $null = New-NotionPage -Parent $parent -Title 'A' -Children (1..101 | ForEach-Object { New-NotionDividerBlock }) -Silent
+
+        $request = @(Get-NotionTestRequest)
+        $request | Should -HaveCount 2
+        $request.Body.notifications.mode | Should -Be 'silent', 'silent'
+    }
+
+    It 'Should not send notifications without -Silent' {
+        $null = New-NotionPage -Parent $parent -Title 'A' -Silent:$false
+        (Get-NotionTestRequest).Body.PSObject.Properties.Name | Should -Not -Contain 'notifications'
     }
 
     It 'Should send nothing with -WhatIf' {
