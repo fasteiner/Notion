@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
   source they lead to (#81)
 
+### Changed
+
+- The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
+
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
 Notion returns is kept, even if the module does not know its type.
@@ -364,7 +368,6 @@ script may have to change.
 
 - **source/Classes/Block/27.2_TableRow.ps1**  
   Corrected debug output to reference actual dynamic cell count instead of fixed index.
-
 
 - **tests/Unit/Classes/Block/05_Bookmark.tests.ps1**  
   Removed redundant assertion and corrected expected structure for caption verification.
