@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
 - `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
+- Database properties have a `description`, and so do the options of select, multi-select and status properties.
+- Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
+- Number formats `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
+- Properties of the types `location` and `last_visited_time` can be read.
+- Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
+  `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
+  Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
+- Database properties `button`, `place` and `verification`, page properties `button` and `place`.
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -31,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the options in the definition of a database are `notion_select_option`, `notion_multi_select_option` and
+  `notion_status_option`, derived from the old classes. An option without an id and a name throws.
+- Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
@@ -45,6 +58,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
 - `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page and database properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
+- The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
+  `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
 - **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
 - **Breaking:** the `color` of an option is `$null`, not `default`, when it was not given. Notion then keeps the color it has.
@@ -82,21 +105,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
 - `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
 - Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
-- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
-  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
-  `tests/QA/known-gaps.psd1`.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations.
 - Code blocks store the language in lower case, as the API requires it.
 
 ### Removed
 
-- The unused Active Directory parameters of the internal log function.
 - `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
 - `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
 - `New-NotionRichText -MarkdownText`, which was never implemented.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
+- Code blocks store the language in lower case, as the API requires it.
+- The unused Active Directory parameters of the internal log function.
 
 ### Fixed
 
+- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
+- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
 - People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
 - Columns of a page named `Count` or `Keys` are no longer lost.
@@ -116,8 +145,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Umlauts and emojis are sent correctly in PowerShell versions before 7.4.
 - The session's `$Error` list is no longer cleared.
 - The body that is passed to `Invoke-NotionApiCall` is no longer changed.
-- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
-- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Update-NotionBlock`: a caption that was emptied is cleared in Notion instead of being kept without a message.
 - `Update-NotionBlock` works for image, video, PDF and file blocks. The API rejected every update of them.
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
@@ -125,6 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table cells with several texts and empty table cells are sent correctly.
 - `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
 - Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
+- `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.
 - PDF, video and image blocks lost a file passed directly with `-File`.

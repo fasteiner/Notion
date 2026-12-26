@@ -3,6 +3,8 @@ class DatabasePropertiesBase
 {
     [string] $id = [NullString]::Value
     [string] $name = [NullString]::Value
+    # $null: there is none, or it is not known; it is not sent. An empty text removes the description in Notion.
+    [object] $description
     [string] $type
 
     DatabasePropertiesBase()
@@ -62,7 +64,7 @@ class DatabasePropertiesBase
         if (-not $Value.type)
         {
             $kind = [DatabasePropertiesBase]::GetTypeFromKey($Value)
-            $Value = @{ id = $Value.id; name = $Value.name; type = $kind; $kind = $Value.$kind }
+            $Value = @{ id = $Value.id; name = $Value.name; description = $Value.description; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
         $class = [DatabasePropertiesBase]::GetPropertyClass($Value.type)
@@ -93,13 +95,14 @@ class DatabasePropertiesBase
         }
         $property.id = $Value.id ?? [NullString]::Value
         $property.name = $Value.name ?? [NullString]::Value
+        $property.description = $Value.description
         return $property
     }
 
     # $false: the API does not take this type.
     [bool] CanWrite()
     {
-        return $this.type -notin "button", "verification", "unsupported"
+        return $this.type -notin "button", "last_visited_time", "location", "unsupported", "verification"
     }
 
     # The property as the API takes it: only the configuration of the type.
@@ -108,6 +111,25 @@ class DatabasePropertiesBase
         return @{ $this.type = $this.($this.type) }
     }
 
+    # Notion refuses an empty description and takes $null to remove it.
+    hidden static [void] AddDescription([hashtable] $request, $source)
+    {
+        if ($null -ne $source.description)
+        {
+            $request.description = ($source.description -eq "") ? $null : $source.description
+        }
+    }
+
+    # Throws if there is no room for another option
+    hidden static [void] AssertOptionLimit($options, [string] $type)
+    {
+        if ($options.Count -ge 1000)
+        {
+            throw [System.ArgumentException]::new("A $type property takes up to 1000 options.")
+        }
+    }
+
+    # The API refuses an id and a group that are null.
     # Notion removes the options that are missing in a list, and keeps all of them without a list.
     # So $null (not given) is not sent as an empty list, and no color is not sent as "default".
     hidden static [hashtable] GetOptionsRequest($options)
@@ -119,7 +141,11 @@ class DatabasePropertiesBase
         return @{
             options = @(foreach ($option in $options)
                 {
-                    $request = @{ name = $option.name }
+                    $request = @{}
+                    if ($option.name)
+                    {
+                        $request.name = $option.name
+                    }
                     if ($null -ne $option.color)
                     {
                         $request.color = $option.color
@@ -128,6 +154,12 @@ class DatabasePropertiesBase
                     {
                         $request.id = $option.id
                     }
+                    # An existing option keeps its group without it. Groups can be renamed, requests know only the original names.
+                    if ($option.group -and (-not $option.id -or $option.group -cne $option.read_group))
+                    {
+                        $request.group = $option.group
+                    }
+                    [DatabasePropertiesBase]::AddDescription($request, $option)
                     $request
                 })
         }
