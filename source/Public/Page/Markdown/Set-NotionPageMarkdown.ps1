@@ -72,8 +72,15 @@ function Set-NotionPageMarkdown
         }
         catch
         {
-            # Has to end the command: going on without a text would empty the page
+            # Has to end the command, else it would go on without a text
             $PSCmdlet.ThrowTerminatingError($_)
+        }
+        if (-not $Clear -and [string]::IsNullOrWhiteSpace($content))
+        {
+            # Notion takes it for an empty text
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The new content has only spaces and line breaks, which would empty the page. The page was not changed. To empty it, use -Clear."),
+                    'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $PageId))
         }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
         if ($PSCmdlet.ShouldProcess($PageId, $action))
