@@ -1,5 +1,6 @@
 <#
-    A file that cannot be read must never empty a page: Notion takes a missing text as "delete everything".
+    A file that cannot be read must end the command before anything is sent. A file with only spaces and line breaks
+    would empty the page: Notion takes it for an empty text.
     Pester hides this error, so each case runs with Invoke-NotionTestScript.
 #>
 BeforeDiscovery {
@@ -15,18 +16,20 @@ Describe '<Command> with a file that cannot be used' -ForEach @(
         Start-NotionTestServer
         $empty = (Join-Path -Path $TestDrive -ChildPath 'empty.md')
         [System.IO.File]::WriteAllText($empty, '')
+        $blank = (Join-Path -Path $TestDrive -ChildPath 'blank.md')
+        [System.IO.File]::WriteAllText($blank, " `r`n`t`n  ")
         $good = (Join-Path -Path $TestDrive -ChildPath 'good.md')
         [System.IO.File]::WriteAllText($good, '# New')
-        $paths = @{ missing = (Join-Path -Path $TestDrive -ChildPath 'missing.md'); empty = $empty; folder = "$TestDrive" }
+        $paths = @{ missing = (Join-Path -Path $TestDrive -ChildPath 'missing.md'); empty = $empty; blank = $blank; folder = "$TestDrive" }
     }
     AfterAll { Stop-NotionTestServer }
     BeforeEach {
         Clear-NotionTestServer
-        1..2 | ForEach-Object { Add-NotionTestResponse -Body @{ object = 'page_markdown'; id = 'p1'; markdown = 'after' } }
+        1..4 | ForEach-Object { Add-NotionTestResponse -Body @{ object = 'page_markdown'; id = 'p1'; markdown = 'after' } }
     }
 
     It 'Should send nothing for a <File> file (<Preference>)' -ForEach @(
-        foreach ($file in 'missing', 'empty', 'folder')
+        foreach ($file in 'missing', 'empty', 'blank', 'folder')
         {
             foreach ($preference in 'Continue', 'SilentlyContinue') { @{ File = $file; Preference = $preference } }
         }
@@ -55,6 +58,19 @@ Describe '<Command> with a file that cannot be used' -ForEach @(
 }
 
 Describe 'Set-NotionPageMarkdown' {
+    BeforeAll { Start-NotionTestServer }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach { Clear-NotionTestServer }
+
+    It 'Should not empty a page with a text of only spaces and line breaks (<_>)' -ForEach 'Continue', 'SilentlyContinue' {
+        Add-NotionTestResponse -Body @{ object = 'page_markdown'; id = 'p1'; markdown = '' }
+
+        $failure = Invoke-NotionTestScript "Set-NotionPageMarkdown -PageId p1 -Markdown `" ``r``n`" -Confirm:`$false -ErrorAction $_"
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+        "$failure" | Should -Match '-Clear'
+    }
+
     It 'Should say how to empty a page when the file is empty' {
         $empty = (Join-Path -Path $TestDrive -ChildPath 'empty.md')
         [System.IO.File]::WriteAllText($empty, '')
