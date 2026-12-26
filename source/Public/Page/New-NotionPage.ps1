@@ -43,6 +43,10 @@ function New-NotionPage
         The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time
         zone of the user of the token, or UTC for an internal integration.
 
+    .PARAMETER Silent
+        Nobody gets a notification about the new page, not even people who are mentioned or added to a people property.
+        Automations and reminders still run.
+
     .INPUTS
         [notion_page], [notion_database], [notion_parent]
 
@@ -105,7 +109,10 @@ function New-NotionPage
 
         [Parameter(HelpMessage = "The time zone for dates in the template")]
         [ValidateNotNullOrEmpty()]
-        [string]$TemplateTimeZone
+        [string]$TemplateTimeZone,
+
+        [Parameter(HelpMessage = "Nobody gets a notification about the new page")]
+        [switch]$Silent
     )
 
     process
@@ -130,6 +137,10 @@ function New-NotionPage
             $isDataSource = $parentObject -is [notion_data_source_parent]
             $body.parent = $parentObject.ToRequest()
             $body.properties ??= @{}
+            if ($Silent)
+            {
+                $body.notifications = @{ mode = 'silent' }
+            }
 
             [notion_block[]]$blocks = foreach ($child in $Children)
             {
@@ -184,7 +195,7 @@ function New-NotionPage
         [notion_page]::ConvertFromObject($response)
         if ($blocks.Count -gt 100)
         {
-            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100)
+            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100) -Silent:$Silent
         }
     }
 }

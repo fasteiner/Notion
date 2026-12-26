@@ -65,6 +65,16 @@ Describe "Get-NotionBlock" {
             Should -Invoke Invoke-NotionApiCall -Times $requests -Exactly
         }
 
+        It "Should take <Name> from the pipeline" -ForEach @(
+            @{ Name = "an ID"; Source = { "page" } }
+            @{ Name = "a block"; Source = { $block = [notion_divider_block]::new(); $block.id = "page"; $block } }
+            @{ Name = "a page"; Source = { $page = [notion_page]::new(); $page.id = "page"; $page } }
+        ) {
+            $result = & $Source | Get-NotionBlock
+            $result.id | Should -Be "page"
+            $result.children.id | Should -Be @("toggle", "divider")
+        }
+
         It "Should return nothing if the block cannot be read" {
             Mock Invoke-NotionApiCall { return $null }
             Get-NotionBlock -BlockId "gone" -ErrorVariable problem | Should -BeNullOrEmpty

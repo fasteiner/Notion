@@ -49,6 +49,10 @@ function Update-NotionPage
         The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time
         zone of the user of the token, or UTC for an internal integration.
 
+    .PARAMETER Silent
+        Nobody gets a notification about the change, not even people who are mentioned or added to a people property.
+        Automations and reminders still run.
+
     .INPUTS
         [notion_page], [string]
 
@@ -76,6 +80,11 @@ function Update-NotionPage
         Update-NotionPage -PageId $pageId -Template $template
 
         Adds the content of a template to the page.
+
+    .EXAMPLE
+        Update-NotionPage -PageId $pageId -Title "New title" -Silent
+
+        Changes the title, and nobody is notified.
 
     .LINK
         https://developers.notion.com/reference/patch-page
@@ -122,7 +131,10 @@ function Update-NotionPage
 
         [Parameter(HelpMessage = "The time zone for dates in the template")]
         [ValidateNotNullOrEmpty()]
-        [string]$TemplateTimeZone
+        [string]$TemplateTimeZone,
+
+        [Parameter(HelpMessage = "Nobody gets a notification about the change")]
+        [switch]$Silent
     )
 
     begin
@@ -194,6 +206,10 @@ function Update-NotionPage
         if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
         {
             return
+        }
+        if ($Silent)
+        {
+            $body.notifications = @{ mode = 'silent' }
         }
         $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body $body
         if ($null -ne $response)

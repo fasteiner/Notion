@@ -74,7 +74,7 @@ function Get-NotionTemplate
             return   # Resolve-NotionDataSource already wrote the error
         }
         $query = $Name ? @{ name = $Name } : @{}
-        foreach ($template in Invoke-NotionApiCall -Uri "/data_sources/$sourceId/templates" -Method GET -QueryParameter $query -APIVersion $script:NotionDataSourceVersion)
+        foreach ($template in Invoke-NotionApiCall -Uri "/data_sources/$sourceId/templates" -Method GET -QueryParameter $query -ItemField templates -APIVersion $script:NotionDataSourceVersion)
         {
             [notion_template]::ConvertFromObject($template)
         }

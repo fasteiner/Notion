@@ -167,6 +167,13 @@ Describe 'Update-NotionPage' {
         $sent.erase_content | Should -BeTrue
     }
 
+    It 'Should apply a template together with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -Template 'default' -Silent
+        $sent = (Get-NotionTestRequest).Body
+        $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'notifications', 'template'
+        $sent.notifications.mode | Should -Be 'silent'
+    }
+
     It 'Should not erase the content when the template was not found' {
         Update-NotionPage -PageId 'p1' -Template $null -EraseContent -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
@@ -178,6 +185,26 @@ Describe 'Update-NotionPage' {
         Update-NotionPage -PageId 'p1' -Title 'A' -TemplateTimeZone 'Europe/Vienna' -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
         $problem[-1].Exception.Message | Should -BeLike '*-TemplateTimeZone*-Template*'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should ask for no notifications with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -IsLocked $true -Silent
+        $body = (Get-NotionTestRequest).Body
+        $body.PSObject.Properties.Name | Sort-Object | Should -Be 'is_locked', 'notifications'
+        $body.notifications.mode | Should -Be 'silent'
+    }
+
+    It 'Should ask for no notifications when the content is erased with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -EraseContent -Silent -Confirm:$false
+        $body = (Get-NotionTestRequest).Body
+        $body.PSObject.Properties.Name | Sort-Object | Should -Be 'erase_content', 'notifications'
+        $body.notifications.mode | Should -Be 'silent'
+    }
+
+    It 'Should send nothing if only -Silent is given' {
+        Update-NotionPage -PageId 'p1' -Silent -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+        "$problem" | Should -BeLike '*nothing to change*'
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
