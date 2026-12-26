@@ -34,6 +34,10 @@ function New-NotionPage
         The title of the page: a text or rich text objects. Other plain values, such as a number, become a text.
         It replaces a title given in the properties.
 
+    .PARAMETER Silent
+        Nobody gets a notification about the new page, not even people who are mentioned or added to a people property.
+        Automations and reminders still run.
+
     .INPUTS
         [notion_page], [notion_database], [notion_parent]
 
@@ -83,7 +87,10 @@ function New-NotionPage
 
         [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
         [AllowEmptyString()]
-        [object[]]$Title
+        [object[]]$Title,
+
+        [Parameter(HelpMessage = "Nobody gets a notification about the new page")]
+        [switch]$Silent
     )
 
     process
@@ -107,6 +114,10 @@ function New-NotionPage
             $body = ConvertTo-NotionPageRequest @values
             $body.parent = $parentObject
             $body.properties ??= @{}
+            if ($Silent)
+            {
+                $body.notifications = @{ mode = 'silent' }
+            }
 
             [notion_block[]]$blocks = foreach ($child in $Children)
             {
@@ -149,7 +160,8 @@ function New-NotionPage
         [notion_page]::ConvertFromObject($response)
         if ($parts.Count -gt 1 -or $parts.Later.Count -gt 0)
         {
-            $result = Send-NotionBlockRequest -ParentId $response.id -Rest $parts
+            $options = $Silent ? @{ notifications = $body.notifications } : @{}
+            $result = Send-NotionBlockRequest -ParentId $response.id -Rest $parts -Option $options
             if ($result.Problem)
             {
                 Write-Error -Message ("$($result.Problem) $($result.Cause)".Trim()) -Category WriteError -TargetObject $response.id -RecommendedAction 'Solve the problem and add only the missing blocks with Add-NotionBlock.'
