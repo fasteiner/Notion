@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
-- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions. The project page is built
+  by `.build/New-ProjectPage.ps1` instead of two foreign actions.
+- **Version:** the next release is 1.0.0.
 - **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
@@ -36,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no longer ends the conversion. `$null` returns nothing, an object that is converted already comes
   back as the same instance, and the command writes nothing to the console.
 - Comments can be read: `rich_text` of `notion_comment` is a list.
+
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
