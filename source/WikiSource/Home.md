@@ -24,6 +24,7 @@ The sidebar lists all commands, and the classes and enums.
 | read or write comments | `Get-NotionComment`, `Add-NotionComment`, `Update-NotionComment`, `Remove-NotionComment` |
 | change or delete one block | `Update-NotionBlock`, `Remove-NotionBlock` |
 | change the title or the properties of a page | `Update-NotionPage` |
+| create a page from a template | `Get-NotionTemplate`, then `New-NotionPage -Template` |
 | move a page below another one | `Move-NotionPage` |
 | read the rows of a database | `Get-NotionDatabaseEntry`, with `New-NotionFilter` and `New-NotionSort` |
 | see the views of a database, or its rows as a view shows them | `Get-NotionView`, `Get-NotionViewEntry` |

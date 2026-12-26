@@ -32,6 +32,17 @@ function New-NotionPage
         The title of the page: a text or rich text objects. Other plain values, such as a number, become a text.
         It replaces a title given in the properties.
 
+    .PARAMETER Template
+        Creates the page from a template: "default" for the default template of the database, the id of a template, or
+        a template from Get-NotionTemplate. It cannot be used together with -Children.
+        Notion fills in the page in the background: the returned page does not have the content of the template yet.
+        Notion does not report when this fails. If the content is missing, look with Get-NotionBlockChildren before you apply
+        the template again: content that was already copied would be there twice.
+
+    .PARAMETER TemplateTimeZone
+        The time zone for @now and @today in the template, for example "Europe/Vienna". Without it, Notion uses the time
+        zone of the user of the token, or UTC for an internal integration.
+
     .PARAMETER Silent
         Nobody gets a notification about the new page, not even people who are mentioned or added to a people property.
         Automations and reminders still run.
@@ -60,6 +71,11 @@ function New-NotionPage
 
         Shows what would be created and creates nothing.
 
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId $databaseId | New-NotionPage -Title "Weekly report" -Template "default" -TemplateTimeZone "Europe/Vienna"
+
+        Creates an entry from the default template of the database.
+
     .LINK
         https://developers.notion.com/reference/post-page
     #>
@@ -86,6 +102,14 @@ function New-NotionPage
         [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
         [AllowEmptyString()]
         [object[]]$Title,
+
+        [Parameter(HelpMessage = "The template: default, an id or a template object")]
+        [AllowNull()]
+        [object]$Template,
+
+        [Parameter(HelpMessage = "The time zone for dates in the template")]
+        [ValidateNotNullOrEmpty()]
+        [string]$TemplateTimeZone,
 
         [Parameter(HelpMessage = "Nobody gets a notification about the new page")]
         [switch]$Silent
@@ -131,6 +155,18 @@ function New-NotionPage
             {
                 $body.children = @(ConvertTo-NotionBlockRequest -Block ($blocks | Select-Object -First 100))
             }
+            if ($PSBoundParameters.ContainsKey('Template'))
+            {
+                if ($blocks)
+                {
+                    throw "-Children cannot be used together with -Template, the content comes from the template."
+                }
+                $body.template = ConvertTo-NotionTemplateRequest -Value $Template -TimeZone $TemplateTimeZone
+            }
+            elseif ($TemplateTimeZone)
+            {
+                throw "-TemplateTimeZone needs -Template."
+            }
         }
         catch
         {
@@ -150,6 +186,10 @@ function New-NotionPage
         if ($null -eq $response)
         {
             return
+        }
+        if ($body.template)
+        {
+            Write-Verbose "Notion applies the template in the background. The content of the page follows in a few seconds."
         }
         # First the page, so the caller has it even if adding the other blocks fails
         [notion_page]::ConvertFromObject($response)

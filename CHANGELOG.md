@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
   source they lead to (#81)
+- **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
+  page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
+- `Invoke-NotionApiCall -ItemField` reads all pages of a list whose items are not in `results`, such as `templates`.
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
 - `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
   shows at a column.
