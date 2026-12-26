@@ -44,7 +44,7 @@ function ConvertTo-NotionObject
         https://developers.notion.com/reference/intro
     #>
     [CmdletBinding()]
-    [OutputType([object])]
+    [OutputType([notion_block], [notion_comment], [notion_database], [notion_page], [PagePropertiesBase], [notion_user], [notion_unsupported_object])]
     param (
         [Parameter(Position = 0, Mandatory = $true, ValueFromPipeline = $true, HelpMessage = 'The answer of the Notion API to convert.')]
         [Alias('Object')]
