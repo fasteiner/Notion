@@ -26,8 +26,8 @@ function Write-NotionGroupWarning
         [Parameter(Mandatory = $true, HelpMessage = "The properties that were given")]
         [notion_databaseproperties]$Property,
 
-        [Parameter(Mandatory = $true, HelpMessage = "The database that Notion returned")]
-        [notion_database]$Database
+        [Parameter(Mandatory = $true, HelpMessage = "The database or data source that Notion returned")]
+        [object]$Database
     )
 
     foreach ($entry in $Property.GetEnumerator())

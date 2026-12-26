@@ -6,7 +6,7 @@ function Resolve-NotionDataSource
 
     .DESCRIPTION
         Asks for the database with the API version of data sources and returns the id of its data source. If there are
-        several, the module does not pick one: it writes an error that names them, and returns nothing. All errors are
+        several that are not in the trash, the module does not pick one: it writes an error that names them, and returns nothing. All errors are
         written in the name of the calling command, which only has to stop when nothing comes back.
 
     .PARAMETER DatabaseId
@@ -16,7 +16,7 @@ function Resolve-NotionDataSource
         The $PSCmdlet of the calling command. It should have a parameter -DataSourceId, the error points to it.
 
     .PARAMETER All
-        Returns the ids of all data sources of the database.
+        Returns the ids of all data sources of the database, also of those in the trash.
 
     .EXAMPLE
         $dataSourceId = Resolve-NotionDataSource -DatabaseId $DatabaseId -Cmdlet $PSCmdlet
@@ -51,6 +51,31 @@ function Resolve-NotionDataSource
                 [System.InvalidOperationException]::new("The database $DatabaseId has no data source that this integration can read. Share the original database with the integration, not a linked view of it."),
                 'NoDataSource', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $DatabaseId))
         return
+    }
+    if (-not $All -and $sources.Count -gt 1)
+    {
+        # The list also has the data sources in the trash, without saying which they are.
+        $active = foreach ($source in $sources)
+        {
+            $answer = Invoke-NotionApiCall -Uri "/data_sources/$($source.id)" -Method GET -APIVersion $script:NotionDataSourceVersion
+            if ($null -eq $answer)
+            {
+                # The error is written. Without this answer it is not clear which one is meant.
+                return
+            }
+            if (-not $answer.in_trash)
+            {
+                $source
+            }
+        }
+        $sources = @($active)
+        if ($sources.Count -eq 0)
+        {
+            $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("All data sources of the database $DatabaseId are in the trash. Restore-NotionDataSource brings one back."),
+                    'NoDataSource', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $DatabaseId))
+            return
+        }
     }
     if (-not $All -and $sources.Count -gt 1)
     {

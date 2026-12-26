@@ -13,6 +13,7 @@ function Get-NotionDataSource
 
     .PARAMETER DatabaseId
         The id of a database: returns all of its data sources, with one request for the list and one for each of them.
+        Those in the trash are returned too, with in_trash = $true.
         Databases can be piped in.
 
     .EXAMPLE
