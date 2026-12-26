@@ -17,14 +17,32 @@ Describe 'Set-NotionPageMarkdown' {
         }
     }
 
-    It 'Should write a file, an empty one too' {
-        $file = Join-Path $TestDrive 'empty.md'
-        [System.IO.File]::WriteAllText($file, '')
+    It 'Should write a file' {
+        $file = Join-Path $TestDrive 'page.md'
+        [System.IO.File]::WriteAllText($file, "Grüße`r`n- a")
 
         $null = Set-NotionPageMarkdown -PageId 'p1' -Path $file -AllowDeletingContent -Confirm:$false
 
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
-            $body.replace_content.new_str -eq '' -and $body.replace_content.allow_deleting_content
+            $body.replace_content.new_str -eq "Grüße`n- a" -and $body.replace_content.allow_deleting_content
+        }
+    }
+
+    It 'Should not empty a page by accident: <Name>' -ForEach @(
+        @{ Name = 'nothing'; Given = { @{ Markdown = $null } } }
+        @{ Name = 'an empty text'; Given = { @{ Markdown = '' } } }
+        @{ Name = 'an empty file'; Given = { $f = Join-Path $TestDrive 'empty.md'; [System.IO.File]::WriteAllText($f, ''); @{ Path = $f } } }
+    ) {
+        $content = & $Given
+        { Set-NotionPageMarkdown -PageId 'p1' @content -Confirm:$false -ErrorAction Stop } | Should -Throw
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
+    It 'Should empty a page when told so' {
+        $null = Set-NotionPageMarkdown -PageId 'p1' -Clear -Confirm:$false
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
+            $body.replace_content.new_str -eq '' -and $body.replace_content.ContainsKey('new_str')
         }
     }
 

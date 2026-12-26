@@ -45,15 +45,33 @@ Describe 'Get-NotionPageMarkdown' {
         (Get-NotionPageMarkdown -PageId 'p1' -OutFile (Join-Path $TestDrive 'p.md') -PassThru).id | Should -Be 'p1'
     }
 
-    It 'Should warn when Notion left out blocks' {
-        Mock Invoke-NotionApiCall -ModuleName Notion {
-            [pscustomobject]@{ id = 'p1'; markdown = ''; truncated = $true; unknown_block_ids = @('x', 'y') }
-        }
+    It 'Should warn when the page is not complete: <Name>' -ForEach @(
+        @{ Name = 'truncated'; Answer = @{ id = 'p1'; markdown = ''; truncated = $true } }
+        @{ Name = 'unknown ids'; Answer = @{ id = 'p1'; markdown = ''; unknown_block_ids = @('x', 'y') } }
+        @{ Name = 'a type without Markdown'; Answer = @{ id = 'p1'; markdown = 'a <unknown url="u" alt="bookmark"/>' } }
+    ) {
+        $given = [pscustomobject]$Answer
+        Mock Invoke-NotionApiCall -ModuleName Notion { $given }.GetNewClosure()
 
-        $result = Get-NotionPageMarkdown -PageId 'p1' -WarningVariable warned -WarningAction SilentlyContinue
+        $null = Get-NotionPageMarkdown -PageId 'p1' -WarningVariable warned -WarningAction SilentlyContinue
 
-        "$warned" | Should -Match '2 block'
-        $result.unknown_block_ids | Should -Be 'x', 'y'
+        "$warned" | Should -Match 'not the whole page'
+    }
+
+    It 'Should not write two pages into one file' {
+        $file = Join-Path $TestDrive 'one.md'
+
+        { 'a', 'b' | Get-NotionPageMarkdown -OutFile $file -ErrorAction Stop } |
+            Should -Throw -ErrorId 'OutFileUsedTwice,Get-NotionPageMarkdown'
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly
+    }
+
+    It 'Should write each page into its own file' {
+        [pscustomobject]@{ id = 'a' }, [pscustomobject]@{ id = 'b' } |
+            Get-NotionPageMarkdown -OutFile { Join-Path $TestDrive "own-$($_.id).md" }
+
+        (Get-ChildItem $TestDrive -Filter 'own-*.md').Name | Should -Be 'own-a.md', 'own-b.md'
     }
 
     It 'Should return nothing and leave the file alone when the call failed' {

@@ -80,7 +80,7 @@ function Add-NotionPageMarkdown
         $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
         $target = if ($anchored)
         {
-            @{ type = "$($Position.ToLowerInvariant())_content"; anchor = $Anchor }
+            @{ type = "$($Position.ToLowerInvariant())_content"; anchor = $Anchor -replace "`r`n", "`n" }
         }
         else
         {
@@ -93,7 +93,7 @@ function Add-NotionPageMarkdown
         if ($PSCmdlet.ShouldProcess($PageId, "Insert Markdown ($Position)"))
         {
             Invoke-NotionPageMarkdownUpdate -PageId $PageId -Operation insert_content -Argument @{
-                content  = $content
+                content  = $content -replace "`r`n", "`n"
                 position = $target
             }
         }

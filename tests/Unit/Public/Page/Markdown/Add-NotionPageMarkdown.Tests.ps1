@@ -41,7 +41,7 @@ Describe 'Add-NotionPageMarkdown' {
 
     It 'Should insert a file, its path taken literally' {
         $file = Join-Path $TestDrive 'notes [1].md'
-        [System.IO.File]::WriteAllText($file, "Grüße`n")
+        [System.IO.File]::WriteAllText($file, "Grüße`r`n")
 
         $null = Add-NotionPageMarkdown -PageId 'p1' -Path $file
 

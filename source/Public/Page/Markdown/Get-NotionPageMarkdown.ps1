@@ -6,14 +6,15 @@ function Get-NotionPageMarkdown
 
     .DESCRIPTION
         Returns the content of a page as Notion-flavored Markdown, or writes it to a file.
-        If Notion left out parts of the page, a warning says how many. Their ids are in the
-        property unknown_block_ids and can be passed to this command as PageId.
+        A warning tells if the Markdown is not the whole page. The ids of blocks that were not
+        loaded are in the property unknown_block_ids and can be passed to this command as PageId.
 
     .PARAMETER PageId
         The id of the page, or of a block from unknown_block_ids. Accepts ids and pages from the pipeline.
 
     .PARAMETER OutFile
         Writes the Markdown to this file (UTF-8) instead of returning it. An existing file is overwritten.
+        For several pages, use a script block that makes a name for each one.
 
     .PARAMETER PassThru
         Returns the result as well when it is written to a file.
@@ -31,6 +32,11 @@ function Get-NotionPageMarkdown
 
         Writes the content of the page to a file.
 
+    .EXAMPLE
+        $pages | Get-NotionPageMarkdown -OutFile { "./backup/$($_.id).md" }
+
+        Writes each page to a file of its own.
+
     .OUTPUTS
         notion_page_markdown
 
@@ -45,7 +51,7 @@ function Get-NotionPageMarkdown
         [ValidateNotNullOrEmpty()]
         [string] $PageId,
 
-        [Parameter(HelpMessage = "The file to write the Markdown to")]
+        [Parameter(ValueFromPipelineByPropertyName = $true, HelpMessage = "The file to write the Markdown to")]
         [ValidateNotNullOrEmpty()]
         [string] $OutFile,
 
@@ -56,22 +62,38 @@ function Get-NotionPageMarkdown
         [switch] $IncludeTranscript
     )
 
+    begin
+    {
+        $written = @{}
+    }
+
     process
     {
+        if ($OutFile)
+        {
+            $target = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutFile)
+            if ($written.ContainsKey($target))
+            {
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("'$OutFile' already holds the page '$($written[$target])'. Use a file for each page, for example -OutFile { `"`$(`$_.id).md`" }."),
+                        "OutFileUsedTwice",
+                        [System.Management.Automation.ErrorCategory]::ResourceExists,
+                        $PageId
+                    ))
+                return
+            }
+            $written[$target] = $PageId
+        }
         $uri = "/pages/$PageId/markdown?markdown_version=v2"
         if ($IncludeTranscript)
         {
             $uri += "&include_transcript=true"
         }
         $response = Invoke-NotionApiCall -uri $uri -method GET
-        if ($null -eq $response)
+        $result = ConvertTo-NotionPageMarkdown -Response $response
+        if ($null -eq $result)
         {
             return
-        }
-        $result = [notion_page_markdown]::ConvertFromObject($response)
-        if ($result.truncated)
-        {
-            Write-Warning "The Markdown of '$PageId' is not complete: $($result.unknown_block_ids.Count) block(s) were not loaded, see unknown_block_ids."
         }
         if ($OutFile)
         {

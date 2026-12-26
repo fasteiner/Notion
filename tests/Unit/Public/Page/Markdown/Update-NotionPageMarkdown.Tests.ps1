@@ -40,6 +40,15 @@ Describe 'Update-NotionPageMarkdown' {
         $warned.Message | Should -Be 'Notion: one miss', 'Notion: plain'
     }
 
+    It 'Should find text with Windows line endings' {
+        $null = Update-NotionPageMarkdown -PageId 'p1' -OldText "a`r`nb" -NewText "c`r`nd" -Confirm:$false
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
+            $change = $body.update_content.content_updates[0]
+            $change.old_str -eq "a`nb" -and $change.new_str -eq "c`nd"
+        }
+    }
+
     It 'Should send nothing with WhatIf' {
         Update-NotionPageMarkdown -PageId 'p1' -OldText 'a' -NewText 'b' -WhatIf | Should -BeNullOrEmpty
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly

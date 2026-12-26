@@ -65,8 +65,8 @@ function Update-NotionPageMarkdown
             Invoke-NotionPageMarkdownUpdate -PageId $PageId -Operation update_content -Argument @{
                 content_updates        = @(
                     @{
-                        old_str             = $OldText
-                        new_str             = $NewText
+                        old_str             = $OldText -replace "`r`n", "`n"
+                        new_str             = $NewText -replace "`r`n", "`n"
                         replace_all_matches = [bool] $ReplaceAll
                     }
                 )
