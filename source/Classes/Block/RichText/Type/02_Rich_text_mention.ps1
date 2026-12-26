@@ -13,6 +13,17 @@ class rich_text_mention_base
         $this.type = $type
     }
 
+    # The class of a mention type by its name. $null: there is no such class.
+    hidden static [type] GetMentionClass([string] $typeName)
+    {
+        if ($typeName -cnotmatch '^[a-z0-9_]+$')
+        {
+            return $null
+        }
+        $class = "rich_text_mention_$typeName" -as [type]
+        return $class -and $class.IsSubclassOf([rich_text_mention_base]) ? $class : $null
+    }
+
     # Expects the mention object: { "type": "page", "page": { "id": "..." } }
     static [rich_text_mention_base] ConvertFromObject($Value)
     {
@@ -20,18 +31,21 @@ class rich_text_mention_base
         {
             return $Value
         }
-        if (-not $Value.type)
-        {
-            throw [System.ArgumentException]::new("The value is not a mention: the property 'type' is missing.")
-        }
         $typeName = [string]$Value.type
-        if ($typeName -cmatch '^[a-z0-9_]+$')
+        if (-not $typeName)
         {
-            $class = "rich_text_mention_$typeName" -as [type]
-            if ($class -and $class.IsSubclassOf([rich_text_mention_base]))
+            # The type can be left out, the name of the target tells what it is
+            $names = @($Value -is [System.Collections.IDictionary] ? $Value.get_Keys() : $Value.PSObject.Properties.Name)
+            if ($names.Count -ne 1 -or $null -eq [rich_text_mention_base]::GetMentionClass($names[0]))
             {
-                return $class::ConvertFromObject($Value.$typeName)
+                throw [System.ArgumentException]::new("The value is not a mention: the property 'type' is missing, and there is not exactly one known target, such as page or user.")
             }
+            $typeName = $names[0]
+        }
+        $class = [rich_text_mention_base]::GetMentionClass($typeName)
+        if ($class)
+        {
+            return $class::ConvertFromObject($Value.$typeName)
         }
         return [rich_text_mention_unsupported]::new($typeName, $Value)
     }
