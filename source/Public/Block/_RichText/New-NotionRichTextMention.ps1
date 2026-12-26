@@ -116,6 +116,11 @@ function New-NotionRichTextMention
                 [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
             }
         }
-        return [rich_text]::Create("mention", $Annotations, $target, $null)
+        $mention = [rich_text_mention]::new($target)
+        if ($Annotations)
+        {
+            $mention.annotations = $Annotations
+        }
+        return $mention
     }
 }
