@@ -264,5 +264,12 @@ Describe "Add-NotionBlock" {
             $null = Add-NotionBlock -PageId "page1" -Block $block -WarningVariable warnings -WarningAction SilentlyContinue
             "$warnings" | Should -BeLike "*paragraph*cannot be divided*500 KB*"
         }
+
+        It "Should reject a list inside the list of blocks and send nothing" {
+            $heading = New-NotionHeadingBlock -RichText "a" -Level 1
+            $items = @((New-NotionDividerBlock), (New-NotionDividerBlock))
+            { Add-NotionBlock -PageId "page1" -Block $heading, $items } | Should -Throw "*notion_block*"
+            $sent.Count | Should -Be 0
+        }
     }
 }

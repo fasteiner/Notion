@@ -4,7 +4,7 @@ class Heading_structure
     [rich_text[]] $rich_text
     [notion_color] $color = "default"
     [boolean] $is_toggleable
-
+    [notion_block[]] $children = @()
 
     Heading_structure()
     {
@@ -51,7 +51,12 @@ class Heading_structure
         $Heading_structure = [Heading_structure]::new()
         $Heading_structure.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
         $Heading_structure.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
-        $Heading_structure.is_toggleable = $Value.is_toggleable
+        $Heading_structure.children = @(foreach ($child in $Value.children)
+            {
+                [notion_block]::ConvertFromObject($child)
+            })
+        # The API accepts children only in a toggleable heading
+        $Heading_structure.is_toggleable = $Value.is_toggleable ?? ($Heading_structure.children.Count -gt 0)
         return $Heading_structure
     }
 

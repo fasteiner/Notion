@@ -60,5 +60,48 @@ Describe "ConvertTo-NotionBlockRequest" {
         It "Should return nothing for an empty list" {
             ConvertTo-NotionBlockRequest -Block @() | Should -BeNullOrEmpty
         }
+
+        It "Should leave out a <type> hosted by Notion, which the API cannot create, and warn" -ForEach @(
+            @{ type = "image" }, @{ type = "video" }, @{ type = "pdf" }, @{ type = "file" }
+        ) {
+            $file = [notion_block]::ConvertFromObject([pscustomobject]@{
+                    type = $type; id = "1"; $type = [pscustomobject]@{ type = "file"; name = "a"; caption = @(); file = [pscustomobject]@{ url = "https://example.com/a"; expiry_time = "2026-01-01T00:00:00.000Z" } }
+                })
+            $toggle = New-NotionToggleBlock -RichText "t" -Children $file, (New-NotionDividerBlock)
+            $result = @(ConvertTo-NotionBlockRequest -Block $file, $toggle, (New-NotionParagraphBlock -RichText "a") -WarningVariable warning -WarningAction SilentlyContinue)
+
+            $result.type | Should -Be @("toggle", "paragraph")
+            $result[0].toggle.children.type | Should -Be "divider"
+            "$warning" | Should -BeLike "2 file(s) hosted by Notion left out*$type*Send-NotionFile*"
+        }
+
+        It "Should keep files with an address on the internet" {
+            $file = New-NotionImageBlock -Url "https://example.com/a.png"
+            (ConvertTo-NotionBlockRequest -Block $file -WarningVariable warning).type | Should -Be "image"
+            $warning | Should -BeNullOrEmpty
+        }
+
+        It "Should send a callout without an icon hosted by Notion, and warn" {
+            $callout = [notion_block]::ConvertFromObject([pscustomobject]@{
+                    type = "callout"; id = "1"; callout = [pscustomobject]@{ rich_text = @([pscustomobject]@{ type = "text"; text = @{ content = "a" }; plain_text = "a" }); color = "default"
+                        icon = [pscustomobject]@{ type = "file"; file = [pscustomobject]@{ url = "https://example.com/a"; expiry_time = "2026-01-01T00:00:00.000Z" } } }
+                })
+            $result = ConvertTo-NotionBlockRequest -Block $callout -WarningVariable warning -WarningAction SilentlyContinue
+
+            $result.callout.rich_text[0].text.content | Should -Be "a"
+            $result.callout.PSObject.Properties.Name | Should -Not -Contain "icon"
+            "$warning" | Should -BeLike "1 callout(s) are sent without their icon*"
+        }
+
+        It "Should send an empty paragraph in a column whose blocks were all left out" {
+            $file = [notion_block]::ConvertFromObject([pscustomobject]@{ type = "image"; id = "1"; image = [pscustomobject]@{ type = "file"; file = [pscustomobject]@{ url = "https://example.com/a" } } })
+            $list = New-NotionColumnListBlock -Children (New-NotionColumnBlock -Children $file), (New-NotionColumnBlock -Children (New-NotionDividerBlock))
+            $columns = (ConvertTo-NotionBlockRequest -Block $list -WarningAction SilentlyContinue).column_list.children
+
+            $columns.Count | Should -Be 2
+            $columns[0].column.children.type | Should -Be "paragraph"
+            $columns[0].column.children[0].paragraph.rich_text.Count | Should -Be 0
+            $columns[1].column.children.type | Should -Be "divider"
+        }
     }
 }

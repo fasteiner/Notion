@@ -120,6 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks store the language in lower case, as the API requires it.
 ### Fixed
 
+- A list inside the list of blocks (`-Block $heading, $items`) is an error. Before, its blocks were missing on the page without a message.
+- `[notion_block]::ConvertFromObject()` keeps the children of headings, synced blocks and tables.
+- Files hosted by Notion, for example an uploaded image that was read from a page, are left out with a warning when blocks are added. Before, up to 100 blocks were rejected because of them. A callout is sent without such an icon, and a column that would be empty gets an empty paragraph.
+- **Breaking:** `[notion_block]::new()` no longer accepts a list of children. Use `addChildren()` of the block.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
