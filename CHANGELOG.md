@@ -9,11 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Send-NotionFile` uploads a local file, large ones in parts, and returns a file object for a block, a file property, an
   icon or a cover. `Get-NotionFileUpload` shows the uploads (#86, #60)
+- **`Get-NotionCustomEmoji`** lists the custom emojis of the workspace, or finds one by its exact name.
+  The result can be used as an icon.
+- **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
+- Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
+  type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
 - **Breaking:** a file of an unknown type throws an error instead of returning nothing with an error message
+- **Breaking:** the `type` of an emoji is a string now, the enum `notion_icon_type` is gone.
+- **Breaking:** `[notion_icon]::Create()` throws when neither a URL nor an expiry time is given.
+  Before, it wrote an error and returned `$null`.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.

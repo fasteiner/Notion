@@ -8,13 +8,14 @@ classDiagram
         [string]$id
         [string]$name
         [string]$url
-        ConvertfromObject()
+        ConvertFromObject()
     }   
     class notion_custom_emoji {
-        [notion_icon_type]$type = "custom_emoji"
+        [string]$type = "custom_emoji"
         [custom_emoji_structure]$custom_emoji
-        ConvertfromObject()
+        ConvertFromObject()
     }
 
     `custom_emoji_structure` <.. `notion_custom_emoji`:uses
+    `notion_icon` --|> `notion_custom_emoji`:inherits
 ```
