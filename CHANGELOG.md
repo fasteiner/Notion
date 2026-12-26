@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Update-NotionPageProperty` is now `Update-NotionPage`, `Move-NotionPageToArchive` is now
+  `Remove-NotionPage`; the old names are aliases. `in_trash` and `archived` are aliases of `-InTrash`.
+- **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
+  ask any more.
+- The page commands take pages and IDs from the pipeline.
+- `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
+  cover (`$null`). `notion_page` has `is_locked`.
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 
@@ -36,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
+- A partial page no longer gets the current time as `created_time` and `last_edited_time`.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
 - People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
 - Columns of a page named `Count` or `Keys` are no longer lost.
