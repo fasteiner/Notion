@@ -24,6 +24,59 @@ Describe 'Add-NotionDatabaseProperty' {
         Get-SentChange | Should -BeNullOrEmpty
     }
 
+    It 'Should not overwrite a property of the same or another type' -ForEach 'select', 'checkbox' {
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body @{ object = 'database'; id = 'd1'; properties = @{ Category = @{ id = 'abc'; name = 'Category'; type = 'select'; select = @{ options = @(@{ id = '1'; name = 'A'; color = 'red' }) } } } }
+
+        Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Category' -Property (New-NotionDatabaseProperty -Type $_) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+        Get-SentChange | Should -BeNullOrEmpty
+    }
+
+    It 'Should send nothing when the properties of the database cannot be read' {
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body '{"object":"database","id":"d1","properties":{"Name":{"id":"title"},"NAME":{"id":"abc"}}}'
+
+        Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'NAME' -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+        Get-SentChange | Should -BeNullOrEmpty
+    }
+
+    It 'Should add a name that differs only by case' {
+        $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'NAME' -Property (New-NotionCheckboxDatabaseProperty)
+
+        (Get-SentChange).Body.properties.PSObject.Properties.Name | Should -BeExactly 'NAME'
+    }
+
+    It 'Should send nothing at all when <Name>' -ForEach @(
+        @{ Name = 'one definition cannot be used'; Second = @{ PropertyName = 'B'; Property = 5 } }
+        @{ Name = 'a name is given twice'; Second = @{ PropertyName = 'A'; Property = @{ type = 'url'; url = @{} } } }
+    ) {
+        $result = [pscustomobject]@{ PropertyName = 'A'; Property = New-NotionCheckboxDatabaseProperty }, [pscustomobject]$Second |
+            Add-NotionDatabaseProperty -DatabaseId 'd1' -ErrorAction SilentlyContinue
+
+        $result | Should -BeNullOrEmpty
+        Get-SentChange | Should -BeNullOrEmpty
+    }
+
+    It 'Should copy a property of another database without its name and ids' {
+        $source = InModuleScope Notion {
+            [notion_databaseproperties]::ConvertFromObject(('{"Kind":{"id":"abc","name":"Kind","type":"select","select":{"options":[{"id":"1","name":"A","color":"red"}]}},
+                "Tasks":{"id":"def","name":"Tasks","type":"relation","relation":{"database_id":"d9","type":"dual_property","dual_property":{"synced_property_id":"x","synced_property_name":"y"}}}}' | ConvertFrom-Json))
+        }
+
+        $null = [pscustomobject]@{ PropertyName = 'Copy'; Property = $source['Kind'] }, [pscustomobject]@{ PropertyName = 'Work'; Property = $source['Tasks'] } |
+            Add-NotionDatabaseProperty -DatabaseId 'd1'
+
+        $sent = (Get-SentChange).Body.properties
+        $sent.Copy.PSObject.Properties.Name | Should -Be 'select'
+        $sent.Copy.select.options[0].PSObject.Properties.Name | Sort-Object | Should -Be 'color', 'name'
+        $sent.Work.relation.database_id | Should -Be 'd9'
+        $sent.Work.relation.dual_property | ConvertTo-Json -Compress | Should -Be '{}'
+        $source['Kind'].name | Should -Be 'Kind'
+        $source['Kind'].select.options[0].id | Should -Be '1'
+    }
+
     It 'Should add a property' {
         $database = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property (New-NotionNumberDatabaseProperty -Format euro)
 

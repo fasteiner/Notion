@@ -14,7 +14,7 @@ function New-NotionDatabaseProperty
         The type of the property, for example checkbox, number, select or relation.
 
     .PARAMETER Name
-        select, multi_select, status: the names of the options.
+        select, multi_select, status: the options: names, or objects with name, color and id.
 
     .PARAMETER Color
         select, multi_select, status: the color of the options.
@@ -82,10 +82,11 @@ function New-NotionDatabaseProperty
         [string]$Type,
 
         [Parameter()]
-        [string[]]$Name,
+        [object[]]$Name,
 
         [Parameter()]
-        [notion_property_color]$Color,
+        [ValidateSet('default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red')]
+        [string]$Color,
 
         [Parameter()]
         [string]$Id,

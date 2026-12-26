@@ -23,6 +23,15 @@ Describe 'New-NotionRelationDatabaseProperty' {
         $sent.relation.dual_property.synced_property_name | Should -Be 'Tasks'
     }
 
+    It 'Should use dual_property when a matching property is given' {
+        $sent = (New-NotionRelationDatabaseProperty -DatabaseId 'd1' -SyncedPropertyName 'Tasks').ToRequest()
+
+        "$($sent.relation.type)" | Should -Be 'dual_property'
+        $sent.relation.dual_property.synced_property_name | Should -Be 'Tasks'
+        { New-NotionRelationDatabaseProperty -DatabaseId 'd1' -RelationType single_property -SyncedPropertyName 'Tasks' } |
+            Should -Throw -ErrorId 'SyncedPropertyNeedsDual,New-NotionRelationDatabaseProperty'
+    }
+
     It 'Should take a piped database' {
         $database = InModuleScope Notion { $database = [notion_database]::new(); $database.id = 'd7'; $database }
 

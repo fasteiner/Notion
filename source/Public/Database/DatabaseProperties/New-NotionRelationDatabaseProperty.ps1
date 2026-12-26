@@ -13,13 +13,14 @@ function New-NotionRelationDatabaseProperty
         The ID of the other database. A database can be piped in.
 
     .PARAMETER RelationType
-        single_property (default): only this database shows the relation. dual_property: both databases show it.
+        single_property: only this database shows the relation. dual_property: both databases show it.
+        The default is single_property, or dual_property if a matching property is given.
 
     .PARAMETER SyncedPropertyId
-        The ID of the matching property in the other database, for a relation that already exists.
+        The ID of the matching property in the other database, for dual_property.
 
     .PARAMETER SyncedPropertyName
-        The name of the matching property in the other database, for a relation that already exists.
+        The name of the matching property in the other database, for dual_property.
 
     .INPUTS
         [notion_database]
@@ -50,7 +51,7 @@ function New-NotionRelationDatabaseProperty
         [string]$DatabaseId,
 
         [Parameter()]
-        [notion_database_relation_type]$RelationType = [notion_database_relation_type]::single_property,
+        [notion_database_relation_type]$RelationType,
 
         [Parameter()]
         [string]$SyncedPropertyId,
@@ -61,6 +62,15 @@ function New-NotionRelationDatabaseProperty
 
     process
     {
-        [notion_relation_database_property]::new($DatabaseId, $RelationType, $SyncedPropertyId, $SyncedPropertyName)
+        # Only a relation that both databases show has a matching property
+        $synced = $SyncedPropertyId -or $SyncedPropertyName
+        $type = $PSBoundParameters.ContainsKey('RelationType') ? $RelationType : ($synced ? 'dual_property' : 'single_property')
+        if ($synced -and $type -eq 'single_property')
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-SyncedPropertyId and -SyncedPropertyName need the relation type dual_property."),
+                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
+        }
+        [notion_relation_database_property]::new($DatabaseId, $type, $SyncedPropertyId, $SyncedPropertyName)
     }
 }

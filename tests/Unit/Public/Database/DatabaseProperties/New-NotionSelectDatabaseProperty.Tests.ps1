@@ -18,11 +18,11 @@ Describe 'New-NotionSelectDatabaseProperty' {
         $property = New-NotionSelectDatabaseProperty
 
         $property | Should -BeOfType 'notion_select_database_property'
-        $property.ToRequest() | ConvertTo-Json -Depth 9 -Compress -EnumsAsStrings | Should -BeExactly '{"select":{"options":[]}}'
+        $property.ToRequest() | ConvertTo-Json -Depth 9 -Compress -EnumsAsStrings | Should -BeExactly '{"select":{}}'
     }
 
     It 'Should make an option from the name alone' {
-        Get-SentOption (New-NotionSelectDatabaseProperty -Name 'Open') | Should -Be 'Open/default/'
+        Get-SentOption (New-NotionSelectDatabaseProperty -Name 'Open') | Should -Be 'Open//'
     }
 
     It 'Should make an option with color and id' {
@@ -33,7 +33,7 @@ Describe 'New-NotionSelectDatabaseProperty' {
         $property = @('A', 'B' | New-NotionSelectDatabaseProperty)
 
         $property | Should -HaveCount 1
-        Get-SentOption $property[0] | Should -Be 'A/default/', 'B/default/'
+        Get-SentOption $property[0] | Should -Be 'A//', 'B//'
         Get-SentOption (New-NotionSelectDatabaseProperty -Name 'A', 'B' -Color blue) | Should -Be 'A/blue/', 'B/blue/'
     }
 
@@ -41,6 +41,15 @@ Describe 'New-NotionSelectDatabaseProperty' {
         $property = [pscustomobject]@{ Name = 'Low'; Color = 'green' }, [pscustomobject]@{ Name = 'High'; Color = 'red' } | New-NotionSelectDatabaseProperty
 
         Get-SentOption $property | Should -Be 'Low/green/', 'High/red/'
+    }
+
+    It 'Should take hashtables, numbers and the options of a property that was read' {
+        Get-SentOption (@{ name = 'Low'; color = 'green' }, 2026 | New-NotionSelectDatabaseProperty) | Should -Be 'Low/green/', '2026//'
+
+        $read = InModuleScope Notion {
+            [DatabasePropertiesBase]::ConvertFromObject(('{"id":"x","name":"C","type":"select","select":{"options":[{"id":"1","name":"A","color":"blue"},{"id":"2","name":"B","color":"red"}]}}' | ConvertFrom-Json))
+        }
+        Get-SentOption ($read.select.options | New-NotionSelectDatabaseProperty) | Should -Be 'A/blue/1', 'B/red/2'
     }
 
     It 'Should refuse an id for several names and a color that does not exist' {

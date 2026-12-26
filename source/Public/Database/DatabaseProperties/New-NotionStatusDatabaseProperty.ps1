@@ -10,17 +10,18 @@ function New-NotionStatusDatabaseProperty
         Without options, Notion uses "Not started", "In progress" and "Done".
 
     .PARAMETER Name
-        The names of the options. Names or objects with Name, Color and Id can be piped in, they become the
-        options of one property.
+        The options: names, or objects with name, color and id. All of them, also from the pipeline, become the
+        options of one property. The options of a property that was read can be given as they are.
 
     .PARAMETER Color
         The color of the options: default, gray, brown, orange, yellow, green, blue, purple, pink or red.
+        An object with a color keeps its own. Without a color, Notion chooses.
 
     .PARAMETER Id
         The ID of an option that already exists in Notion. Only with a single name.
 
     .INPUTS
-        [string], or objects with the properties Name, Color and Id
+        [string], or objects with name, color and id
 
     .OUTPUTS
         [notion_status_database_property]
@@ -31,7 +32,7 @@ function New-NotionStatusDatabaseProperty
         Makes a property with two options.
 
     .EXAMPLE
-        [pscustomobject]@{ Name = "Low"; Color = "green" }, [pscustomobject]@{ Name = "High"; Color = "red" } | New-NotionStatusDatabaseProperty
+        @{ name = "Low"; color = "green" }, @{ name = "High"; color = "red" } | New-NotionStatusDatabaseProperty
 
         Makes a property with two options in different colors.
 
@@ -42,40 +43,49 @@ function New-NotionStatusDatabaseProperty
     [CmdletBinding()]
     [OutputType([notion_status_database_property])]
     param (
-        [Parameter(Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
-        [string[]]$Name,
+        [Parameter(Position = 0, ValueFromPipeline = $true)]
+        [object[]]$Name,
 
-        [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [notion_property_color]$Color = [notion_property_color]::default,
+        [Parameter()]
+        [ValidateSet('default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red')]
+        [string]$Color,
 
-        [Parameter(ValueFromPipelineByPropertyName = $true)]
+        [Parameter()]
         [string]$Id
     )
 
     begin
     {
         $property = [notion_status_database_property]::new()
+        $options = [System.Collections.Generic.List[object]]::new()
+        $given = @{}
+        foreach ($parameter in 'Color', 'Id')
+        {
+            if ($PSBoundParameters.ContainsKey($parameter))
+            {
+                $given[$parameter] = $PSBoundParameters[$parameter]
+            }
+        }
     }
     process
     {
-        if ($Id -and @($Name).Count -ne 1)
+        foreach ($item in $Name)
+        {
+            $options.Add([notion_status]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+        }
+    }
+    end
+    {
+        if ($Id -and $options.Count -ne 1)
         {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
                     'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
         }
-        # The color as a text: between two enums PowerShell converts by number, not by name
-        $options = foreach ($item in $Name)
+        if ($options.Count -gt 0)
         {
-            [notion_status]::ConvertFromObject(@{ name = $item; color = "$Color"; id = $Id ? $Id : $null })
+            $property.status.options = $options.ToArray()
         }
-        if ($options)
-        {
-            $property.status.options += $options
-        }
-    }
-    end
-    {
         $property
     }
 }

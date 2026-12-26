@@ -6,7 +6,8 @@ function Add-NotionDatabaseProperty
 
     .DESCRIPTION
         The Add-NotionDatabaseProperty function adds properties (columns) to a database. All properties of a
-        database are added with one request: if Notion refuses one of them, none is added.
+        database are added with one request: if Notion refuses one of them, none is added. If one definition
+        cannot be used, nothing is sent at all.
 
         If the database already has a property with this name, the function writes an error and adds nothing to
         this database: Notion would change the existing property, and its options or values could be lost.
@@ -16,7 +17,8 @@ function Add-NotionDatabaseProperty
         The ID of the database that gets the properties. Databases can be piped in.
 
     .PARAMETER Property
-        The definition of the property, see New-NotionDatabaseProperty. A hashtable with "type" works as well.
+        The definition of the property, see New-NotionDatabaseProperty. A hashtable works as well, and so does a
+        property of another database: its configuration is copied without the IDs.
 
     .PARAMETER PropertyName
         The name of the property.
@@ -65,7 +67,9 @@ function Add-NotionDatabaseProperty
 
     begin
     {
+        # The ID of the database: the definitions by name. Names are case-sensitive in Notion.
         $additions = [ordered]@{}
+        $failed = $false
     }
     process
     {
@@ -78,35 +82,62 @@ function Add-NotionDatabaseProperty
             }
             if (-not $additions.Contains($DatabaseId))
             {
-                $additions[$DatabaseId] = [notion_databaseproperties]::new()
+                $additions[$DatabaseId] = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
             }
-            $additions[$DatabaseId].Add($PropertyName, $definition)
+            if ($additions[$DatabaseId].Contains($PropertyName))
+            {
+                throw "The name was given twice."
+            }
+
+            # Only the configuration: IDs belong to the database a definition was read from
+            $request = $definition.ToRequest()
+            $type = "$($definition.type)"
+            foreach ($option in $request[$type].options)
+            {
+                $option.Remove('id')
+            }
+            if ($definition.id -and $type -eq 'relation')
+            {
+                $kind = "$($definition.relation.type)"
+                $request.relation[$kind] = @{}
+            }
+            $additions[$DatabaseId].Add($PropertyName, $request)
         }
         catch
         {
+            $failed = $true
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("The property '$PropertyName' was not added. $($_.Exception.Message)", $_.Exception),
+                    [System.ArgumentException]::new("The property '$PropertyName' cannot be added, so nothing is added. $($_.Exception.Message)", $_.Exception),
                     'InvalidDatabaseProperty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Property))
         }
     }
     end
     {
+        if ($failed)
+        {
+            return
+        }
         foreach ($id in $additions.Keys)
         {
-            $request = $additions[$id].ToRequest()
-            if ($request.get_Count() -eq 0)
-            {
-                continue
-            }
+            $request = $additions[$id]
             $current = Invoke-NotionApiCall -method GET -uri "/databases/$id"
             if ($null -eq $current)
             {
                 continue
             }
-            # Notion takes an ID in place of a name, "title" for example is the ID of the title property
-            $taken = foreach ($existing in $current.properties.PSObject.Properties.Value)
+            # Every database has a title property. Without properties the answer could not be read, for example
+            # because two names differ only by case, and nobody knows what would be overwritten.
+            if ($null -eq $current.properties)
             {
-                @($request.get_Keys()).Where({ $_ -ceq $existing.name -or $_ -ceq $existing.id })
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("The properties of the database $id cannot be read. Nothing was added."),
+                        'DatabaseNotReadable', [System.Management.Automation.ErrorCategory]::InvalidData, $id))
+                continue
+            }
+            # Notion takes an ID in place of a name, "title" for example is the ID of the title property
+            $taken = foreach ($existing in $current.properties.PSObject.Properties)
+            {
+                @($request.Keys).Where({ $_ -ceq $existing.Name -or $_ -ceq $existing.Value.id })
             }
             if ($taken)
             {
@@ -115,7 +146,7 @@ function Add-NotionDatabaseProperty
                         'PropertyExists', [System.Management.Automation.ErrorCategory]::ResourceExists, $id))
                 continue
             }
-            if (-not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.get_Keys() | Sort-Object) -join ', ')"))
+            if (-not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.Keys | Sort-Object) -join ', ')"))
             {
                 continue
             }

@@ -12,7 +12,7 @@ function New-NotionUniqueIdDatabaseProperty
 
     .PARAMETER Prefix
         The text in front of the number. Notion adds the hyphen itself.
-        Each prefix can be used only once in a workspace.
+        Each prefix can be used only once in a workspace. An empty text removes the prefix of an existing property.
 
     .OUTPUTS
         [notion_unique_id_database_property]
@@ -33,5 +33,12 @@ function New-NotionUniqueIdDatabaseProperty
         [string]$Prefix
     )
 
-    return $Prefix ? [notion_unique_id_database_property]::new($Prefix) : [notion_unique_id_database_property]::new()
+    if ($PSBoundParameters.ContainsKey('Prefix'))
+    {
+        return [notion_unique_id_database_property]::new($Prefix)
+    }
+    # Without the structure no prefix is sent: an empty one would remove the prefix of an existing property
+    $property = [notion_unique_id_database_property]::new()
+    $property.unique_id = $null
+    return $property
 }

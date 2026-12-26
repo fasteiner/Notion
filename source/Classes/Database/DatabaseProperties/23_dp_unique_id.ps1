@@ -32,6 +32,7 @@ class notion_unique_id_database_property_structure
 
 class notion_unique_id_database_property : DatabasePropertiesBase
 {
+    # $null: nobody gave a prefix, so Notion keeps what it has. An empty prefix that was given is sent.
     [notion_unique_id_database_property_structure] $unique_id
     
     notion_unique_id_database_property() : base("unique_id")
@@ -46,6 +47,10 @@ class notion_unique_id_database_property : DatabasePropertiesBase
 
     [hashtable] ToRequest()
     {
+        if ($null -eq $this.unique_id)
+        {
+            return @{ unique_id = @{} }
+        }
         return @{ unique_id = @{ prefix = $this.unique_id.prefix ? $this.unique_id.prefix : $null } }
     }
 

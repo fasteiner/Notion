@@ -12,6 +12,7 @@ Describe 'New-NotionUniqueIdDatabaseProperty' {
     }
 
     It 'Should make a property without a prefix' {
-        (New-NotionUniqueIdDatabaseProperty).ToRequest() | ConvertTo-Json -Depth 9 -Compress -EnumsAsStrings | Should -BeExactly '{"unique_id":{"prefix":null}}'
+        (New-NotionUniqueIdDatabaseProperty).ToRequest() | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly '{"unique_id":{}}'
+        (New-NotionUniqueIdDatabaseProperty -Prefix '').ToRequest() | ConvertTo-Json -Depth 9 -Compress | Should -BeExactly '{"unique_id":{"prefix":null}}'
     }
 }
