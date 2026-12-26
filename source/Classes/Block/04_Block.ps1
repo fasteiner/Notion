@@ -127,10 +127,14 @@ class notion_block
             {
                 $file.PSObject.Properties.Remove("expiry_time")
             }
-            if ($source.PSObject.Properties["rich_text"] -and -not $content.PSObject.Properties["rich_text"])
+            # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
+            foreach ($name in @("rich_text", "caption"))
             {
-                # Required by the API, an empty text is an empty list
-                $content | Add-Member -MemberType NoteProperty -Name "rich_text" -Value @()
+                $isGiven = $source.PSObject.Properties[$name] -and ($name -eq "rich_text" -or $null -ne $source.$name)
+                if ($isGiven -and -not $content.PSObject.Properties[$name])
+                {
+                    $content | Add-Member -MemberType NoteProperty -Name $name -Value @()
+                }
             }
         }
         $requests = @($this.GetChildren().Where({ $_.CanBeCreated() }).ForEach({ $_.ToRequest() }))
