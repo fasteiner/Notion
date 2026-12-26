@@ -70,9 +70,14 @@ class notion_block
         return $this."$($this.type)" -is [notion_hosted_file]
     }
 
-    # $true for a block from Notion whose children were not read, and which the API does not create without them
+    # $true for a block from Notion whose children were not read, and which the API does not create without them.
+    # A list with only some of its columns would look like the whole one.
     [bool] IsIncomplete()
     {
+        if ([string]$this.type -eq "column_list" -and $this.GetChildren().Where({ $_.IsIncomplete() }, "First").Count -gt 0)
+        {
+            return $true
+        }
         return $this.has_children -and [string]$this.type -in @("table", "column_list", "column", "tab") -and $this.GetChildren().Count -eq 0
     }
 

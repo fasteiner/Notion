@@ -73,6 +73,23 @@ Describe "ConvertTo-NotionBlockRequest" {
             "$warning" | Should -BeLike "2 block(s) left out*not read*$type*Get-NotionBlock*"
         }
 
+        It "Should leave out a column list if the content of <unread> of its two columns was not read" -ForEach @(
+            @{ unread = 1 }
+            @{ unread = 2 }
+        ) {
+            $columns = foreach ($number in 1, 2)
+            {
+                $content = $number -le $unread ? @{} : @{ children = @(@{ type = "divider"; divider = @{} }) }
+                @{ type = "column"; id = "c$number"; has_children = $true; column = $content }
+            }
+            $list = [notion_block]::ConvertFromObject(@{ type = "column_list"; id = "l1"; has_children = $true; column_list = @{ children = $columns } })
+            $result = @(ConvertTo-NotionBlockRequest -Block $list, (New-NotionDividerBlock) -WarningVariable warning -WarningAction SilentlyContinue)
+
+            $result.type | Should -Be "divider"
+            $warning.Count | Should -Be 1
+            "$warning" | Should -BeLike "1 block(s) left out*not read*column_list*"
+        }
+
         It "Should send a new table without rows, so that Notion reports the mistake" {
             $table = [notion_block]::ConvertFromObject(@{ type = "table"; table = @{ table_width = 1 } })
             (ConvertTo-NotionBlockRequest -Block $table).type | Should -Be "table"
