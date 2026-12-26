@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `New-NotionTableBlock` keeps every value in its column when a hashtable has no value for one of them, and keeps
+  columns that only a later row has.
+- A row added to an empty table sets its width. A row with another number of cells is refused, Notion would refuse the table.
 - `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.

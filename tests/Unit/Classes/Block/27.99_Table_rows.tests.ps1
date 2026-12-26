@@ -18,12 +18,11 @@ Describe 'The rows of a table' {
     }
 
     It 'can be added to the structure, one and several' {
-        $structure = [Table_structure]::new(2, $true, $false)
+        $structure = [notion_table_block]::new().table
         $structure.addRow([notion_table_row_block]::new(@('a', 'b')))
         $structure.addRows(@([notion_table_row_block]::new(@('c', 'd')), [notion_table_row_block]::new(@('e', 'f'))))
         $structure.children.Count | Should -Be 3
         $structure.table_width | Should -Be 2
-        $structure.has_column_header | Should -BeTrue
     }
 
     It 'are refused with another number of cells: <Case>' -ForEach @(

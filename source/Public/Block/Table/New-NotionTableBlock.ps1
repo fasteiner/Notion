@@ -67,32 +67,19 @@ function New-NotionTableBlock
 
     [notion_table_row_block[]]$rows = @()
     if (($TableData[0] -is [hashtable]) -or ($TableData[0] -is [ordered])) {
-        $Headers = @()
-        if ($TableData.Count -gt 0) {
-            # Extract property names from the first hashtable as the column header
-            $Headers = $TableData[0].Keys
-            if((-not $has_column_header) -and (-not $has_row_header)) {
-                $has_column_header = $true
-            }
+        # The columns of all rows. A hashtable has no order, so its columns are sorted.
+        $Headers = @($TableData | ForEach-Object { $_.get_Keys() } | Select-Object -Unique)
+        if ($TableData[0] -is [hashtable]) {
+            $Headers = @($Headers | Sort-Object)
+        }
+        if ((-not $has_column_header) -and (-not $has_row_header)) {
+            $has_column_header = $true
         }
 
+        # A value that is missing is an empty cell, so that the others stay in their column.
         $array = $TableData.ForEach({
             $row = $_
-            if($row -is [hashtable]){
-                # Sort the hashtable keys to ensure consistent order
-                $Headers = @($Headers) | Sort-Object
-                #ensure that all hastables keys are in the same order
-                $values = @()
-                foreach ($header in $Headers) {
-                    if ($row.ContainsKey($header)) {
-                        $values += $row["$header"]
-                    }
-                }
-                return ,$values
-            }
-            else{
-                return ,$row.Values
-            }
+            return , @(foreach ($header in $Headers) { , $row[$header] })
         })
         $TableData = @()
         $TableData += ,$Headers
