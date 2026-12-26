@@ -41,6 +41,20 @@ class notion_date_page_property_structure
         return ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName
     }
 
+    # $null when there is no date
+    [hashtable] ToRequest()
+    {
+        if (-not $this.start)
+        {
+            return $null
+        }
+        return @{
+            start     = $this.FormatDate($this.start, "start")
+            end       = $this.end ? $this.FormatDate($this.end, "end") : $null
+            time_zone = $this.time_zone ? $this.time_zone : $null
+        }
+    }
+
     static [notion_date_page_property_structure] ConvertFromObject($Value)
     {
         if ($null -eq $Value -or $Value -is [notion_date_page_property_structure])
@@ -76,6 +90,11 @@ class notion_date_page_property : PagePropertiesBase
     notion_date_page_property($start, $end, $time_zone) : base("date")
     {
         $this.date = [notion_date_page_property_structure]::new($start, $end, $time_zone)
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ date = $this.date ? $this.date.ToRequest() : $null }
     }
 
     static [notion_date_page_property] ConvertFromObject($Value)

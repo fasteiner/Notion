@@ -13,6 +13,11 @@ class notion_email_page_property : PagePropertiesBase
         $this.email = $email ? [string]$email : $null
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ email = $this.email ? $this.email : $null }
+    }
+
     static [notion_email_page_property] ConvertFromObject($Value)
     {
         return [notion_email_page_property]::new($Value.email)

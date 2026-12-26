@@ -1,60 +1,142 @@
-class PagePropertiesBase {
-    #https://developers.notion.com/reference/page-property-values
-    [string] $id
-    [notion_page_property_type] $type
+class PagePropertiesBase
+# https://developers.notion.com/reference/page-property-values
+{
+    [string] $id = [NullString]::Value
+    [string] $type
 
-    PagePropertiesBase([notion_page_property_type]$type)
+    PagePropertiesBase([string]$type)
     {
         $this.type = $type
     }
 
-    PagePropertiesBase([string]$id, [notion_page_property_type]$type)
+    PagePropertiesBase([string]$id, [string]$type)
     {
         $this.id = $id
         $this.type = $type
     }
 
+    # The class of a type by its name: "rich_text" is a notion_rich_text_page_property.
+    # A new type only needs a class that follows this rule. $null: there is no such class.
+    hidden static [type] GetPropertyClass([string] $type)
+    {
+        if ($type -cnotmatch '^[a-z0-9_]+$')
+        {
+            return $null
+        }
+        $class = "notion_$($type)_page_property" -as [type]
+        if ($null -eq $class -or -not $class.IsSubclassOf([PagePropertiesBase]))
+        {
+            return $null
+        }
+        return $class
+    }
+
     static [PagePropertiesBase] ConvertFromObject($Value)
     {
-        $base_obj = $null
-        #TODO: Test if it works for @{}
-        if ($value.count -gt 0) {
-            switch ($Value.type)
+        if ($null -eq $Value -or $Value -is [PagePropertiesBase])
+        {
+            return $Value
+        }
+        if (-not $Value.type)
+        {
+            throw [System.ArgumentException]::new("The value is not a page property: 'type' is missing.")
+        }
+        $property = $null
+        $class = [PagePropertiesBase]::GetPropertyClass($Value.type)
+        if ($class)
+        {
+            try
             {
-                "checkbox" { $base_obj = [notion_checkbox_page_property]::ConvertFromObject($Value); break }
-                "created_by" { $base_obj = [notion_created_by_page_property]::ConvertFromObject($Value); break }
-                "created_time" { $base_obj = [notion_created_time_page_property]::ConvertFromObject($Value); break }
-                "date" { $base_obj = [notion_date_page_property]::ConvertFromObject($Value); break }
-                "email" { $base_obj = [notion_email_page_property]::ConvertFromObject($Value); break }
-                "files" { $base_obj = [notion_files_page_property]::ConvertFromObject($Value); break }
-                "formula" { $base_obj = [notion_formula_page_property]::ConvertFromObject($Value); break }
-                "last_edited_by" { $base_obj = [notion_last_edited_by_page_property]::ConvertFromObject($Value); break }
-                "last_edited_time" { $base_obj = [notion_last_edited_time_page_property]::ConvertFromObject($Value); break }
-                "multi_select" { $base_obj = [notion_multi_select_page_property]::ConvertFromObject($Value); break }
-                "number" { $base_obj = [notion_number_page_property]::ConvertFromObject($Value); break }
-                "people" { $base_obj = [notion_people_page_property]::ConvertFromObject($Value); break }
-                "phone_number" { $base_obj = [notion_phone_number_page_property]::ConvertFromObject($Value); break }
-                "relation" { $base_obj = [notion_relation_page_property]::ConvertFromObject($Value); break }
-                "rollup" { $base_obj = [notion_rollup_page_property]::ConvertFromObject($Value); break }
-                "rich_text" { $base_obj = [notion_rich_text_page_property]::ConvertFromObject($Value); break }
-                "select" { $base_obj = [notion_select_page_property]::ConvertFromObject($Value); break }
-                "status" { $base_obj = [notion_status_page_property]::ConvertFromObject($Value); break }
-                "title" { $base_obj = [notion_title_page_property]::ConvertFromObject($Value); break }
-                "url" { $base_obj = [notion_url_page_property]::ConvertFromObject($Value); break }
-                "unique_id" { $base_obj = [notion_unique_id_page_property]::ConvertFromObject($Value); break }
-                "verification" { $base_obj = [notion_verification_page_property]::ConvertFromObject($Value); break }
-                default {
-                    Write-Error "Unknown property: $($Value.type)" -Category InvalidData -RecommendedAction "Check the type of the property"
+                $property = $class::ConvertFromObject($Value)
+            }
+            catch
+            {
+                # What the API returns has an id: one value that cannot be read must not cost the page.
+                # Without an id it is the input of the caller, who has to know.
+                if (-not $Value.id)
+                {
+                    throw
                 }
-            }
-            try {
-                $base_obj.id = $Value.id
-                $base_obj.type = $Value.type
-            }
-            catch {
-                Write-Error "Error setting id and type" -Category InvalidData -RecommendedAction "Check the id and type" -TargetObject $Value
+                Write-Verbose "Page property '$($Value.id)' of type '$($Value.type)' could not be read: $($_.Exception.Message)"
             }
         }
-        return $base_obj
+        if ($null -eq $property)
+        {
+            $property = [notion_unsupported_page_property]::ConvertFromObject($Value)
+        }
+        $property.id = $Value.id ?? [NullString]::Value
+        return $property
+    }
+
+    # Only Notion sets these; the API refuses them in a request.
+    [bool] IsReadOnly()
+    {
+        return $this.type -in "button", "created_by", "created_time", "formula", "last_edited_by", "last_edited_time", "rollup", "unique_id"
+    }
+
+    # $false: sending the value would lose or change something in Notion.
+    [bool] CanWrite()
+    {
+        return -not $this.IsReadOnly()
+    }
+
+    # The property as the API takes it: only the field of the type. $null clears the value.
+    [hashtable] ToRequest()
+    {
+        return @{ $this.type = $this.($this.type) }
+    }
+
+    hidden static [object[]] GetTextRequest([rich_text[]] $texts)
+    {
+        return @(foreach ($text in $texts)
+            {
+                $kind = [string]$text.type
+                $request = @{ type = $kind; $kind = $text.$kind }
+                if ($text.annotations)
+                {
+                    $request.annotations = $text.annotations
+                }
+                $request
+            })
+    }
+
+    # A name instead of the id, so that a changed name counts. The color belongs to the database.
+    hidden static [hashtable] GetOptionRequest($option)
+    {
+        if ($option.name)
+        {
+            return @{ name = $option.name }
+        }
+        if ($option.id)
+        {
+            return @{ id = $option.id }
+        }
+        return $null
+    }
+}
+
+class notion_unsupported_page_property : PagePropertiesBase
+# A property this module has no class for, or whose value it could not read. It is never sent.
+{
+    # The type as the API names it
+    [string] $original_type
+    # The property as the API returned it
+    [object] $raw
+
+    notion_unsupported_page_property() : base("unsupported")
+    {
+    }
+
+    [bool] CanWrite()
+    {
+        return $false
+    }
+
+    static [notion_unsupported_page_property] ConvertFromObject($Value)
+    {
+        $unsupported_obj = [notion_unsupported_page_property]::new()
+        $unsupported_obj.original_type = $Value.type
+        $unsupported_obj.raw = $Value
+        return $unsupported_obj
     }
 }

@@ -18,6 +18,17 @@ class notion_title_page_property : PagePropertiesBase
         $this.title += [rich_text_text]::new($value)
     }
 
+    # $false when a piece could not be read, such as an unknown kind of mention
+    [bool] CanWrite()
+    {
+        return -not ($this.title | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ title = [PagePropertiesBase]::GetTextRequest($this.title) }
+    }
+
     static [notion_title_page_property] ConvertFromObject($Value)
     {
         return [notion_title_page_property]::new($Value.title)

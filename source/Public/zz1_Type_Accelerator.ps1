@@ -161,4 +161,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )

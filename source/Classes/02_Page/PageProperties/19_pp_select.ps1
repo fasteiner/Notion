@@ -13,6 +13,11 @@ class notion_select_page_property : PagePropertiesBase {
         $this.select = [notion_select]::new($color, $id, $name)
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ select = [PagePropertiesBase]::GetOptionRequest($this.select) }
+    }
+
     static [notion_select_page_property] ConvertFromObject($Value)
     {
         $select_obj = [notion_select_page_property]::new()
