@@ -53,9 +53,9 @@ function Update-NotionBlock
         {
             $BlockId = $Block.Id
             $type = [string]$Block.type
-            # The children have their own endpoint and are not part of an update
+            # The children have their own endpoint. The API rejects the kind of a file, and a file hosted by Notion.
             $body = @{
-                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children
+                $type    = $Block.ToRequest().$type | Select-Object -Property * -ExcludeProperty children, type, file
                 in_trash = $Block.in_trash
             }
         }
