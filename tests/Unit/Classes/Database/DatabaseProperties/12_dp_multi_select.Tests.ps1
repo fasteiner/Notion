@@ -60,8 +60,8 @@ InModuleScope -ModuleName $global:moduleName {
                 $first.color | Should -Be ([notion_property_color]::green)
             }
             It "add() should enforce 100 item limit" {
-                1..100 | ForEach-Object { $script:obj.add([notion_property_color]::blue, "Opt $_") }
-                { $script:obj.add([notion_property_color]::red, "Overflow") } | Should -Throw "*100 items or less*"
+                1..1000 | ForEach-Object { $script:obj.add([notion_property_color]::blue, "Opt $_") }
+                { $script:obj.add([notion_property_color]::red, "Overflow") } | Should -Throw "*1000 options*"
             }
         }
         

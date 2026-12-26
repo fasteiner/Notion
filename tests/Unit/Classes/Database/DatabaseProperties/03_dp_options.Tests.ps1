@@ -27,15 +27,15 @@ Describe 'The options of a new <Type> property' -ForEach @(@{ Type = 'select' },
         $options[2].id | Should -Be 'o3'
     }
 
-    It 'are refused beyond 100: <Case>' -ForEach @(
+    It 'are refused beyond 1000: <Case>' -ForEach @(
         @{ Case = 'name'; Arguments = @('Option') }
         @{ Case = 'color and name'; Arguments = @('red', 'Option') }
         @{ Case = 'color, id and name'; Arguments = @('red', 'o1', 'Option') }
     ) {
         $property = $class::new()
-        foreach ($number in 1..100) { $property.add("Option $number") }
-        { $property.add.Invoke($Arguments) } | Should -Throw '*100*'
-        $property.$Type.options.Count | Should -Be 100
+        foreach ($number in 1..1000) { $property.add("Option $number") }
+        { $property.add.Invoke($Arguments) } | Should -Throw '*1000*'
+        $property.$Type.options.Count | Should -Be 1000
     }
 
     It 'have only colors that Notion knows' {
