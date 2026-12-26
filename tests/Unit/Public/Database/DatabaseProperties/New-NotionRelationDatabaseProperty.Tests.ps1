@@ -32,6 +32,18 @@ Describe 'New-NotionRelationDatabaseProperty' {
             Should -Throw -ErrorId 'SyncedPropertyNeedsDual,New-NotionRelationDatabaseProperty'
     }
 
+    It 'Should make a relation to a data source, <Case>' -ForEach @(
+        @{ Case = 'given by its id'; Make = { New-NotionRelationDatabaseProperty -DataSourceId 'ds1' -RelationType dual_property } }
+        @{ Case = 'given to New-NotionDatabaseProperty'; Make = { New-NotionDatabaseProperty -Type relation -DataSourceId 'ds1' -RelationType dual_property } }
+        @{ Case = 'piped'; Make = { [notion_data_source]::ConvertFromObject(@{ object = 'data_source'; id = 'ds1' }) | New-NotionRelationDatabaseProperty -RelationType dual_property } }
+    ) {
+        $sent = (& $Make).ToRequest().relation
+
+        $sent.data_source_id | Should -Be 'ds1'
+        $sent.ContainsKey('database_id') | Should -BeFalse
+        "$($sent.type)" | Should -Be 'dual_property'
+    }
+
     It 'Should take a piped database' {
         $database = InModuleScope Notion { $database = [notion_database]::new(); $database.id = 'd7'; $database }
 

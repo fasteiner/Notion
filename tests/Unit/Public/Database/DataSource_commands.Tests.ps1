@@ -127,9 +127,12 @@ Describe 'Data sources' {
         It 'moves nothing when there are several, and names them' {
             Add-NotionTestResponse -Body (New-Database @{ id = 'ds1'; name = 'Tasks' }, @{ id = 'ds2'; name = 'Archive' })
 
+            Add-NotionTestResponse -Body (New-Source 'ds1' 'Tasks')
+            Add-NotionTestResponse -Body (New-Source 'ds2' 'Archive')
+
             Move-NotionPage -PageId 'p1' -DatabaseId 'db1' -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
-            @(Get-NotionTestRequest).Count | Should -Be 1
+            (Get-NotionTestRequest).Method | Select-Object -Unique | Should -Be 'GET'
             $problem[0].FullyQualifiedErrorId | Should -Be 'SeveralDataSources,Move-NotionPage'
             "$problem" | Should -Match 'Tasks \(ds1\), Archive \(ds2\)'
             "$problem" | Should -Match '-DataSourceId'

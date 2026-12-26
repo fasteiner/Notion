@@ -29,8 +29,10 @@ InModuleScope -ModuleName Notion {
             }
         }
 
+        # Notion lists data sources in the trash too, without saying so.
         It 'returns nothing when there are several, and an error of the caller with all names and ids' {
             Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'database'; data_sources = @($one, $two) } }
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'data_source'; in_trash = $false } } -ParameterFilter { $Uri -like '/data_sources/*' }
 
             Test-Caller 'db1' -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
@@ -38,6 +40,32 @@ InModuleScope -ModuleName Notion {
             "$problem" | Should -Match 'Tasks \(ds1\), Archive \(ds2\)'
             "$problem" | Should -Match '-DataSourceId'
             { Test-Caller 'db1' -ErrorAction Stop } | Should -Throw '*several data sources*'
+        }
+
+        It 'returns the only one that is not in the trash' {
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'database'; data_sources = @($one, $two) } }
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'data_source'; in_trash = $Uri -like '*ds1' } } -ParameterFilter { $Uri -like '/data_sources/*' }
+
+            Test-Caller 'db1' | Should -Be 'ds2'
+
+            Should -Invoke Invoke-NotionApiCall -Times 2 -Exactly -ParameterFilter { $Uri -like '/data_sources/*' -and $APIVersion -eq '2025-09-03' }
+        }
+
+        It 'returns nothing when all are in the trash' {
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'database'; data_sources = @($one, $two) } }
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'data_source'; in_trash = $true } } -ParameterFilter { $Uri -like '/data_sources/*' }
+
+            Test-Caller 'db1' -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+            $problem[0].FullyQualifiedErrorId | Should -Be 'NoDataSource,Test-Caller'
+            "$problem" | Should -Match 'trash'
+        }
+
+        It 'does not guess when one of several cannot be read' {
+            Mock Invoke-NotionApiCall { [pscustomobject]@{ object = 'database'; data_sources = @($one, $two) } }
+            Mock Invoke-NotionApiCall { if ($Uri -like '*ds1') { [pscustomobject]@{ object = 'data_source'; in_trash = $false } } } -ParameterFilter { $Uri -like '/data_sources/*' }
+
+            Test-Caller 'db1' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         }
 
         It 'returns all ids in their order with -All' {

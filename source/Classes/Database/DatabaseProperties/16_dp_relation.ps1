@@ -66,6 +66,11 @@ class notion_database_relation_base
 
     static [notion_database_relation_base] ConvertFromObject($Value)
     {
+        if ($Value -is [notion_database_relation_base])
+        {
+            # A new object would take a database that was set after reading for the one that was read
+            return $Value
+        }
         $relation_obj = $null
         if (!$value.type)
         {

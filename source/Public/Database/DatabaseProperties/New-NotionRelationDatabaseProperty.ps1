@@ -12,6 +12,9 @@ function New-NotionRelationDatabaseProperty
     .PARAMETER DatabaseId
         The ID of the other database. A database can be piped in.
 
+    .PARAMETER DataSourceId
+        The ID of the other data source, for a database with several. A data source can be piped in.
+
     .PARAMETER RelationType
         single_property: only this database shows the relation. dual_property: both databases show it.
         The default is single_property, or dual_property if a matching property is given.
@@ -23,7 +26,7 @@ function New-NotionRelationDatabaseProperty
         The name of the matching property in the other database, for dual_property.
 
     .INPUTS
-        [notion_database]
+        [notion_database], [notion_data_source]
 
     .OUTPUTS
         [notion_relation_database_property]
@@ -38,17 +41,26 @@ function New-NotionRelationDatabaseProperty
 
         Makes a relation that also appears in the other database.
 
+    .EXAMPLE
+        New-NotionRelationDatabaseProperty -DataSourceId "12345678-90ab-cdef-1234-567890abcdef"
+
+        Makes a relation to one data source of a database.
+
     .LINK
         https://developers.notion.com/reference/property-object
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Database')]
     [OutputType([notion_relation_database_property])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true)]
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Database', ValueFromPipelineByPropertyName = $true)]
         [Alias("Id")]
         [ValidateNotNullOrEmpty()]
         [string]$DatabaseId,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'DataSource')]
+        [ValidateNotNullOrEmpty()]
+        [string]$DataSourceId,
 
         [Parameter()]
         [notion_database_relation_type]$RelationType,
@@ -69,8 +81,15 @@ function New-NotionRelationDatabaseProperty
         {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("-SyncedPropertyId and -SyncedPropertyName need the relation type dual_property."),
-                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
+                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, ($DatabaseId ? $DatabaseId : $DataSourceId)))
         }
-        [notion_relation_database_property]::new($DatabaseId, $type, $SyncedPropertyId, $SyncedPropertyName)
+        # A data source from the pipeline has an id like a database
+        $sourceId = $MyInvocation.ExpectingInput -and $_ -is [notion_data_source] ? $_.id : $DataSourceId
+        $property = [notion_relation_database_property]::new(($sourceId ? $null : $DatabaseId), $type, $SyncedPropertyId, $SyncedPropertyName)
+        if ($sourceId)
+        {
+            $property.relation.data_source_id = $sourceId
+        }
+        $property
     }
 }

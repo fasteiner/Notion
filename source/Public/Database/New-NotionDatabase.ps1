@@ -95,23 +95,7 @@ function New-NotionDatabase
                 throw "A new database cannot have a property without a definition: $($database.properties.GetRemovals() -join ', ')"
             }
             $database.is_inline = $IsInline
-            $body = $database.ToRequest()
-            foreach ($name in 'Title', 'Description')
-            {
-                $text = @(ConvertTo-NotionTextRequest -Text $PSBoundParameters[$name])
-                if ($text)
-                {
-                    $body[$name.ToLower()] = $text
-                }
-            }
-            if ($Icon)
-            {
-                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
-            }
-            if ($Cover)
-            {
-                $body.cover = ConvertTo-NotionImageRequest -Value $Cover -Cover
-            }
+            $body = $database.ToRequest() + (ConvertTo-NotionDatabaseRequest -Parameter $PSBoundParameters -New)
         }
         catch
         {
