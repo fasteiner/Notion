@@ -59,5 +59,19 @@ Describe "ConvertTo-NotionTableCell" {
         ) {
             ConvertTo-NotionTableCell -Value $value | Should -BeExactly "$value"
         }
+
+        It "Should turn a value of the type <type> into '<expected>'" -ForEach @(
+            @{ type = "version"; value = [version]"1.2.3"; expected = "1.2.3" }
+            @{ type = "ipaddress"; value = [ipaddress]"192.0.2.1"; expected = "192.0.2.1" }
+            @{ type = "char"; value = [char]"x"; expected = "x" }
+            @{ type = "double"; value = 1234.5; expected = "1234.5" }
+            @{ type = "enum"; value = [System.DayOfWeek]::Monday; expected = "Monday" }
+        ) {
+            ConvertTo-NotionTableCell -Value $value | Should -BeExactly $expected
+        }
+
+        It "Should write a date without a time as yyyy-MM-dd" -Skip:(-not ("System.DateOnly" -as [type])) {
+            ConvertTo-NotionTableCell -Value ("System.DateOnly" -as [type])::new(2026, 1, 2) | Should -BeExactly "2026-01-02"
+        }
     }
 }

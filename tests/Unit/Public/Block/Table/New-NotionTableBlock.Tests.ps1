@@ -358,5 +358,10 @@ Describe "New-NotionTableBlock" {
             $text.content | Should -Be "Milk"
             $text.link.url | Should -Be "https://example.com"
         }
+
+        It "Should create a table from modules and their versions" {
+            $table = Get-Module -Name Pester | Select-Object -First 1 -Property Name, Version | New-NotionTableBlock
+            $table.table.children[1].table_row.cells[1][0].plain_text | Should -Be "$((Get-Module -Name Pester | Select-Object -First 1).Version)"
+        }
     }
 }

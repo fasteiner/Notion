@@ -134,10 +134,16 @@ class rich_text
         {
             return $Value.OriginalString
         }
-        # PowerShell calls every custom object formattable, but it has no such ToString()
-        if ($Value -is [System.IFormattable] -and $Value -isnot [enum] -and $Value -isnot [System.Management.Automation.PSCustomObject])
+        # By name, because PowerShell 7.0 does not know the type
+        if ($Value -is [valuetype] -and $Value.GetType().FullName -eq "System.DateOnly")
         {
-            return $Value.ToString($null, $culture)
+            return $Value.ToString("yyyy-MM-dd", $culture)
+        }
+        # Not $Value.ToString($null, $culture): some types, such as [version] and [ipaddress], have it only in the interface.
+        # PowerShell calls every custom object formattable as well.
+        if ($Value -is [System.IFormattable] -and $Value -isnot [System.Management.Automation.PSCustomObject])
+        {
+            return [string]::Format($culture, "{0}", $Value)
         }
         return "$Value"
     }
