@@ -167,6 +167,21 @@ Describe 'New-NotionPage' {
         { New-NotionPage @given -ErrorAction Stop } | Should -Throw
     }
 
+    It 'Should ask for no notifications with -Silent, also for the blocks after the first 100' {
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 'b101'; type = 'divider'; divider = @{} })
+
+        $null = New-NotionPage -Parent $parent -Title 'A' -Children (1..101 | ForEach-Object { New-NotionDividerBlock }) -Silent
+
+        $request = @(Get-NotionTestRequest)
+        $request | Should -HaveCount 2
+        $request.Body.notifications.mode | Should -Be 'silent', 'silent'
+    }
+
+    It 'Should not send notifications without -Silent' {
+        $null = New-NotionPage -Parent $parent -Title 'A' -Silent:$false
+        (Get-NotionTestRequest).Body.PSObject.Properties.Name | Should -Not -Contain 'notifications'
+    }
+
     It 'Should send nothing with -WhatIf' {
         New-NotionPage -Parent $parent -Title 'A' -WhatIf | Should -BeNullOrEmpty
 
