@@ -62,7 +62,7 @@ function New-NotionDatabaseProperty
         Makes a select property with two options.
 
     .EXAMPLE
-        New-NotionDatabase -Parent $page -Title "Shopping" -Properties @{
+        New-NotionDatabase -Parent (Get-NotionPage -PageId $pageId) -Title "Shopping" -Properties @{
             Name  = New-NotionDatabaseProperty -Type title
             Price = New-NotionDatabaseProperty -Type number -Format euro
         }

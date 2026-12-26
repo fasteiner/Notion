@@ -12,7 +12,7 @@ function New-NotionDateDatabaseProperty
         [notion_date_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionDateDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionDateDatabaseProperty)
 
         Adds the property to a database.
 

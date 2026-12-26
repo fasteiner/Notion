@@ -12,7 +12,7 @@ function New-NotionCreatedTimeDatabaseProperty
         [notion_created_time_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionCreatedTimeDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionCreatedTimeDatabaseProperty)
 
         Adds the property to a database.
 

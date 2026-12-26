@@ -12,7 +12,7 @@ function New-NotionEmailDatabaseProperty
         [notion_email_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionEmailDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionEmailDatabaseProperty)
 
         Adds the property to a database.
 

@@ -12,7 +12,7 @@ function New-NotionPhoneNumberDatabaseProperty
         [notion_phone_number_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionPhoneNumberDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionPhoneNumberDatabaseProperty)
 
         Adds the property to a database.
 

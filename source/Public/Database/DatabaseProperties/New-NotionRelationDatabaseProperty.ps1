@@ -28,12 +28,12 @@ function New-NotionRelationDatabaseProperty
         [notion_relation_database_property]
 
     .EXAMPLE
-        Get-NotionDatabase -DatabaseId $tasksId | New-NotionRelationDatabaseProperty
+        Get-NotionDatabase -DatabaseId $databaseId | New-NotionRelationDatabaseProperty
 
         Makes a relation to the piped database.
 
     .EXAMPLE
-        New-NotionRelationDatabaseProperty -DatabaseId $tasksId -RelationType dual_property
+        New-NotionRelationDatabaseProperty -DatabaseId $databaseId -RelationType dual_property
 
         Makes a relation that also appears in the other database.
 

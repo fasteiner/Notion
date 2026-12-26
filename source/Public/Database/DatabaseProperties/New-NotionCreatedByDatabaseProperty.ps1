@@ -12,7 +12,7 @@ function New-NotionCreatedByDatabaseProperty
         [notion_created_by_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionCreatedByDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionCreatedByDatabaseProperty)
 
         Adds the property to a database.
 

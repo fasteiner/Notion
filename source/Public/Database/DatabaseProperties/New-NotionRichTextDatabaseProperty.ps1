@@ -12,7 +12,7 @@ function New-NotionRichTextDatabaseProperty
         [notion_rich_text_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionRichTextDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionRichTextDatabaseProperty)
 
         Adds the property to a database.
 

@@ -13,7 +13,7 @@ function New-NotionTitleDatabaseProperty
         [notion_title_database_property]
 
     .EXAMPLE
-        New-NotionDatabase -Parent $page -Title "Tasks" -Properties @{ Name = New-NotionTitleDatabaseProperty }
+        New-NotionDatabase -Parent (Get-NotionPage -PageId $pageId) -Title "Tasks" -Properties @{ Name = New-NotionTitleDatabaseProperty }
 
         Creates a database with this property.
 

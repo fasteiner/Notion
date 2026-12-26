@@ -12,7 +12,7 @@ function New-NotionLastEditedTimeDatabaseProperty
         [notion_last_edited_time_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionLastEditedTimeDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionLastEditedTimeDatabaseProperty)
 
         Adds the property to a database.
 

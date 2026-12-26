@@ -12,7 +12,7 @@ function New-NotionCheckboxDatabaseProperty
         [notion_checkbox_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionCheckboxDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionCheckboxDatabaseProperty)
 
         Adds the property to a database.
 

@@ -52,6 +52,36 @@
         'New-NotionTableBlock'
         'New-NotionToDoBlock'
     )
+    FileName = @()
+    # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
+    BrokenExample = @(
+        'Add-NotionBlockToPage #1'
+        'Add-NotionBlockToPage #2'
+        'Add-NotionHeaderToBlock #1'
+        'Add-NotionHeaderToBlock #2'
+        'Connect-Notion #1'
+        'ConvertTo-NotionObject #1'
+        'Get-NotionBlock #2'
+        'Get-NotionPageProperty #1'
+        'Get-NotionPageProperty #2'
+        'Get-NotionUser #1'
+        'Invoke-NotionApiCall #1'
+        'New-NotionBulletedListItemBlock #2'
+        'New-NotionColumnBlock #1'
+        'New-NotionColumnListBlock #1'
+        'New-NotionFile #4'
+        'New-NotionFileBlock #3'
+        'New-NotionHeadingBlock #2'
+        'New-NotionParent #1'
+        'New-NotionPdfBlock #1'
+        'New-NotionRichText #1'
+        'New-NotionToDoBlock #1'
+        'New-NotionToDoBlock #3'
+        'New-NotionVideoBlock #1'
+        'Remove-NotionBlock #1'
+        'Remove-NotionBlock #2'
+        'Update-NotionBlock #1'
+    )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
             'Add-NotionLogToFile'

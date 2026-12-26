@@ -32,14 +32,14 @@ function Add-NotionDatabaseProperty
         The changed database. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "Price" -Property (New-NotionNumberDatabaseProperty -Format euro)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "Price" -Property (New-NotionNumberDatabaseProperty -Format euro)
 
         Adds the property "Price".
 
     .EXAMPLE
         [pscustomobject]@{ PropertyName = "Score"; Property = New-NotionNumberDatabaseProperty },
         [pscustomobject]@{ PropertyName = "Category"; Property = New-NotionSelectDatabaseProperty -Name "A", "B" } |
-            Add-NotionDatabaseProperty -DatabaseId $id
+            Add-NotionDatabaseProperty -DatabaseId $databaseId
 
         Adds two properties with one request.
 

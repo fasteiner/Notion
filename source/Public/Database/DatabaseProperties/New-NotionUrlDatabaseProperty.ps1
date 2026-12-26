@@ -12,7 +12,7 @@ function New-NotionUrlDatabaseProperty
         [notion_url_database_property]
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionUrlDatabaseProperty)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "My property" -Property (New-NotionUrlDatabaseProperty)
 
         Adds the property to a database.
 
