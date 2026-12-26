@@ -9,9 +9,10 @@ class notion_video_block : notion_block
     {
     }
 
-    notion_video_block($url)
+    # A URL or a file
+    notion_video_block($file)
     {
-        $this.video = [notion_external_file]::new($url)
+        $this.video = $file -is [string] ? [notion_external_file]::new($file) : [notion_file]::ConvertFromObject($file)
     }
 
     notion_video_block($url, $expiry_time)

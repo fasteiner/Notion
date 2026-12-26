@@ -77,19 +77,22 @@ Describe "notion_parent class" {
             $parent | Should -BeOfType notion_block_parent
             $parent.block_id | Should -Be "blk789"
         }
+        It "Uses a <_> as the parent itself, not its own parent" -ForEach "page", "database", "block" {
+            $obj = [PSCustomObject]@{ object = $_; id = "x1"; type = "paragraph"; parent = @{ type = "page_id"; page_id = "other" } }
+            $parent = [notion_parent]::ConvertFromObject($obj)
+            $parent.type | Should -Be "$($_)_id"
+            $parent."$($_)_id" | Should -Be "x1"
+        }
+        It "Returns nothing for nothing" {
+            [notion_parent]::ConvertFromObject($null) | Should -BeNullOrEmpty
+        }
+        It "Returns a parent unchanged" {
+            $given = [notion_parent]::Create("page_id", "pg456")
+            [object]::ReferenceEquals([notion_parent]::ConvertFromObject($given), $given) | Should -BeTrue
+        }
         It "Creates an error for unknown type" {
-            # $ErrorActionPreference = "SilentlyContinue"
             $obj = [PSCustomObject]@{ type = "unknown_type"; id = "id123" }
-            # $parent = [notion_parent]::ConvertFromObject($obj)
-            # $ErrorActionPreference = "Continue"
-            # $parent | Should -BeNullOrEmpty
-            # $Error[0] | Should -Not -BeNullOrEmpty
-            # $Error[0].Exception.Message | Should -Contain "Unknown parent type: unknown_type"
-            $scriptblock = InModuleScope -ModuleName $global:moduleName -ScriptBlock {
-                # Just outputting a scriptblock so it originates from the module = is module bound
-                { $ErrorActionPreference = "stop"; [notion_parent]::ConvertFromObject($obj) }
-            }
-            $scriptblock | Should -Throw
+            { [notion_parent]::ConvertFromObject($obj) } | Should -Throw -ExpectedMessage "Unknown parent type 'unknown_type'*"
         }
     }
 }

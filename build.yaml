@@ -106,7 +106,7 @@ BuildWorkflow:
     - Publish_Release_To_GitHub
     - publish_module_to_gallery
     #- Create_ChangeLog_GitHub_PR - needs to run in a dedicated pipeline
-    - Publish_GitHub_Wiki_Content # Runs last to ensure that the module is published to the gallery, even if the wiki content is not updated.
+    # Publish_GitHub_Wiki_Content is a step of its own in publish.yml: the wiki describes the release from main
 
 
 ####################################################
@@ -132,6 +132,7 @@ Pester:
   #  - FunctionalQuality
   #  - TestQuality
   Tag:
+  # The tests cover more than this. It only goes up: raise it when they cover clearly more.
   CodeCoverageThreshold: 85 # Set to 0 to bypass
   #CodeCoverageOutputFile: JaCoCo_$OsShortName.xml
   #CodeCoverageOutputFileEncoding: ascii

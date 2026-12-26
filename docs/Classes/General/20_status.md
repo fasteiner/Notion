@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_status {
-        [notion_property_color] $color
+        [Nullable[notion_property_color]] $color
         [string] $id
         [string] $name
         ConvertFromObject()

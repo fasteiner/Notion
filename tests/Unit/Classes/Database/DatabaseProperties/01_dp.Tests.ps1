@@ -38,26 +38,46 @@ InModuleScope -ModuleName $global:moduleName {
             
                 { $dbProperties.Add("checkboxField", $checkboxProperty) } | Should -Not -Throw
                 $dbProperties["checkboxField"] | Should -Be $checkboxProperty
-                $dbProperties["checkboxField"].GetType().BaseType.Name | Should -Be "DatabasePropertiesBase"
+                $dbProperties["checkboxField"] | Should -BeOfType "DatabasePropertiesBase"
                 $dbProperties["checkboxField"].type | Should -Be "checkbox"
             }
-        
-            It "Should throw error when adding invalid value type" {
+        }
+
+        Context "Removing a property" {
+            It "Should write a property that is to be removed as null" {
                 $dbProperties = [notion_databaseproperties]::new()
-                $invalidValue = "InvalidString"
-            
-                { $ErrorActionPreference = "Stop" ; $dbProperties.Add("testKey", $invalidValue) } | Should -Throw
+                $dbProperties.MarkForRemoval("Old")
+
+                $dbProperties | ConvertTo-Json -Compress | Should -BeExactly '{"Old":null}'
+                $dbProperties.GetRemovals() | Should -Be "Old"
             }
-        
-            It "Should not allow null values" {
-                $dbProperties = [notion_databaseproperties]::new()
-            
-                { $dbProperties.Add("testKey", $null) } | Should -Not -Throw
-                { $ErrorActionPreference = "Stop"; $dbProperties.Add("testKey", $null) } | Should -Throw
-                $dbProperties["testKey"] | Should -Be $null
+
+            It "Should keep an explicit null" {
+                $dbProperties = [notion_databaseproperties]::ConvertFromObject(@{ Old = $null })
+
+                $dbProperties.GetRemovals() | Should -Be "Old"
             }
         }
-    
+
+        Context "Empty" {
+            It "Should read an empty object from JSON" {
+                [notion_databaseproperties]::ConvertFromObject(('{}' | ConvertFrom-Json)).get_Count() | Should -Be 0
+            }
+        }
+
+        Context "Names that a hashtable uses itself" {
+            It "Should keep a property named <_>" -ForEach "Count", "Keys", "SyncRoot" {
+                $json = '{"' + $_ + '":{"id":"abc","name":"' + $_ + '","type":"number","number":{"format":"euro"}}}'
+
+                $dbProperties = [notion_databaseproperties]::ConvertFromObject(($json | ConvertFrom-Json))
+
+                $dbProperties.ContainsKey($_) | Should -BeTrue
+                $dbProperties[$_].number.format | Should -Be "euro"
+                $written = $dbProperties | ConvertTo-Json -Depth 5 -EnumsAsStrings | ConvertFrom-Json -AsHashtable
+                $written[$_].number.format | Should -Be "euro"
+            }
+        }
+
         Context "ConvertFromObject Tests" {
             It "Should convert from hashtable correctly" {
                 $mockHashtable = @{

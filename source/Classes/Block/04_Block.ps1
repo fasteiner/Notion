@@ -14,271 +14,288 @@ class notion_block
     [bool]$in_trash = $false
     [bool]$has_children = $false
 
-    
+
     notion_block()
     {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.last_edited_time = [datetime]::Now.ToString("yyyy-MM-ddTHH:mm:ssZ")
-        $this.created_time = $this.last_edited_time
     }
 
-    # Block with array of children
-    # [notion_block]::new(@($block1,$block2))
-    notion_block([array] $children)
+    # Adds the payload of a block, e.g. addChild(@{ rich_text = @() }, "paragraph")
+    [void] addChild($child, [string] $type)
     {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.children = $children
-        if ($children.count -gt 0)
+        if ($child -is [notion_block])
         {
-            $this.has_children = $true
+            $this.addChild($child)
+            return
         }
+        $this.addChild(@{
+                "type"  = $type
+                "$type" = $child
+            })
     }
-    # Block with array of children and parent id
-    # [notion_block]::new(@($block1,$block2), $parent)
-    notion_block([array] $children, [string] $parent)
+
+    # Adds a block. The API expects children inside the type specific object (e.g. paragraph.children).
+    # Blocks without such a field keep their children in the property children.
+    [void] addChild($child)
     {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.children = $children
-        $this.parent = @{
-            "type"     = "block_id"
-            "block_id" = $parent
-        }
-        if ($children.count -gt 0)
+        $block = [notion_block]::ConvertFromObject($child)
+        if ($null -eq $block)
         {
-            $this.has_children = $true
+            return
         }
-    }
-    addChild($child, [string] $type)
-    {
-        $out = $child
-        if ($child.type)
+        $content = $this."$($this.type)"
+        if ($null -ne $content -and $content.PSObject.Properties["children"])
         {
-            $out = $out | Select-Object -ExcludeProperty "type"
+            $content.children += $block
         }
-        $this.children += @{
-            "type"  = $type
-            "$type" = $out
+        else
+        {
+            $this.children += $block
         }
         $this.has_children = $true
     }
-    addChild($child)
+
+    [void] addChildren($children)
     {
-        $out = $child
-        $type = $child.type
-        # remove type propety from child object
-        if ($child.type)
+        foreach ($child in $children)
         {
-            $out = $out | Select-Object -ExcludeProperty "type"
-        }
-        $this.children += @{
-            "type"  = $type
-            "$type" = $out
+            $this.addChild($child)
         }
     }
 
-    static [notion_block] ConvertFromObject($Value)
+    # $true for a file block whose file is stored by Notion. The API returns its address, but does not accept it.
+    [bool] IsHostedFile()
     {
-        if($value -is [notion_block])
-        {
-            # If the value is already a notion_block, return it
-            return $value
-        }
-        # Write-Verbose "[notion_block]::ConvertFromObject($($Value | ConvertTo-Json -Depth 10 ))"
-        $notion_block = $null
-        switch ($Value.type)
-        # https://developers.notion.com/reference/block#block-type-objects
-        {
-            "bookmark"
-            {
-                $notion_block = [notion_bookmark_block]::ConvertfromObject($value)
-                break
-            }
-            "breadcrumb"
-            {
-                $notion_block = [notion_breadcrumb_block]::ConvertfromObject($value)
-                break
-            }
-            "bulleted_list_item"
-            {
-                $notion_block = [notion_bulleted_list_item_block]::ConvertfromObject($value)
-                break
-            }
-            "callout"
-            {
-                $notion_block = [notion_callout_block]::ConvertfromObject($value)
-                break
-            }
-            "child_database"
-            {
-                $notion_block = [notion_child_database_block]::ConvertfromObject($value)
-                break
-            }
-            "child_page"
-            {
-                $notion_block = [notion_child_page_block]::ConvertfromObject($value)
-                break
-            }
-            "code"
-            {
-                $notion_block = [notion_code_block]::ConvertfromObject($value)
-                break
-            }
-            "column"
-            {
-                $notion_block = [notion_column_block]::ConvertfromObject($value)
-                break
-            }
-            "column_list"
-            {
-                $notion_block = [notion_column_list_block]::ConvertfromObject($value)
-                break
-            }
-            "divider"
-            {
-                $notion_block = [notion_divider_block]::ConvertfromObject($value)
-                break
-            }
-            "embed"
-            {
-                $notion_block = [notion_embed_block]::ConvertfromObject($value)
-                break
-            }
-            "equation"
-            {
-                $notion_block = [notion_equation_block]::ConvertfromObject($value)
-                break
-            }
-            "file"
-            {
-                $notion_block = [notion_file_block]::ConvertfromObject($value)
-                break
-            }
-            "heading_1"
-            {
-                $notion_block = [notion_heading_block]::ConvertfromObject($value)
-                break
-            }
-            "heading_2"
-            {
-                $notion_block = [notion_heading_block]::ConvertfromObject($value)
-                break
-            }
-            "heading_3"
-            {
-                $notion_block = [notion_heading_block]::ConvertfromObject($value)
-                break
-            }
-            "image"
-            {
-                $notion_block = [notion_image_block]::ConvertfromObject($value)
-                break
-            }
-            "link_preview"
-            {
-                $notion_block = [notion_link_preview_block]::ConvertfromObject($value)
-                break
-            }
-            #Mention ??
-            "mention"
-            {
-                # $notion_block = [??]
-            }
+        return $this."$($this.type)" -is [notion_hosted_file]
+    }
 
-            "numbered_list_item"
+    # $false for blocks the API cannot create: pages and databases have their own endpoints,
+    # link previews and files stored by Notion can only be read, and blocks of unknown types have no field with their content
+    [bool] CanBeCreated()
+    {
+        $typeName = [string]$this.type
+        return $typeName -notin @("child_page", "child_database", "link_preview", "unsupported") -and
+        $null -ne $this.PSObject.Properties[$typeName] -and
+        -not $this.IsHostedFile()
+    }
+
+    # The children of the block, from the field of the type (e.g. paragraph.children) and from the block itself
+    [notion_block[]] GetChildren()
+    {
+        $inside = $this."$($this.type)".children
+        return @(@($inside) + @($this.children)).Where({ $null -ne $_ }).ForEach({ [notion_block]::ConvertFromObject($_) }).Where({ $null -ne $_ })
+    }
+
+    # The block as the API expects it in a request: only object, type and the field of the type.
+    # The API rejects everything else, e.g. id, parent, created_by, archived or children beside the field of the type.
+    # Children the API cannot create are left out.
+    [PSCustomObject] ToRequest()
+    {
+        $typeName = [string]$this.type
+        $source = $this.$typeName
+        $content = [PSCustomObject]@{}
+        if ($null -ne $source)
+        {
+            # Rich text knows itself what the API accepts, e.g. for mentions
+            $textFields = @($source.PSObject.Properties.Where({ $_.Value -is [rich_text[]] }))
+            $content = $source | Select-Object -Property * -ExcludeProperty (@("children") + @($textFields.ForEach({ $_.Name }))) | Remove-NullValuesFromObject
+            foreach ($field in $textFields.Where({ $_.Value.Count -gt 0 }))
             {
-                $notion_block = [notion_numbered_list_item_block]::ConvertfromObject($value)
-                break
+                $texts = @($field.Value.Where({ $null -ne $_ }).ForEach({ $_.ToRequest() }))
+                $content | Add-Member -MemberType NoteProperty -Name $field.Name -Value $texts
             }
-            "paragraph"
+            # The expiry time of a file hosted by Notion is read-only
+            if ($content.file)
             {
-                $notion_block = [notion_paragraph_block]::ConvertfromObject($value)
-                break
+                $content.file.PSObject.Properties.Remove("expiry_time")
             }
-            "pdf"
+            # The API does not accept an icon hosted by Notion. An update without it keeps the icon.
+            if ($source.icon -is [notion_hosted_file])
             {
-                $notion_block = [notion_pdf_block]::ConvertfromObject($value)
-                break
+                $content.PSObject.Properties.Remove("icon")
             }
-            "quote"
+            elseif ($source.icon -is [notion_file])
             {
-                $notion_block = [notion_quote_block]::ConvertfromObject($value)
-                break
+                $content.icon = $source.icon.ToIconRequest()
             }
-            "synced_block"
+            # Only a file block has a name, the API refuses it in the other blocks with a file
+            if ($source -is [notion_file] -and $typeName -ne "file")
             {
-                $notion_block = [notion_synced_block]::ConvertfromObject($value)
-                break
+                $content.PSObject.Properties.Remove("name")
             }
-            "table"
+            # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
+            foreach ($name in @("rich_text", "caption"))
             {
-                $notion_block = [notion_table_block]::ConvertfromObject($value) 
-                break
-            }
-            "table_row"
-            {
-                $notion_block = [notion_table_row_block]::ConvertfromObject($value)
-                break
-            }
-            "table_of_contents"
-            {
-                $notion_block = [notion_table_of_contents_block]::ConvertfromObject($value)
-                break
-            }
-            "template"
-            {
-                Write-Error "Block type $($Value.type) is not supported anymore since 27.03.2023" -Category NotImplemented
-                break
-            }
-            "to_do"
-            {
-                $notion_block = [notion_to_do_block]::ConvertfromObject($value)
-                break
-            }
-            "toggle"
-            {
-                $notion_block = [notion_toggle_block]::ConvertfromObject($value)
-                break
-            }
-            # "unsupported"
-            # {
-            #     $notion_block =  [unsupported]::ConvertfromObject($value.unsupported)
-            #     break
-            # }
-            "video"
-            {
-                $notion_block = [notion_video_block]::ConvertfromObject($value)
-                break
-            }
-            Default
-            {
-                $type = $null
-                if ([System.Enum]::TryParse([notion_blocktype], $Value.type, [ref]$type))
+                $isGiven = $source.PSObject.Properties[$name] -and ($name -eq "rich_text" -or $null -ne $source.$name)
+                if ($isGiven -and -not $content.PSObject.Properties[$name])
                 {
-                    Write-Error "Block type `"$($Value.type)`" not implemented yet" -Category NotImplemented -RecommendedAction "Please create a Github issue to request this feature at https://github.com/fasteiner/Notion/issues"
+                    $content | Add-Member -MemberType NoteProperty -Name $name -Value @()
                 }
-                else
-                {
-                    Write-Error "Unknown block type: `"$($Value.type)`"" -Category InvalidData -TargetObject $Value -RecommendedAction "Please provide a valid block type"
-                }
-                return $null
             }
-        
         }
-        $notion_block.id = $Value.id
-        $notion_block.parent = [notion_parent]::ConvertFromObject($Value.parent)
+        $requests = @($this.GetChildren().Where({ $_.CanBeCreated() }).ForEach({ $_.ToRequest() }))
+        if ($requests.Count -gt 0)
+        {
+            $content | Add-Member -MemberType NoteProperty -Name "children" -Value $requests
+        }
+        return [PSCustomObject]@{
+            object    = "block"
+            type      = $typeName
+            $typeName = $content
+        }
+    }
+
+    # Returns the class for a block type, or $null if there is none.
+    # Naming rule: type "to_do" -> class notion_to_do_block, type "synced_block" -> class notion_synced_block
+    # A new block type only needs a class that follows this rule.
+    hidden static [type] GetBlockClass([string] $type)
+    {
+        if ($type -cnotmatch '^[a-z0-9_]+$')
+        {
+            return $null
+        }
+        $className = "notion_$type"
+        if (-not $className.EndsWith("_block"))
+        {
+            $className += "_block"
+        }
+        $class = $className -as [type]
+        if ($null -eq $class -or -not $class.IsSubclassOf([notion_block]))
+        {
+            return $null
+        }
+        return $class
+    }
+
+    # A block with text always sends rich_text, and an empty one deletes the text in Notion.
+    # A block with an id stands for one in Notion, so its text must be there: @{ checked = $true } alone would delete it.
+    # A new block can be empty, but content in a wrong field, such as @{ text = "Hello" }, would be lost.
+    hidden static [void] AssertText([string] $type, $content, [bool] $isInNotion)
+    {
+        $types = "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "quote", "toggle", "callout", "to_do", "bulleted_list_item", "numbered_list_item", "code"
+        if ($type -notin $types -or $null -eq $content -or $null -ne $content.rich_text)
+        {
+            return
+        }
+        $check = @{ Value = $content; Name = "rich_text" }
+        if (-not $isInNotion)
+        {
+            $check.Known = "color", "children", "checked", "icon", "is_toggleable", "language", "caption"
+        }
+        Assert-NotionField @check
+    }
+
+    # Sets the fields that all block types have in common
+    hidden [void] SetCommonProperties($Value)
+    {
+        $this.id = $Value.id
+        if ($Value.parent)
+        {
+            $this.parent = [notion_parent]::ConvertFromObject($Value.parent)
+        }
         if ($Value.created_time)
         {
-            $notion_block.created_time = ConvertTo-NotionFormattedDateTime -InputDate $Value.created_time -fieldName "created_time"
+            $this.created_time = ConvertTo-NotionFormattedDateTime -InputDate $Value.created_time -fieldName "created_time"
         }
-        $notion_block.created_by = [notion_user]::ConvertFromObject($Value.created_by)
-        if ($value.last_edited_time)
+        if ($Value.created_by)
         {
-            $notion_block.last_edited_time = ConvertTo-NotionFormattedDateTime -InputDate $Value.last_edited_time -fieldName "last_edited_time"
+            $this.created_by = [notion_user]::ConvertFromObject($Value.created_by)
         }
-        $notion_block.last_edited_by = [notion_user]::ConvertFromObject($Value.last_edited_by)
-        $notion_block.archived = $Value.archived
-        $notion_block.in_trash = $Value.in_trash
-        $notion_block.has_children = $Value.has_children
-        return $notion_block
+        if ($Value.last_edited_time)
+        {
+            $this.last_edited_time = ConvertTo-NotionFormattedDateTime -InputDate $Value.last_edited_time -fieldName "last_edited_time"
+        }
+        if ($Value.last_edited_by)
+        {
+            $this.last_edited_by = [notion_user]::ConvertFromObject($Value.last_edited_by)
+        }
+        $this.archived = [bool]$Value.archived
+        $this.in_trash = [bool]$Value.in_trash
+        if ($null -ne $Value.has_children)
+        {
+            $this.has_children = $Value.has_children
+        }
+    }
+
+    # https://developers.notion.com/reference/block#block-type-objects
+    static [notion_block] ConvertFromObject($Value)
+    {
+        if ($null -eq $Value)
+        {
+            return $null
+        }
+        if ($Value -is [notion_block])
+        {
+            return $Value
+        }
+        if ($Value.object -and $Value.object -ne "block")
+        {
+            throw [System.ArgumentException]::new("The value is not a Notion block, but an object of the type '$($Value.object)'.")
+        }
+        if (-not $Value.type -and -not $Value.id)
+        {
+            throw [System.ArgumentException]::new("The value is not a Notion block: the property 'type' is missing.")
+        }
+
+        # Only a block from Notion has an id. It is kept as unsupported if it cannot be read, so that one block
+        # does not make the whole page unreadable. Without an id it is input of the caller, whose mistakes must show.
+        if (-not $Value.id -and @($Value.children).Where({ $null -ne $_ }).Count -gt 0)
+        {
+            throw [System.ArgumentException]::new("The children of the block belong into the field '$($Value.type)', not beside it.")
+        }
+        $block = $null
+        $class = [notion_block]::GetBlockClass($Value.type)
+        if ($class)
+        {
+            try
+            {
+                # @{ type = "divider" } is a whole block, but content in a wrong field would be lost
+                $kind = [string]$Value.type
+                if ($null -eq $Value.$kind)
+                {
+                    Assert-NotionField -Value $Value -Name $kind -Known "object", "parent", "children", "has_children", "created_time", "created_by", "last_edited_time", "last_edited_by", "archived", "in_trash", "request_id"
+                }
+                [notion_block]::AssertText($kind, $Value.$kind, [bool]$Value.id)
+                $block = $class::ConvertFromObject($Value)
+            }
+            catch
+            {
+                if (-not $Value.id)
+                {
+                    throw
+                }
+                Write-Verbose "Block '$($Value.id)' of type '$($Value.type)' could not be read: $($_.Exception.Message)"
+            }
+        }
+        if ($null -eq $block)
+        {
+            if (-not $Value.id)
+            {
+                throw [System.ArgumentException]::new("Unknown block type '$($Value.type)'.")
+            }
+            $block = [notion_unsupported_block]::ConvertFromObject($Value)
+        }
+        $block.SetCommonProperties($Value)
+        return $block
+    }
+}
+
+class notion_unsupported_block : notion_block
+# https://developers.notion.com/reference/block#unsupported
+# Stands for every block this module (or the API) has no class for. Nothing is lost: raw holds the original object.
+{
+    [notion_blocktype] $type = "unsupported"
+    [string] $original_type
+    [object] $raw
+
+    notion_unsupported_block()
+    {
+    }
+
+    static [notion_unsupported_block] ConvertFromObject($Value)
+    {
+        $unsupported_obj = [notion_unsupported_block]::new()
+        $unsupported_obj.original_type = $Value.type
+        $unsupported_obj.raw = $Value
+        return $unsupported_obj
     }
 }

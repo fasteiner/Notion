@@ -21,11 +21,11 @@ classDiagram
 ## Related Classes
 
 - [notion_icon](../General/00_icon.md)
-- [notion_hosted_file](./02_notion_hosted_file.md)
+- [notion_hosted_file](./02_hosted_file.md)
 - [notion_external_file](./03_external_file.md)
 
 
 ## Child Classes
 
-- [notion_hosted_file](./02_notion_hosted_file.md)
+- [notion_hosted_file](./02_hosted_file.md)
 - [notion_external_file](./03_external_file.md)

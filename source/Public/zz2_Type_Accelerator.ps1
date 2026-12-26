@@ -2,22 +2,22 @@
 $TypeAcceleratorsClass = [psobject].Assembly.GetType(
     'System.Management.Automation.TypeAccelerators'
 )
-# Ensure none of the types would clobber an existing type accelerator.
-# If a type accelerator with the same name exists, throw an exception.
+# A type of the same name may be there already. One written in PowerShell is a copy of this module that is
+# still loaded (another version, or the same one from another folder): the newest import wins. Any other type
+# is not ours to replace.
 $ExistingTypeAccelerators = $TypeAcceleratorsClass::Get
 foreach ($Type in $ExportableTypes)
 {
-    if ($Type.FullName -in $ExistingTypeAccelerators.Keys)
+    $Existing = $ExistingTypeAccelerators[$Type.FullName]
+    if ($Existing -and -not $Existing.Assembly.IsDynamic)
     {
-        $Message = @(
-            "Unable to register type accelerator '$($Type.FullName)'"
-            'Accelerator already exists.'
-        ) -join ' - '
+        $Message = "Unable to register the class '$($Type.FullName)': " +
+        "the name belongs to a type of '$($Existing.Assembly.GetName().Name)'."
 
         throw [System.Management.Automation.ErrorRecord]::new(
             [System.InvalidOperationException]::new($Message),
             'TypeAcceleratorAlreadyExists',
-            [System.Management.Automation.ErrorCategory]::InvalidOperation,
+            [System.Management.Automation.ErrorCategory]::ResourceExists,
             $Type.FullName
         )
     }
@@ -25,12 +25,16 @@ foreach ($Type in $ExportableTypes)
 # Add type accelerators for every exportable type.
 foreach ($Type in $ExportableTypes)
 {
+    $null = $TypeAcceleratorsClass::Remove($Type.FullName)
     $TypeAcceleratorsClass::Add($Type.FullName, $Type)
 }
-# Remove type accelerators when the module is removed.
+# Remove type accelerators when the module is removed, but only those that still are this copy's.
 $MyInvocation.MyCommand.ScriptBlock.Module.OnRemove = {
     foreach ($Type in $ExportableTypes)
     {
-        $TypeAcceleratorsClass::Remove($Type.FullName)
+        if ([object]::ReferenceEquals($TypeAcceleratorsClass::Get[$Type.FullName], $Type))
+        {
+            $null = $TypeAcceleratorsClass::Remove($Type.FullName)
+        }
     }
 }.GetNewClosure()

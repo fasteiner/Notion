@@ -9,15 +9,28 @@ class notion_annotation
     [notion_color] $color = "default"
     notion_annotation()
     {
-        
+
     }
-    # notion_annotation with format option
+    # From names or from an object with the formats
     # [notion_annotation]::new("bold")
     # [notion_annotation]::new(@("bold","code"))
+    # [notion_annotation]::new(@{ bold = $true; color = "red" })
     notion_annotation($annotations)
     {
         if (!$annotations)
         {
+            return
+        }
+        if ($annotations -is [string] -or $annotations -is [array])
+        {
+            foreach ($name in $annotations)
+            {
+                if ($name -notin @("bold", "italic", "strikethrough", "underline", "code"))
+                {
+                    throw [System.ArgumentException]::new("Unknown annotation '$name'. Known names: bold, italic, strikethrough, underline, code.")
+                }
+                $this.$name = $true
+            }
             return
         }
         $this.bold = $annotations.bold
@@ -25,7 +38,7 @@ class notion_annotation
         $this.strikethrough = $annotations.strikethrough
         $this.underline = $annotations.underline
         $this.code = $annotations.code
-        $this.color = [Enum]::Parse([notion_color], $annotations.color)
+        $this.color = [Enum]::Parse([notion_color], ($annotations.color ?? "default"))
     }
     notion_annotation([bool]$bold, [bool]$italic, [bool]$strikethrough, [bool]$underline, [bool]$code, [notion_color]$color)
     {
@@ -52,18 +65,22 @@ class notion_annotation
 
     static [notion_annotation] ConvertFromObject($Value)
     {
-        Write-Verbose "[notion_annotation]::ConvertFromObject($($Value | ConvertTo-Json))"
         if (!$Value)
         {
             return $null
         }
-        $annotation = [notion_annotation]::new()
-        $annotation.bold = $Value.bold
-        $annotation.italic = $Value.italic
-        $annotation.strikethrough = $Value.strikethrough
-        $annotation.underline = $Value.underline
-        $annotation.code = $Value.code
-        $annotation.color = [Enum]::Parse([notion_color], $Value.color)
-        return $annotation
+        return [notion_annotation]::new($Value)
+    }
+
+    [PSCustomObject] ToRequest()
+    {
+        return [PSCustomObject]@{
+            bold          = $this.bold
+            italic        = $this.italic
+            strikethrough = $this.strikethrough
+            underline     = $this.underline
+            code          = $this.code
+            color         = $this.color.ToString()
+        }
     }
 }

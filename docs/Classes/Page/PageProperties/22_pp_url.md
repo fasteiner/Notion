@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_url_page_property {
-        [string] $url
+        $url
         ConvertFromObject()
     }
     `PagePropertiesBase` --|> `notion_url_page_property`:inherits

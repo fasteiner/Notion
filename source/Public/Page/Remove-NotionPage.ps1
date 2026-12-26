@@ -1,48 +1,56 @@
 function Remove-NotionPage
 {
     <#
-.SYNOPSIS
-Removes a Notion page by moving it to the trash.
+    .SYNOPSIS
+        Moves a Notion page to the trash.
 
-.DESCRIPTION
-The Remove-NotionPage function moves a specified Notion page to the trash by setting the 'in_trash' property to true. 
+    .DESCRIPTION
+        The Remove-NotionPage function moves a page to the trash. Restore-NotionPage brings it back.
+        For Notion, archiving a page and moving it to the trash is the same.
 
-.PARAMETER PageId
-The ID of the page to remove. This parameter is mandatory.
+    .PARAMETER PageId
+        The ID of the page to remove. Pages can be piped in.
 
-.EXAMPLE
-Remove-NotionPage -PageId "12345678-90ab-cdef-1234-567890abcdef"
-This example moves the Notion page https://www.notion.so/12345678-90ab-cdef-1234-567890abcdef with the specified ID to the trash.
+    .INPUTS
+        [notion_page], [string]
 
-.NOTES
-This function supports ShouldProcess for safety, allowing you to confirm the action before it is performed.
-The ConfirmImpact is set to 'High' due to the potential impact of removing a page.
+    .OUTPUTS
+        [notion_page]
+        The page in the trash. Nothing with -WhatIf, and nothing if the request failed.
 
-#>
+    .EXAMPLE
+        Remove-NotionPage -PageId "12345678-90ab-cdef-1234-567890abcdef"
+
+        Moves the page to the trash after a confirmation.
+
+    .EXAMPLE
+        Get-NotionPage -PageId "12345678-90ab-cdef-1234-567890abcdef" | Remove-NotionPage -Confirm:$false
+
+        Moves the piped page to the trash without asking.
+
+    .LINK
+        https://developers.notion.com/reference/trash-page
+    #>
+    [Alias('Move-NotionPageToArchive')]
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     [OutputType([notion_page])]
-    param(
-        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "The ID of the page to remove")]
+    param (
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page to remove")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$PageId
     )
-    
-    if (-not (Test-NotionApiSettings $MyInvocation.MyCommand.Name))
-    {
-        return
-    }
 
-    $body = @{
-        in_trash = $true
-    }
-    $body = $body | Remove-NullValuesFromObject
-    if ($PSCmdlet.ShouldProcess($PageId))
+    process
     {
-        $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body $body
-        return [notion_page]::ConvertFromObject($response)
-    }
-    else
-    {
-        return $null
+        if (-not $PSCmdlet.ShouldProcess("Page $PageId", "Move to trash"))
+        {
+            return
+        }
+        $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body @{ in_trash = $true }
+        if ($null -ne $response)
+        {
+            [notion_page]::ConvertFromObject($response)
+        }
     }
 }

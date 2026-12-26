@@ -3,6 +3,7 @@ enum notion_database_property_format_type
 {
     argentine_peso
     baht
+    bitcoin
     australian_dollar
     canadian_dollar
     chilean_peso
@@ -21,9 +22,11 @@ enum notion_database_property_format_type
     mexican_peso
     new_taiwan_dollar
     new_zealand_dollar
+    nigerian_naira
     norwegian_krone
     number
     number_with_commas
+    pakistani_rupee
     percent
     philippine_peso
     pound
@@ -38,6 +41,7 @@ enum notion_database_property_format_type
     shekel
     singapore_dollar
     uruguayan_peso
+    vietnamese_dong
     yen
     yuan
     won
