@@ -5,6 +5,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+
+### Changed
+
+- The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
+- `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
+- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+
+### Fixed
+
+- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
+- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
