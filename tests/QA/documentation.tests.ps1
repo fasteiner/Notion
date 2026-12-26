@@ -6,6 +6,57 @@ BeforeDiscovery {
     $projectPath = "$PSScriptRoot/../.." | Convert-Path
     $pages = @(Get-ChildItem -Path "$projectPath/docs", "$projectPath/source/WikiSource" -Recurse -Filter '*.md')
     $testCases = $pages.ForEach({ @{ Name = $_.Name; Path = $_.FullName } })
+
+    # The classes and enums that a user can write as [name]: the list of the type accelerators
+    $accelerators = Get-Content -Path "$projectPath/source/Public/zz1_Type_Accelerator.ps1" -Raw
+    $publicNames = [regex]::Matches($accelerators, '(?m)^\s*\[(?<Name>\w+)\]\s*$').ForEach({ $_.Groups['Name'].Value })
+    $publicTypes = foreach ($file in Get-ChildItem -Path "$projectPath/source/Classes", "$projectPath/source/Enum" -Recurse -Filter '*.ps1')
+    {
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+        foreach ($type in $ast.FindAll({ $args[0] -is [System.Management.Automation.Language.TypeDefinitionAst] }, $false).Where({ $_.Name -in $publicNames }))
+        {
+            $properties = $type.Members.Where({ $_ -is [System.Management.Automation.Language.PropertyMemberAst] -and -not $_.IsHidden }).Name
+            @{ Name = $type.Name; IsEnum = $type.IsEnum; File = $file.BaseName; Properties = @($properties) }
+        }
+    }
+    $publicClasses = @($publicTypes).Where({ -not $_.IsEnum })
+    $publicEnums = @($publicTypes).Where({ $_.IsEnum })
+}
+
+Describe 'Pages of the classes' -Tag 'helpQuality' {
+    BeforeAll {
+        $projectPath = "$PSScriptRoot/../.." | Convert-Path
+        # The diagram of a class: 'class name { ... }' or, without members, 'class name'
+        $diagrams = @{}
+        foreach ($page in Get-ChildItem -Path "$projectPath/docs/Classes" -Recurse -Filter '*.md')
+        {
+            foreach ($match in [regex]::Matches((Get-Content -Path $page.FullName -Raw), '(?m)^\s*class (?<Name>\w+)[ \t]*(\{(?<Body>[^}]*)\})?'))
+            {
+                $diagrams[$match.Groups['Name'].Value] += $match.Groups['Body'].Value + ' '
+            }
+        }
+    }
+
+    It 'Should find the public classes and enums' -ForEach @{ Count = $publicTypes.Count; Expected = $publicNames.Count } {
+        $Count | Should -BeGreaterThan 100
+        $Count | Should -Be $Expected
+    }
+
+    It 'Should have a page with a diagram of <Name>' -ForEach $publicClasses {
+        $diagrams.ContainsKey($Name) | Should -BeTrue -Because "a page in docs/Classes needs 'class $Name {' in its diagram"
+    }
+
+    It 'Should show every property of <Name>' -ForEach $publicClasses.Where({ $_.Properties }) {
+        $missing = foreach ($property in $Properties)
+        {
+            if ($diagrams[$Name] -notmatch "\`$$property\b") { $property }
+        }
+        $missing | Should -BeNullOrEmpty -Because "the diagram of $Name has to show them"
+    }
+
+    It 'Should have a page for the enum <Name>' -ForEach $publicEnums {
+        Get-ChildItem -Path "$projectPath/docs/Enums" -Recurse -Filter "$File.md" | Should -Not -BeNullOrEmpty -Because "docs/Enums needs the page $File.md"
+    }
 }
 
 Describe 'Links of the documentation' -Tag 'helpQuality' {

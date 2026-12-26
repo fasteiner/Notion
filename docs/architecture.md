@@ -182,6 +182,7 @@ The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown
 - **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
 - Unit tests need no token and no network.
 - Shared helper: `tests/Helpers/NotionTest.psm1`. `Import-NotionTestModule` in `BeforeDiscovery` loads the built module; `Start-NotionTestServer` answers for Notion on this machine, so `Get-NotionTestRequest` shows what was really sent. Examples are at the top of the file. JSON from the Notion documentation stands in the test itself, as text for `Add-NotionTestResponse -Body`.
+- `tests/QA/documentation.tests.ps1` checks that every public class has a page in `docs/Classes`, with a diagram that shows all of its properties, and every public enum a page in `docs/Enums`. A new class needs its page in the same pull request.
 - `tests/QA/conventions.tests.ps1` checks the rules above for every public command: `[OutputType()]`, `-WhatIf` for what changes something, parameters in PascalCase, no `Write-Host`. What is still missing is listed in `tests/QA/known-gaps.psd1`.
 
 ```pwsh

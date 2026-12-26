@@ -11,6 +11,7 @@ classDiagram
     class DatabasePropertiesBase {
         [string] $id
         [string] $name
+        [object] $description
         [string] $type
         CanWrite()
         ToRequest()
@@ -38,5 +39,5 @@ A new type only needs a class that follows this rule.
 
 - `ToRequest()` returns only the configuration of the type, without anything that was not given. So Notion keeps, for
   example, the options of a column that is only renamed.
-- `CanWrite()` is `$false` for buttons, verifications and unsupported properties. `GetSkipped()` of
+- `CanWrite()` is `$false` for buttons, verifications, locations, last visited times and unsupported properties. `GetSkipped()` of
   [notion_databaseproperties](./01_dp.md) names them. They are never sent as null, which would delete the column.
