@@ -60,6 +60,16 @@ Describe 'Get-NotionPageProperty' {
         (Get-NotionPageProperty -PageId 'p1' -PropertyId 'a').people.id | Should -Be 'u1'
     }
 
+    It 'returns 30 people that can be sent, a page answer has only 25 of them' {
+        $person = '{"object":"property_item","type":"people","id":"a","people":{"object":"user","id":"u1"}}'
+        Add-Answer '{"id":"a","type":"people","people":{},"next_url":null}' ((@($person) * 30) -join ',')
+
+        $property = Get-NotionPageProperty -PageId 'p1' -PropertyId 'a'
+
+        $property.people.Count | Should -Be 30
+        $property.CanWrite() | Should -BeTrue
+    }
+
     It 'returns an empty <Type> as an empty property' -ForEach @(@{ Type = 'title' }, @{ Type = 'people' }, @{ Type = 'relation' }) {
         Add-Answer "{`"id`":`"a`",`"type`":`"$Type`",`"$Type`":{},`"next_url`":null}"
 
