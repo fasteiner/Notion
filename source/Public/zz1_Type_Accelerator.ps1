@@ -78,6 +78,7 @@ $ExportableTypes = @(
     [notion_to_do_block]
     [notion_toggle_block]
     [notion_unique_id]
+    [notion_unsupported_object]
     [notion_user]
     [notion_verification]
     [notion_video_block]

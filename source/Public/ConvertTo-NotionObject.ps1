@@ -2,144 +2,85 @@ function ConvertTo-NotionObject
 {
     <#
     .SYNOPSIS
-    Converts an object to a TypeScript Notion object.
-    
+        Converts an answer of the Notion API to the classes of this module.
+
     .DESCRIPTION
-    This function takes an object and converts it to a TypeScript Notion object.
-    
+        ConvertTo-NotionObject reads the field "object" of the input and returns the matching class,
+        for example notion_page, notion_database, notion_block, notion_comment or notion_user.
+        A list is resolved, every entry of it is converted and returned on its own.
+
+        An object of a type this module does not know is returned as notion_unsupported_object.
+        Its property "original_type" holds the name of the type, "raw" the original data.
+
     .PARAMETER InputObject
-    The object to be converted.
+        The object to be converted, as Invoke-NotionApiCall or ConvertFrom-Json returns it.
 
-    .PARAMETER Object
-    The object to be converted. (Alias for InputObject)
-    
+    .EXAMPLE
+        @{ object = 'block'; type = 'code' } | ConvertTo-NotionObject
+
+        Returns a block of the type "code".
+
+    .EXAMPLE
+        $list = @{
+            object  = 'list'
+            results = @(
+                @{ object = 'block'; type = 'paragraph' }
+                @{ object = 'block'; type = 'divider' }
+            )
+        }
+        $list | ConvertTo-NotionObject
+
+        Returns the two blocks of the list.
+
+    .EXAMPLE
+        Invoke-NotionApiCall -uri '/search' -method POST -body @{ query = 'Tasks' } | ConvertTo-NotionObject
+
+        Returns the pages and databases with "Tasks" in the title.
+
     .OUTPUTS
-    The converted Notion object.
-    
-    .EXAMPLE
-    $object = @{ object = "block"; type = "code" }
-    $convertedObject = ConvertTo-NotionObject -Object $object
+        The class that belongs to the object, or notion_unsupported_object.
 
-    Returns an block object of type "code".
-
-    .EXAMPLE
-    $object = @{ object = "list"; results = @(@{ object = "block"; type = "paragraph" }, @{ object = "block"; type = "heading_1" }) }
-    $object | ConvertTo-NotionObject
-
-    Returns a list object with two block objects of type "paragraph" and "heading_1".
-
-    .EXAMPLE
-    $object = @{ object = "block"; type = "bookmark" }
-    ConvertTo-NotionObject -InputObject $object
-
-    Returns a block object of type "bookmark".    
+    .LINK
+        https://developers.notion.com/reference/intro
     #>
     [CmdletBinding()]
+    [OutputType([notion_block], [notion_comment], [notion_database], [notion_page], [PagePropertiesBase], [notion_user], [notion_unsupported_object])]
     param (
-        [Parameter(Position = 0, Mandatory = $true, ValueFromPipeline = $true, HelpMessage = "The input object to convert to a Notion object based on classes")]
-        [Alias("Object")]
-        $InputObject
+        [Parameter(Position = 0, Mandatory = $true, ValueFromPipeline = $true, HelpMessage = 'The answer of the Notion API to convert.')]
+        [Alias('Object')]
+        [AllowNull()]
+        [object]$InputObject
     )
-    
 
-    begin
-    {
-        # if ($_) { $InputObject = $_ }
-        # $InputObject.GetType().BaseType
-        # if (!(($InputObject -is [System.Object]) -or ($InputObject -is [System.Array])))
-        # {
-        #     $Type = $InputObject.GetType().BaseType
-        #     "Input is not an array or object (is $Type)" | Add-NotionLogToFile -Level ERROR
-        #     Break
-        # }
-        $output = @()
-    }
     process
     {
         foreach ($item in $InputObject)
         {
-            if ($item.template)
+            if ($null -eq $item)
             {
-                "Template - not implemented yet" | Add-NotionLogToFile -Level WARN
-                return
+                continue
             }
 
-        
-        ("Object: {0} Type: {1}" -f $item.object, $item.Type) | Add-NotionLogToFile -Level DEBUG
-            "Object", $item | Add-NotionLogToFile -Level DEBUG
-            #TODO: Constructor für jede Klasse erstellen .ConvertfromObject() -> $Object = [NotionObject]::new().ConvertfromObject($item)
+            $value = $item.PSObject.BaseObject
+            if ($value -isnot [System.Collections.IDictionary] -and $value -isnot [System.Management.Automation.PSCustomObject])
+            {
+                Write-Verbose "Already converted: $($value.GetType().Name)"
+                $item
+                continue
+            }
+
+            Write-Verbose "Converting object '$($item.object)' of type '$($item.type)'"
             switch ($item.object)
             {
-                "list"
-                {  
-                    "List" | Add-NotionLogToFile -Level DEBUG
-                    #TODO: Gibt's einen Object Type List?
-                    if ($item.results -is [array])
-                    {
-                        foreach ($result in $item.results)
-                        {
-                            $result | ConvertTo-NotionObject
-                        }
-                    }
-                    #TODO: $out = [notion_block]::new()
-                    # Block vom Typ List erstellen
-                    # Children aus den Einzelobjekten hinzufügen
-                }
-
-                "block"
-                {
-                    # https://developers.notion.com/reference/block
-                    "Block" | Add-NotionLogToFile -Level DEBUG
-                    $output += [notion_block]::ConvertFromObject($item)
-                }
-        
-                "comment"
-                {  
-                    "Comment" | Add-NotionLogToFile -Level DEBUG
-                    $output += [notion_comment]::ConvertfromObject($item)
-                }
-        
-                "database"
-                {
-                    # https://developers.notion.com/reference/database
-                    $output += [notion_database]::ConvertFromObject($item)
-                    "Database" | Add-NotionLogToFile -Level DEBUG
-                }
-        
-                "page"
-                {
-                    # https://developers.notion.com/reference/page
-                    "Page" | Add-NotionLogToFile -Level DEBUG
-                    $output += [notion_page]::ConvertfromObject($item)
-                }
-        
-                "page_or_database"
-                {  
-                    "PageOrDatabase" | Add-NotionLogToFile -Level DEBUG
-                }
-        
-                "property_item"
-                {  
-                    "PropertyItem" | Add-NotionLogToFile -Level DEBUG
-                    $output += [PagePropertiesBase]::ConvertFromObject($item)
-                }
-        
-                "user"
-                {
-                    # https://developers.notion.com/reference/user
-                    "User" | Add-NotionLogToFile -Level DEBUG
-                    $output += [notion_user]::ConvertFromObject($item)
-                }
-                Default
-                {
-                    "Object: $($item.object) not recognized" | Add-NotionLogToFile -Level WARN
-                }
+                'list' { $item.results | ConvertTo-NotionObject }
+                'block' { [notion_block]::ConvertFromObject($item) }
+                'comment' { [notion_comment]::ConvertFromObject($item) }
+                'database' { [notion_database]::ConvertFromObject($item) }
+                'page' { [notion_page]::ConvertFromObject($item) }
+                'property_item' { [PagePropertiesBase]::ConvertFromObject($item) }
+                'user' { [notion_user]::ConvertFromObject($item) }
+                default { [notion_unsupported_object]::new($item) }
             }
-            #Break
         }
-    }
-    end
-    {
-        return $output
     }
 }
