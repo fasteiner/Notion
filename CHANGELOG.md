@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `New-NotionRichTextMention` mentions a person, a page, a database or a date in a text.
 - Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
 - `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
 
