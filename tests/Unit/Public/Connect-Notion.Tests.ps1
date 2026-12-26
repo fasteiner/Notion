@@ -1,96 +1,76 @@
-Import-Module Pester -DisableNameChecking
-
 BeforeDiscovery {
-    $script:projectPath = "$($PSScriptRoot)/../../.." | Convert-Path
-
-    <#
-        If the QA tests are run outside of the build script (e.g with Invoke-Pester)
-        the parent scope has not set the variable $ProjectName.
-    #>
-    if (-not $ProjectName)
-    {
-        # Assuming project folder name is project name.
-        $ProjectName = Get-SamplerProjectName -BuildRoot $script:projectPath
-    }
-    $global:moduleName = $ProjectName
-    Set-Alias -Name gitversion -Value dotnet-gitversion
-    $script:version = (gitversion /showvariable MajorMinorPatch)
-
-    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-
-    Import-Module -Name "$script:projectPath/output/module/$ProjectName/$script:version/$ProjectName.psd1" -Force -ErrorAction Stop
+    Import-Module "$PSScriptRoot/../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
 }
 
-# No real token and no network: Notion's answer is mocked.
+# No real token and no network: a web server on this machine answers.
 Describe "Connect-Notion" {
     BeforeAll {
-        $script:token = ConvertTo-SecureString -String 'not-a-real-token' -AsPlainText -Force
-        $script:url = 'https://api.notion.com/v1'
+        Start-NotionTestServer
+        $script:url = InModuleScope Notion { $script:NotionApiUri }
+        $script:token = ConvertTo-SecureString -String "not-a-real-token" -AsPlainText -Force
     }
-
-    AfterEach {
-        InModuleScope $global:moduleName {
-            $script:NotionAPIKey = $script:NotionApiUri = $script:NotionAPIVersion = $null
-        }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach {
+        Clear-NotionTestServer
+        Set-NotionTestConnection
     }
 
     Context "When Notion accepts the token" {
-        BeforeAll {
-            Mock -ModuleName $global:moduleName Write-Host { }
-            Mock -ModuleName $global:moduleName Invoke-RestMethod {
-                [pscustomobject]@{
-                    object   = 'list'
-                    results  = @([pscustomobject]@{ object = 'page'; id = 'page-1' })
-                    has_more = $false
-                }
-            }
+        BeforeEach { Add-NotionTestResponse -Body @{ object = "user"; id = "bot-1"; type = "bot" } }
+
+        It "Should return the URL and the default API version, and write nothing to the console" {
+            $shown = Connect-Notion -BearerToken $token -ApiUrl "$url/" 6>&1
+            @($shown).Count | Should -Be 1
+            $shown.url | Should -Be $url
+            $shown.version | Should -Be "2022-06-28"
         }
 
-        It "Should return the URL and the default API version" {
-            $result = Connect-Notion -BearerToken $script:token -notionURL $script:url
-
-            $result.url | Should -Be $script:url
-            $result.version | Should -Be '2022-06-28'
+        It "Should accept the old name of the parameter" {
+            (Connect-Notion -BearerToken $token -notionURL $url).url | Should -Be $url
         }
 
-        It "Should use the default URL when none is given" {
-            (Connect-Notion -BearerToken $script:token).url | Should -Be 'https://api.notion.com/v1'
-        }
-
-        It "Should send the token and the version given to the search endpoint" {
-            $null = Connect-Notion -BearerToken $script:token -notionURL $script:url -APIVersion '2022-02-22'
-
-            Should -Invoke -ModuleName $global:moduleName Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
-                $Uri -eq 'https://api.notion.com/v1/search' -and
-                $Method -eq 'POST' -and
-                $Headers['Authorization'] -eq 'Bearer not-a-real-token' -and
-                $Headers['Notion-Version'] -eq '2022-02-22'
-            }
+        It "Should ask who the token belongs to, with the token and the version given" {
+            $null = Connect-Notion -BearerToken $token -ApiUrl $url -APIVersion "2022-02-22"
+            $request = Get-NotionTestRequest
+            $request.Method | Should -Be "GET"
+            $request.Path | Should -Be "/v1/users/me"
+            $request.Headers["Authorization"] | Should -Be "Bearer not-a-real-token"
+            $request.Headers["Notion-Version"] | Should -Be "2022-02-22"
         }
 
         It "Should keep the connection for the commands that follow" {
-            $null = Connect-Notion -BearerToken $script:token -notionURL $script:url
+            $null = Connect-Notion -BearerToken $token -ApiUrl $url
+            Add-NotionTestResponse -Body @{ object = "page"; id = "p1" }
+            (Invoke-NotionApiCall "/pages/p1").id | Should -Be "p1"
+        }
 
-            InModuleScope $global:moduleName {
-                $script:NotionApiUri | Should -Be 'https://api.notion.com/v1'
-                $script:NotionAPIVersion | Should -Be '2022-06-28'
-                $script:NotionAPIKey | Should -BeOfType [securestring]
-            }
+        It "Should use the address of Notion when none is given" {
+            Mock -ModuleName Notion Invoke-NotionHttpRequest { [pscustomobject]@{ StatusCode = 200; Content = [pscustomobject]@{ object = "user" } } }
+            (Connect-Notion -BearerToken $token).url | Should -Be "https://api.notion.com/v1"
         }
     }
 
-    Context "When Notion cannot be reached" {
-        BeforeAll {
-            Mock -ModuleName $global:moduleName Write-Host { }
-            Mock -ModuleName $global:moduleName Invoke-RestMethod { throw 'no connection' }
+    Context "When the connection fails" {
+        It "Should say why and keep the connection there was" {
+            Set-NotionTestConnection -Uri $url -Token "the-old-token"
+            Add-NotionTestError -Status 401 -Code "unauthorized" -Message "API token is invalid."
+            $result = Connect-Notion -BearerToken $token -ApiUrl $url -ErrorVariable problem -ErrorAction SilentlyContinue
+            $result | Should -BeNullOrEmpty
+            $problem[-1].Exception.Message | Should -Match "Failed to connect to Notion API.*API token is invalid\."
+            $problem[-1].CategoryInfo.Category | Should -Be "AuthenticationError"
+            Add-NotionTestResponse -Body @{ object = "page" }
+            $null = Invoke-NotionApiCall "/pages/p1"
+            @(Get-NotionTestRequest)[-1].Headers["Authorization"] | Should -Be "Bearer the-old-token"
         }
 
-        It "Should say so and keep no connection" {
-            $result = Connect-Notion -BearerToken $script:token -ErrorVariable problem -ErrorAction SilentlyContinue
+        It "Should stop the script with -ErrorAction Stop when nobody answers" {
+            { Connect-Notion -BearerToken $token -ApiUrl "http://localhost:1/v1" -ErrorAction Stop } |
+                Should -Throw "Failed to connect to Notion API*" -ErrorId "NotionConnectionFailed,Connect-Notion"
+        }
 
-            $result | Should -BeNullOrEmpty
-            "$problem" | Should -Match 'Failed to connect to Notion API'
-            InModuleScope $global:moduleName { $script:NotionAPIKey | Should -BeNullOrEmpty }
+        It "Should refuse an address without https" {
+            { Connect-Notion -BearerToken $token -ApiUrl "http://notion.example.com/v1" -ErrorAction Stop } | Should -Throw "*https*"
         }
     }
 
@@ -104,7 +84,7 @@ Describe "Connect-Notion" {
         }
 
         It "Should refuse an API version it does not know" {
-            { Connect-Notion -BearerToken $script:token -APIVersion '1999-01-01' } | Should -Throw
+            { Connect-Notion -BearerToken $token -APIVersion '1999-01-01' } | Should -Throw
         }
     }
 }

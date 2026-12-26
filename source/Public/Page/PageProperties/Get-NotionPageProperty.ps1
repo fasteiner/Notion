@@ -46,8 +46,8 @@ function Get-NotionPageProperty
 
     process
     {
-        # As a list: the result of a rollup and the type of an empty property are next to the results.
-        $response = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$PropertyId" -Method GET -AsList
+        # The whole answer: the result of a rollup and the type of an empty property are next to the results.
+        $response = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$PropertyId" -Method GET -Raw
         if ($null -eq $response)
         {
             return
