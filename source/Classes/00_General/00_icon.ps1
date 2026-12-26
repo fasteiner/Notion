@@ -48,9 +48,9 @@ class notion_icon
 
     static [notion_icon] ConvertFromObject($Value)
     {
-        if ($null -eq $Value)
+        if ($null -eq $Value -or $Value -is [notion_icon])
         {
-            return $null
+            return $Value
         }
         $icon_obj = $null
         if ($value -is [string])
@@ -81,9 +81,17 @@ class notion_icon
             {
                 $icon_obj = [notion_emoji]::new($Value.emoji) 
             }
+            "custom_emoji"
+            {
+                $icon_obj = [notion_custom_emoji]::ConvertFromObject($Value)
+            }
+            "icon"
+            {
+                $icon_obj = [notion_native_icon]::ConvertFromObject($Value)
+            }
             default
             {
-                Write-Error "Unknown icon type $($Value.type)" -Category InvalidData -TargetObject $Value -RecommendedAction "Please provide a valid icon type (file, external or emoji)"
+                Write-Error "Unknown icon type $($Value.type)" -Category InvalidData -TargetObject $Value -RecommendedAction "Please provide a valid icon type (file, external, emoji, custom_emoji or icon)"
             }
         }
         return $icon_obj

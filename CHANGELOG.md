@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Get-NotionCustomEmoji` lists the custom emojis of the workspace. Custom emojis and native Notion icons can be read
+  and used as the icon of a page, a database or a callout (#91)
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

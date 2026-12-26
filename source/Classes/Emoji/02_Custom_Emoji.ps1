@@ -24,7 +24,7 @@ class custom_emoji_structure
     }
 
 }   
-class notion_custom_emoji
+class notion_custom_emoji : notion_icon
 # https://developers.notion.com/reference/emoji-object#custom-emoji
 {
     # needs to be string, as it is not contained in any enum
@@ -53,6 +53,10 @@ class notion_custom_emoji
 
     static [notion_custom_emoji] ConvertFromObject($Value)
     {
+        if ($null -eq $Value -or $Value -is [notion_custom_emoji])
+        {
+            return $Value
+        }
         $custom_emojiObj = [notion_custom_emoji]::new()
         $custom_emojiObj.custom_emoji = [custom_emoji_structure]::ConvertFromObject($Value.custom_emoji)
         return $custom_emojiObj
