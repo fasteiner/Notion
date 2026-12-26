@@ -78,6 +78,16 @@ Describe "Add-NotionComment" {
             }
         }
 
+        It "Should send the block id for a block from the pipeline" {
+            $block = New-NotionParagraphBlock -RichText "p"
+            $block.id = "block-1"
+            $null = $block | Add-NotionComment -RichText "x"
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                $Body.parent.block_id -eq "block-1" -and -not $Body.parent.page_id
+            }
+        }
+
         It "Should take a block object" {
             $block = [notion_paragraph_block]::new("x")
             $block.id = "block-2"

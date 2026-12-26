@@ -89,7 +89,7 @@ function Add-NotionComment
         [Alias("block_id")]
         [string]$BlockId,
 
-        [Parameter(Mandatory = $true, ParameterSetName = "Block", HelpMessage = "The block to comment on")]
+        [Parameter(Mandatory = $true, ParameterSetName = "Block", ValueFromPipeline = $true, HelpMessage = "The block to comment on")]
         [notion_block]$Block,
 
         [Parameter(Mandatory = $true, ParameterSetName = "Parent", HelpMessage = "The page or block to comment on as parent object")]
