@@ -62,3 +62,4 @@ Only important for scripts that use the classes directly.
 | An empty date was an object with an empty `start`. | `date` is `$null`. |
 | The date of a formula, a rollup or a verification was a text or `[datetime]`. | It is an object with `start`, `end` and `time_zone`. |
 | `$rollup.array` held raw objects. | It holds page properties. |
+| `$comment.parent` of a `notion_comment` was the raw object, `rich_text` a single rich text. | `parent` is a `notion_parent` (page or block, `$null` for a reply), `rich_text` a list of rich texts. |

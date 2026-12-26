@@ -91,6 +91,15 @@ Describe "Update-NotionComment" {
         "$updateError" | Should -Not -BeLike "*created by this integration*"
     }
 
+    It "Should end with an error that names the rich text and patch nothing" {
+        $result = Update-NotionComment -CommentId "c1" -RichText @{ type = "nonsense" } -ErrorAction SilentlyContinue -ErrorVariable textError
+
+        $result | Should -BeNullOrEmpty
+        # The rich text classes may write their own error first; the command ends with its own.
+        $textError[-1].FullyQualifiedErrorId | Should -BeLike "NotionCommentInvalidRichText*"
+        Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0 -Exactly
+    }
+
     It "Should refuse empty rich text" {
         { Update-NotionComment -CommentId "c1" -RichText "" -ErrorAction Stop } | Should -Throw
         Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0

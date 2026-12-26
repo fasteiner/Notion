@@ -73,7 +73,7 @@ function Add-NotionComment
     .LINK
         https://developers.notion.com/reference/create-a-comment
     #>
-    [CmdletBinding(DefaultParameterSetName = "PageId")]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = "Low", DefaultParameterSetName = "PageId")]
     [OutputType([notion_comment])]
     param (
         [Parameter(Mandatory = $true, ParameterSetName = "PageId", HelpMessage = "The ID of the page to comment on")]
@@ -146,7 +146,15 @@ function Add-NotionComment
         }
         else
         {
-            $content = [notion_comment]::ConvertRichText($RichText)
+            try
+            {
+                $content = [notion_comment]::ConvertRichText($RichText)
+            }
+            catch
+            {
+                Write-Error "The rich text of the comment cannot be converted: $($_.Exception.Message)" -Category InvalidArgument -ErrorId "NotionCommentInvalidRichText" -TargetObject $RichText
+                return
+            }
         }
 
         # Exactly one of parent.page_id, parent.block_id or discussion_id
@@ -205,6 +213,11 @@ function Add-NotionComment
             $body.attachments = @($FileUploadId.ForEach({ [ordered]@{ type = "file_upload"; file_upload_id = $_ } }))
         }
 
+        $where = if ($body.discussion_id) { "discussion $($body.discussion_id)" } elseif ($body.parent.page_id) { "page $($body.parent.page_id)" } else { "block $($body.parent.block_id)" }
+        if (-not $PSCmdlet.ShouldProcess($where, "Add Notion comment"))
+        {
+            return
+        }
         $response = Invoke-NotionApiCall -Uri "/comments" -Method POST -Body $body
         if ($response)
         {

@@ -194,6 +194,40 @@ Describe "Add-NotionComment" {
         }
     }
 
+    Context "WhatIf" {
+        It "Should post nothing with -WhatIf" {
+            $result = Add-NotionComment -PageId "page-1" -RichText "x" -WhatIf
+
+            $result | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0 -Exactly
+        }
+
+        It "Should post nothing when WhatIfPreference is set in the session" {
+            $global:WhatIfPreference = $true
+            try
+            {
+                $null = Add-NotionComment -PageId "page-1" -RichText "x"
+            }
+            finally
+            {
+                $global:WhatIfPreference = $false
+            }
+
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0 -Exactly
+        }
+    }
+
+    Context "Invalid rich text" {
+        It "Should end with an error that names the rich text and post nothing" {
+            $result = Add-NotionComment -PageId "page-1" -RichText @{ type = "nonsense" } -ErrorAction SilentlyContinue -ErrorVariable textError
+
+            $result | Should -BeNullOrEmpty
+            # The rich text classes may write their own error first; the command ends with its own.
+            $textError[-1].FullyQualifiedErrorId | Should -BeLike "NotionCommentInvalidRichText*"
+            Should -Invoke -ModuleName $global:moduleName Invoke-NotionApiCall -Times 0 -Exactly
+        }
+    }
+
     Context "API errors" {
         It "Should return nothing and pass on the error when the API refuses" {
             Mock -ModuleName $global:moduleName Invoke-NotionApiCall { Write-Error -ErrorRecord (New-TestNotionError -Status 403 -Code "restricted_resource") -ErrorAction ($PesterBoundParameters.ErrorAction ?? "Continue") }

@@ -58,7 +58,15 @@ function Update-NotionComment
         {
             $CommentId = $Comment.id
         }
-        $content = [notion_comment]::ConvertRichText($RichText)
+        try
+        {
+            $content = [notion_comment]::ConvertRichText($RichText)
+        }
+        catch
+        {
+            Write-Error "The rich text of the comment cannot be converted: $($_.Exception.Message)" -Category InvalidArgument -ErrorId "NotionCommentInvalidRichText" -TargetObject $RichText
+            return
+        }
         if (-not $content)
         {
             Write-Error "A comment needs rich text." -Category InvalidArgument -ErrorId "NotionCommentNoRichText"

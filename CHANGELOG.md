@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Comments:** `Update-NotionComment` changes the text of a comment, `Remove-NotionComment` deletes
   one (with `-WhatIf` and confirmation). Notion allows both only for comments of the same
   integration; for others the commands say so instead of a bare "not found".
+  `Add-NotionComment` also supports `-WhatIf` and `-Confirm`; rich text that cannot be converted
+  ends in an error without a request.
 - **Tests:** unit tests for the `notion_comment` class and the comment commands, and an integration
   test that comments on its own test page.
 
