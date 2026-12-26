@@ -47,6 +47,16 @@ class PagePropertiesBase
         return $types[0].ToLowerInvariant()
     }
 
+    # Input without the field of its type, @{ type = "number"; value = 5 }, would be sent as an empty value.
+    hidden static [void] AssertHasContent($Value)
+    {
+        $keys = $Value -is [System.Collections.IDictionary] ? $Value.get_Keys() : $Value.PSObject.Properties.Name
+        if ([PagePropertiesBase]::GetPropertyClass($Value.type) -and $keys -notcontains $Value.type)
+        {
+            throw [System.ArgumentException]::new("The value is not a page property: '$($Value.type)' is missing.")
+        }
+    }
+
     static [PagePropertiesBase] ConvertFromObject($Value)
     {
         if ($null -eq $Value -or $Value -is [PagePropertiesBase])
@@ -57,6 +67,10 @@ class PagePropertiesBase
         {
             $kind = [PagePropertiesBase]::GetTypeFromKey($Value)
             $Value = @{ id = $Value.id; type = $kind; $kind = $Value.$kind }
+        }
+        elseif (-not $Value.id)
+        {
+            [PagePropertiesBase]::AssertHasContent($Value)
         }
         $property = $null
         $class = [PagePropertiesBase]::GetPropertyClass($Value.type)

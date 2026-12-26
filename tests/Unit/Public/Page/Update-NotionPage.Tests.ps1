@@ -41,6 +41,22 @@ Describe 'Update-NotionPage' {
         $page.is_locked | Should -BeTrue
     }
 
+    It 'Should not empty a value whose field has the wrong name: <Name>' -ForEach @(
+        @{ Name = 'rich_text'; Value = @{ type = 'rich_text'; text = 'Hello' } }
+        @{ Name = 'number'; Value = @{ type = 'number'; value = 5 } }
+        @{ Name = 'an object'; Value = [pscustomobject]@{ type = 'select'; name = 'A' } }
+    ) {
+        { Update-NotionPage -PageId 'p1' -Properties @{ Notes = $Value } -ErrorAction Stop } | Should -Throw "*'$($Value.type)' is missing*"
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should still empty a value when told so' {
+        $null = Update-NotionPage -PageId 'p1' -Properties @{ Price = @{ type = 'number'; number = $null } }
+
+        Get-SentJson | Should -Match '"number":null'
+    }
+
     It 'Should send <Json> for <Name>' -ForEach @(
         @{ Name = '-InTrash $false'; Arguments = @{ InTrash = $false }; Json = '{"in_trash":false}' }
         @{ Name = '-InTrash $true'; Arguments = @{ InTrash = $true }; Json = '{"in_trash":true}' }
