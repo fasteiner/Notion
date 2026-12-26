@@ -61,6 +61,7 @@ function New-NotionToDoBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

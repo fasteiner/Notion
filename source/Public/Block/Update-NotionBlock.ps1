@@ -6,9 +6,10 @@ function Update-NotionBlock
 
     .DESCRIPTION
         Replaces the content of a block. The children of the block are not changed, see Add-NotionBlock and Remove-NotionBlock.
-        What a block object does not have, such as the color, stays as it is in Notion. A block with text needs its text;
-        to change only other fields, use BlockId and Properties. Use them also to set a field back to its default, such as
-        the color to "default", if the object was made without this field. A block from Get-NotionBlock has all fields.
+        What a block object does not have, such as the color, stays as it is in Notion. For a block from a command such as
+        New-NotionParagraphBlock this is every parameter that was not given; -Color default sets the color back.
+        A block with text needs its text. To change only other fields, use BlockId and Properties, also to set a field
+        back to its default if the object was made from a table without it. A block from Get-NotionBlock has all fields.
 
     .PARAMETER BlockId
         The id of the block to update.
@@ -29,7 +30,7 @@ function Update-NotionBlock
         $block.id = $blockId
         $block | Update-NotionBlock
 
-        Replaces the text of a paragraph.
+        Replaces the text of a paragraph. The color stays.
 
     .OUTPUTS
         notion_block

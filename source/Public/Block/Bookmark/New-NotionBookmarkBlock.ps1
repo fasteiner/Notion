@@ -37,6 +37,8 @@ function New-NotionBookmarkBlock
 
     process
     {
-        [notion_bookmark_block]::new($Caption, $Url)
+        $block = [notion_bookmark_block]::new($Caption, $Url)
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

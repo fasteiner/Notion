@@ -20,6 +20,43 @@ Describe 'Write-NotionIgnoredFieldWarning' {
         }
     }
 
+    Context 'A single entry instead of a list: <Name>' -ForEach @(
+        @{ Name = 'multi-select'; Class = 'PagePropertiesBase'; Right = @{ multi_select = @{ name = 'A' } }; Wrong = @{ multi_select = @{ name = 'A'; colour = 'red' } }; Field = 'multi_select.colour' }
+        @{ Name = 'title'; Class = 'PagePropertiesBase'; Right = @{ title = @{ text = @{ content = 'A' } } }; Wrong = @{ title = @{ text = @{ content = 'A' }; bold = $true } }; Field = 'title.bold' }
+        @{ Name = 'text of a block'; Class = 'notion_block'; Right = @{ type = 'paragraph'; paragraph = @{ rich_text = @{ text = @{ content = 'A' } } } }; Wrong = @{ type = 'paragraph'; paragraph = @{ rich_text = @{ text = @{ content = 'A' }; bold = $true } } }; Field = 'paragraph.rich_text.bold' }
+        @{ Name = 'child'; Class = 'notion_block'; Right = @{ type = 'toggle'; toggle = @{ rich_text = 'A'; children = @{ type = 'divider'; divider = @{} } } }; Wrong = @{ type = 'toggle'; toggle = @{ rich_text = 'A'; children = @{ type = 'to_do'; to_do = @{ rich_text = 'A'; done = $true } } } }; Field = 'to_do.done' }
+        @{ Name = 'option'; Class = 'DatabasePropertiesBase'; Right = @{ select = @{ options = @{ name = 'A' } } }; Wrong = @{ select = @{ options = @{ name = 'A'; colour = 'red' } } }; Field = 'select.options.colour' }
+        @{ Name = 'table cell'; Class = 'notion_block'; Right = @{ type = 'table_row'; table_row = @{ cells = @(, @(@{ text = @{ content = 'A' } })) } }; Wrong = @{ type = 'table_row'; table_row = @{ cells = @(, @(@{ text = @{ content = 'A' }; bold = $true })) } }; Field = 'table_row.cells.bold' }
+    ) {
+        It 'Should be silent when it is right, and warn once about a wrong field' {
+            InModuleScope Notion -Parameters @{ Class = $Class; Right = $Right; Wrong = $Wrong; Field = $Field } {
+                param ($Class, $Right, $Wrong, $Field)
+                & { $null = ($Class -as [type])::ConvertFromObject($Right) } 3>&1 | Should -BeNullOrEmpty
+                $output = @(& { $null = ($Class -as [type])::ConvertFromObject($Wrong) } 3>&1)
+                $output | Should -HaveCount 1
+                "$output" | Should -BeLike "*'$Field'*"
+            }
+        }
+    }
+
+    It 'Should be found in -WarningVariable of the command, and follow its -WarningAction' {
+        Start-NotionTestServer
+        try
+        {
+            Add-NotionTestResponse -Body @{ object = 'page'; id = 'p2'; properties = @{} }
+            Add-NotionTestResponse -Body @{ object = 'page'; id = 'p2'; properties = @{} }
+            $parameters = @{ Parent = @{ type = 'database_id'; database_id = 'd1' }; Title = 'A'; Properties = @{ Due = @{ date = @{ start = '2026-01-01'; finish = '2026-02-01' } } } }
+            $output = New-NotionPage @parameters -WarningVariable warning -WarningAction SilentlyContinue 3>&1
+            $warning | Should -HaveCount 1
+            "$warning" | Should -BeLike "*'date.finish'*"
+            @($output) | Should -HaveCount 1
+            New-NotionPage @parameters -WarningAction Stop -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+            "$problem" | Should -BeLike "*not created*'date.finish'*"
+            @(Get-NotionTestRequest) | Should -HaveCount 1
+        }
+        finally { Stop-NotionTestServer }
+    }
+
     It 'Should warn about a field of a database property' {
         $output = InModuleScope Notion { & { $null = [DatabasePropertiesBase]::ConvertFromObject(@{ select = @{ options = @(@{ name = 'A'; colour = 'red' }) } }) } 3>&1 }
         "$output" | Should -BeLike "*'select.options.colour'*"

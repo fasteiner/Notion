@@ -61,6 +61,7 @@ function New-NotionCalloutBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

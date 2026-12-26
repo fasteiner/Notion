@@ -55,6 +55,7 @@ function New-NotionNumberedListItemBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

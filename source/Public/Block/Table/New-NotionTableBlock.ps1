@@ -119,6 +119,8 @@ function New-NotionTableBlock
             {
                 New-NotionTableRowBlock -CellData $row
             })
-        [notion_table_block]::new($rowBlocks, $HasColumnHeader, $HasRowHeader)
+        $block = [notion_table_block]::new($rowBlocks, $HasColumnHeader, $HasRowHeader)
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

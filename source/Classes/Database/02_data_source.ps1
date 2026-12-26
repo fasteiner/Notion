@@ -49,6 +49,7 @@ class notion_data_source
         $source.icon = [notion_icon]::ConvertFromObject($Value.icon)
         $source.cover = [notion_file]::ConvertFromObject($Value.cover)
         $source.properties = [notion_databaseproperties]::ConvertFromObject($Value.properties)
+        [notion_database_relation_base]::SetFromNotion($source.properties)
         $source.parent = [notion_parent]::ConvertFromObject($Value.parent)
         $source.database_parent = [notion_parent]::ConvertFromObject($Value.database_parent)
         foreach ($name in "created_time", "last_edited_time")

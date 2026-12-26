@@ -59,12 +59,16 @@ function New-NotionFileBlock
     {
         if ($PSCmdlet.ParameterSetName -eq 'File')
         {
-            return [notion_file_block]::new((ConvertTo-NotionBlockFile -Value $File -Type file))
+            $block = [notion_file_block]::new((ConvertTo-NotionBlockFile -Value $File -Type file))
+            $block.SetNotGivenParameters($PSBoundParameters)
+            return $block
         }
         if ($Url)
         {
             $type = $ExpiryTime ? 'file' : 'external'
-            return [notion_file_block]::new([notion_file]::Create($type, $Name, $Caption, $Url, $ExpiryTime))
+            $block = [notion_file_block]::new([notion_file]::Create($type, $Name, $Caption, $Url, $ExpiryTime))
+            $block.SetNotGivenParameters($PSBoundParameters)
+            return $block
         }
         if ($Name -or $Caption -or $ExpiryTime)
         {

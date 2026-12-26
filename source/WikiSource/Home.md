@@ -46,14 +46,14 @@ Get-Command -Module Notion -Name New-Notion*Block
 | Verb | What it does |
 | --- | --- |
 | `Get` | reads from Notion |
-| `New` | creates an object in PowerShell. `New-NotionPage` and `New-NotionDatabase` also create it in Notion |
+| `New` | creates an object in PowerShell. `New-NotionPage`, `New-NotionDatabase`, `New-NotionDataSource` and `New-NotionView` also create it in Notion |
 | `Add` | adds something to a page or database in Notion |
 | `Send` | uploads a file |
 | `Move` | moves a page |
 | `Update` | changes something in Notion |
 | `Set` | replaces something in Notion as a whole |
-| `Remove` | moves something to the trash. Columns of a database and comments are deleted, `Restore` does not bring them back |
-| `Restore` | brings a page or a database back from the trash |
+| `Remove` | moves something to the trash. Columns of a database, comments and views are deleted for good, `Restore` does not bring them back |
+| `Restore` | brings a page, a database or a data source back from the trash |
 
 ## How things are nested
 

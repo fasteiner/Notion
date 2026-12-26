@@ -56,6 +56,8 @@ function New-NotionVideoBlock
         {
             $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
         }
-        [notion_video_block]::ConvertFromObject(@{ video = (ConvertTo-NotionBlockFile -Value $File -Type video) })
+        $block = [notion_video_block]::ConvertFromObject(@{ video = (ConvertTo-NotionBlockFile -Value $File -Type video) })
+        $block.SetNotGivenParameters($PSBoundParameters)
+        $block
     }
 }

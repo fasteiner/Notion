@@ -55,6 +55,7 @@ function New-NotionQuoteBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }

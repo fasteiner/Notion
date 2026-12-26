@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**A fix that can change a script:** `Update-NotionBlock` with a block object leaves alone what was not given: the color, the
+check mark, the caption, the language and so on. Before, they went back to their default without a hint. To set them back, say
+so: `New-NotionParagraphBlock -Color default`, or `New-NotionToDoBlock -Checked:$false` to reset a checklist. For an object
+that was made from a table, use `-BlockId` and `-Properties`. (#164)
+
 ### Added
 
 - Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
@@ -18,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionDatabaseEntry -DataSourceId` queries a data source. `Move-NotionPage` moves pages into a database
   (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
-  source they lead to (#81)
+  source they lead to. A raw answer or saved JSON with both ids sends the `database_id`, as before (#81)
 - **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
   page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
 - `Invoke-NotionApiCall -ItemField` reads all pages of a list whose items are not in `results`, such as `templates`.
@@ -40,13 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An error in the properties of a page or a database names the property, and shows how to write a value without a type.
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
-- `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
-  the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`
-  and `-Properties`, or a block from `Get-NotionBlock`. (#164)
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
   a long message of the API. (#164)
 - A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
   `date = @{ start = '2026-01-01'; finish = '2026-02-01' }`. This goes for blocks, page properties and database properties. (#164)
+- The error for a block whose content is only a text, such as `paragraph = 'Hello'`, shows how to write it.
 - A bookmark, an embed or an equation with its content in a wrong field, and an entry of `people` or `relation` without an id,
   are an error that names the fields. (#164)
 
@@ -56,9 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionBlockChildren | Add-NotionBlock` leaves out only the tables, columns and tabs whose content was not read, with a
   warning. Before, Notion refused all blocks. (#164)
 - `New-NotionPage` takes tables with 100 rows and more, and blocks inside each other on more than three levels. (#164)
-
-### Fixed
-
 - `ConvertTo-NotionObject` returns the result of a rollup from the whole answer to a page property
   (`Invoke-NotionApiCall -Raw`). Before, it returned the related pages, or nothing. `Get-NotionPageProperty` was right already.
 

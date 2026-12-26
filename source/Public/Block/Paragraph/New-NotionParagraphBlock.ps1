@@ -56,6 +56,7 @@ function New-NotionParagraphBlock
         {
             $block.addChildren($Children)
         }
+        $block.SetNotGivenParameters($PSBoundParameters)
         $block
     }
 }
