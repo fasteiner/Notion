@@ -60,10 +60,18 @@ function New-NotionRichText
 
     process
     {
-        if ($PSCmdlet.ParameterSetName -eq 'Equation')
+        try
         {
-            return New-NotionRichTextEquation -Expression $Expression -Annotations $Annotations
+            if ($PSCmdlet.ParameterSetName -eq 'Equation')
+            {
+                return New-NotionRichTextEquation -Expression $Expression -Annotations $Annotations
+            }
+            New-NotionRichTextText -Text $Text -Annotations $Annotations -Link $Link
         }
-        New-NotionRichTextText -Text $Text -Annotations $Annotations -Link $Link
+        catch
+        {
+            # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
     }
 }

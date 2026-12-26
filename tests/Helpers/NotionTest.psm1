@@ -190,6 +190,31 @@ function Clear-NotionTestServer
     $script:server.Requests.Clear()
 }
 
+function Invoke-NotionTestScript
+{
+    <#
+        Runs code the way a script without try does, and returns its errors as texts. Pester runs a test within try,
+        and so does Should -Throw: there every error ends the whole statement. In a script, some errors end only the
+        inner command, and the statement goes on with $null. The code knows only global variables.
+    #>
+    param ([Parameter(Mandatory = $true)][string]$Code)
+
+    $shell = [powershell]::Create('CurrentRunspace')
+    try
+    {
+        $null = $shell.AddScript($Code).Invoke()
+    }
+    catch
+    {
+        "$_"
+    }
+    finally
+    {
+        $shell.Streams.Error.ForEach({ "$_" })
+        $shell.Dispose()
+    }
+}
+
 function Stop-NotionTestServer
 {
     if (-not $script:server) { return }

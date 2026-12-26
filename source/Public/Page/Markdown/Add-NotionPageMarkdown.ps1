@@ -77,7 +77,15 @@ function Add-NotionPageMarkdown
                     $Position
                 ))
         }
-        $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+        try
+        {
+            $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+        }
+        catch
+        {
+            # Has to end the command, else it would go on without a text
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
         $target = if ($anchored)
         {
             @{ type = "$($Position.ToLowerInvariant())_content"; anchor = $Anchor -replace "`r`n", "`n" }

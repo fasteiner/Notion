@@ -85,7 +85,15 @@ function New-NotionRichTextAnnotation
 
     if ($PSCmdlet.ParameterSetName -eq 'WithObject')
     {
-        $obj = [notion_annotation]::new($Annotations)
+        try
+        {
+            $obj = [notion_annotation]::new($Annotations)
+        }
+        catch
+        {
+            # Ends the statement of the caller, too. Else the text would lose its format.
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
     }
     elseif ($PSCmdlet.ParameterSetName -eq 'WithProperties')
     {

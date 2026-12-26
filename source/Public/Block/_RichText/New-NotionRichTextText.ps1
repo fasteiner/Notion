@@ -48,16 +48,24 @@ function New-NotionRichTextText
 
     process
     {
-        foreach ($part in [rich_text]::SplitText($Text))
+        try
         {
-            [rich_text]::ConvertFromObject(@{
-                    type        = 'text'
-                    annotations = $Annotations
-                    text        = @{
-                        content = $part
-                        link    = $Link
-                    }
-                })
+            foreach ($part in [rich_text]::SplitText($Text))
+            {
+                [rich_text]::ConvertFromObject(@{
+                        type        = 'text'
+                        annotations = $Annotations
+                        text        = @{
+                            content = $part
+                            link    = $Link
+                        }
+                    })
+            }
+        }
+        catch
+        {
+            # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
+            $PSCmdlet.ThrowTerminatingError($_)
         }
     }
 }

@@ -66,7 +66,15 @@ function Set-NotionPageMarkdown
 
     process
     {
-        $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+        try
+        {
+            $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+        }
+        catch
+        {
+            # Has to end the command: going on without a text would empty the page
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
         if ($PSCmdlet.ShouldProcess($PageId, $action))
         {
