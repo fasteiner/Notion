@@ -16,7 +16,7 @@ class notion_rich_text_page_property : PagePropertiesBase
     # $false when a piece could not be read, such as an unknown kind of mention
     [bool] CanWrite()
     {
-        return -not ($this.rich_text | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+        return -not ($this.rich_text | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) }) -and $this.FitsRequest($this.rich_text)
     }
 
     [hashtable] ToRequest()

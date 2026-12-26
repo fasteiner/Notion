@@ -89,6 +89,7 @@ function Start-NotionExample
                         '/databases/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
                         '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } } }; break }
                         '/blocks' { @{ object = 'block'; type = 'paragraph'; has_children = $false; paragraph = @{ rich_text = $text; color = 'default' } }; break }
+                        '/pages/[^/]+/properties/' { @{ object = 'property_item'; type = 'number'; number = 5 }; break }
                         default { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } } }
                     }
                     $answer | ConvertTo-Json -Depth 20 | ConvertFrom-Json

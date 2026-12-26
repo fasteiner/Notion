@@ -101,11 +101,17 @@ class PagePropertiesBase
         {
             $content = @(foreach ($part in $Value.results) { $part.$kind })
         }
-        elseif ($content.type -eq "array")
+        elseif ($content.type -in "array", "unsupported")
         {
-            $content = @{ type = "array"; array = @($Value.results); function = $content.function }
+            # The values of the related pages; Notion does not calculate every function here.
+            $content = @{ type = $content.type; array = @($Value.results); unsupported = $content.unsupported; function = $content.function }
         }
-        return [PagePropertiesBase]::ConvertFromObject(@{ id = $item.id; type = $kind; $kind = $content })
+        $property = [PagePropertiesBase]::ConvertFromObject(@{ id = $item.id; type = $kind; $kind = $content })
+        if ($property -is [notion_unsupported_page_property])
+        {
+            $property.raw = $Value
+        }
+        return $property
     }
 
     # Only Notion sets these; the API refuses them in a request.
@@ -118,6 +124,22 @@ class PagePropertiesBase
     [bool] CanWrite()
     {
         return -not $this.IsReadOnly()
+    }
+
+    # Notion takes at most 100 entries and refuses the whole request otherwise. What was read from Notion
+    # is left out then, more entries of the caller are an error.
+    # https://developers.notion.com/reference/request-limits
+    hidden [bool] FitsRequest([object[]] $entries)
+    {
+        if ($entries.Count -le 100)
+        {
+            return $true
+        }
+        if ($this.id)
+        {
+            return $false
+        }
+        throw [System.ArgumentException]::new("A property of the type '$($this.type)' can have at most 100 entries, not $($entries.Count).")
     }
 
     # The property as the API takes it: only the field of the type. $null clears the value.

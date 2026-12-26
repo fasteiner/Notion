@@ -21,7 +21,7 @@ class notion_title_page_property : PagePropertiesBase
     # $false when a piece could not be read, such as an unknown kind of mention
     [bool] CanWrite()
     {
-        return -not ($this.title | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+        return -not ($this.title | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) }) -and $this.FitsRequest($this.title)
     }
 
     [hashtable] ToRequest()

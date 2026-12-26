@@ -12,7 +12,7 @@ function Get-NotionPageProperty
         The ID of the page. A page from Get-NotionPage can be piped in.
 
     .PARAMETER PropertyId
-        The ID of the property as Notion returns it, such as "f%5C%3Ap". The title always has the ID "title".
+        The ID of the property as Notion returns it, such as "f%5C%3Ap", or its name. The title always has the ID "title".
 
     .EXAMPLE
         Get-NotionPageProperty -PageId "b55c9c91-384d-452b-81db-d1ef79372b75" -PropertyId "title"
@@ -21,9 +21,9 @@ function Get-NotionPageProperty
 
     .EXAMPLE
         $page = Get-NotionPage -PageId "b55c9c91-384d-452b-81db-d1ef79372b75"
-        $page | Get-NotionPageProperty -PropertyId $page.properties["Tasks"].id
+        $page | Get-NotionPageProperty -PropertyId $page.properties["Name"].id
 
-        Returns the property "Tasks" with all related pages.
+        Returns the property "Name" of the page.
 
     .OUTPUTS
         The class of the property, such as notion_relation_page_property.
@@ -34,7 +34,7 @@ function Get-NotionPageProperty
     [CmdletBinding()]
     [OutputType([PagePropertiesBase])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the page")]
         [Alias("Id")]
         [ValidateNotNullOrEmpty()]
         [string]$PageId,
@@ -47,11 +47,18 @@ function Get-NotionPageProperty
     process
     {
         # The whole answer: the result of a rollup and the type of an empty property are next to the results.
-        $response = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$PropertyId" -Method GET -Raw
+        # A name can have characters that end the path. An ID is encoded already: %XX stays as it is.
+        $property = [regex]::Replace($PropertyId, '[?#/\\]|%(?![0-9A-Fa-f]{2})', { [uri]::EscapeDataString($args[0].Value) })
+        $response = Invoke-NotionApiCall -Uri "/pages/$PageId/properties/$property" -Method GET -Raw
         if ($null -eq $response)
         {
             return
         }
-        [PagePropertiesBase]::ConvertFromPropertyItem($response)
+        $result = [PagePropertiesBase]::ConvertFromPropertyItem($response)
+        if ($result.type -eq "rollup" -and $result.rollup.type -eq "unsupported")
+        {
+            Write-Warning "Notion does not calculate the rollup '$PropertyId' ($($result.rollup.function)). The values of the related pages are in rollup.array."
+        }
+        $result
     }
 }
