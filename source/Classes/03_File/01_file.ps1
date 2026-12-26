@@ -31,7 +31,7 @@ class notion_file : notion_icon
         $this.caption = [rich_text]::ConvertFromObjects($caption)
     }
 
-    static [notion_file] Create([notion_filetype] $type, [string] $name, $caption, [string] $url, $expiry_time = $null  )
+    static [notion_file] Create([notion_filetype] $type, [string] $name, $caption, [string] $url, $expiry_time)
     {
         switch ($type)
         {
@@ -43,30 +43,19 @@ class notion_file : notion_icon
             {
                 return [notion_external_file]::new($name, $caption, $url)
             }
-            "file_upload "
-            {
-                # not implemented yet
-                Write-Error "File upload type is not implemented yet." -Category NotImplemented -TargetObject $type
-            }
-            default
-            {
-                Write-Error "Invalid file type: $type. Supported types are 'file' or 'external'." -Category InvalidData -TargetObject $type
-            }
         }
-        return $null
+        throw [System.ArgumentException]::new("A file of the type '$type' is not made from a URL. Use Send-NotionFile to upload one.")
     }
 
 
     static [notion_file] ConvertFromObject($Value)
     {
-        Write-Verbose "[notion_file]::ConvertFromObject($($Value | ConvertTo-Json -Depth 10))"
         if ($null -eq $Value)
         {
             return $null
         }
-        if ( $Value -is [notion_file] )
+        if ($Value -is [notion_file])
         {
-            Write-Verbose "Value is already a notion_file object."
             return $Value
         }
         $fileObject = $null
@@ -82,14 +71,13 @@ class notion_file : notion_icon
             }
             "file_upload"
             {
-                # not implemented yet
-                Write-Error "File upload type is not implemented yet." -Category NotImplemented -TargetObject $Value.type
+                $fileObject = [notion_uploaded_file]::ConvertFromObject($Value)
             }
             default
             {
-                Write-Error "Invalid file type: $($Value.type). Supported types are 'file' or 'external'." -Category InvalidData -TargetObject $Value.type
+                throw [System.ArgumentException]::new("Invalid file type: '$($Value.type)'. Supported types are 'file', 'external' and 'file_upload'.")
             }
-        }      
+        }
         $fileObject.type = $Value.type
         if ($Value.caption)
         {
@@ -97,5 +85,14 @@ class notion_file : notion_icon
         }
         $fileObject.name = $Value.name
         return $fileObject
+    }
+
+    # The file the way Notion takes it as an icon or a cover: without name and caption, which
+    # only blocks have, and without the read-only expiry time.
+    [object] ToRequest()
+    {
+        $key = [string] $this.type
+        $value = if ($key -eq "file_upload") { @{ id = $this.file_upload.id } } else { @{ url = $this.$key.url } }
+        return [ordered]@{ type = $key; $key = $value }
     }
 }

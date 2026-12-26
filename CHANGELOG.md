@@ -5,6 +5,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Send-NotionFile` uploads a local file, large ones in parts, and returns a file object for a block, a file property, an
+  icon or a cover. `Get-NotionFileUpload` shows the uploads (#86, #60)
+
+### Changed
+
+- **Breaking:** a file of an unknown type throws an error instead of returning nothing with an error message
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
