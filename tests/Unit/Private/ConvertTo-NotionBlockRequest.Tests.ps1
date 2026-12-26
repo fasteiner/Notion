@@ -62,7 +62,7 @@ Describe "ConvertTo-NotionBlockRequest" {
         }
 
         It "Should leave out a <type> hosted by Notion, which the API cannot create, and warn" -ForEach @(
-            @{ type = "image" }, @{ type = "video" }, @{ type = "pdf" }, @{ type = "file" }
+            @{ type = "image" }, @{ type = "audio" }, @{ type = "video" }, @{ type = "pdf" }, @{ type = "file" }
         ) {
             $file = [notion_block]::ConvertFromObject([pscustomobject]@{
                     type = $type; id = "1"; $type = [pscustomobject]@{ type = "file"; name = "a"; caption = @(); file = [pscustomobject]@{ url = "https://example.com/a"; expiry_time = "2026-01-01T00:00:00.000Z" } }
@@ -102,6 +102,22 @@ Describe "ConvertTo-NotionBlockRequest" {
             $columns[0].column.children.type | Should -Be "paragraph"
             $columns[0].column.children[0].paragraph.rich_text.Count | Should -Be 0
             $columns[1].column.children.type | Should -Be "divider"
+        }
+
+        It "Should send a tab without an icon hosted by Notion, and warn" {
+            $tab = [notion_block]::ConvertFromObject([pscustomobject]@{
+                    type = "paragraph"; id = "1"; paragraph = [pscustomobject]@{ rich_text = @(); icon = [pscustomobject]@{ type = "file"; file = [pscustomobject]@{ url = "https://example.com/a" } } }
+                })
+            $result = ConvertTo-NotionBlockRequest -Block (New-NotionTabBlock -Tab $tab) -WarningVariable warning -WarningAction SilentlyContinue
+
+            $result.tab.children[0].paragraph.PSObject.Properties.Name | Should -Not -Contain "icon"
+            "$warning" | Should -BeLike "1 block(s) are sent without their icon*"
+        }
+
+        It "Should leave out a tab block without tabs, because the API rejects it, and warn" {
+            $result = @(ConvertTo-NotionBlockRequest -Block ([notion_tab_block]::new()), (New-NotionDividerBlock) -WarningVariable warning -WarningAction SilentlyContinue)
+            $result.type | Should -Be "divider"
+            "$warning" | Should -BeLike "1 block(s) left out*tab*"
         }
     }
 }

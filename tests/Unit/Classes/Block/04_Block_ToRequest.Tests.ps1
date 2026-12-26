@@ -116,9 +116,10 @@ Describe "notion_block.ToRequest()" {
         }
 
         It "Should keep the children of a <type> block from its content" -ForEach @(
-            @("paragraph", "bulleted_list_item", "numbered_list_item", "quote", "to_do", "toggle", "callout", "heading_1", "heading_2", "heading_3").ForEach({ @{ type = $_; content = @{ rich_text = @() }; child = @{ type = "divider"; divider = @{} } } })
+            @("paragraph", "bulleted_list_item", "numbered_list_item", "quote", "to_do", "toggle", "callout", "heading_1", "heading_2", "heading_3", "heading_4").ForEach({ @{ type = $_; content = @{ rich_text = @() }; child = @{ type = "divider"; divider = @{} } } })
             @{ type = "synced_block"; content = @{ synced_from = $null }; child = @{ type = "divider"; divider = @{} } }
             @{ type = "column"; content = @{}; child = @{ type = "divider"; divider = @{} } }
+            @{ type = "tab"; content = @{}; child = @{ type = "paragraph"; paragraph = @{ rich_text = @() } } }
             @{ type = "column_list"; content = @{}; child = @{ type = "column"; column = @{ children = @(@{ type = "divider"; divider = @{} }) } } }
             @{ type = "table"; content = @{ table_width = 1 }; child = @{ type = "table_row"; table_row = @{ cells = @(, @(@{ type = "text"; text = @{ content = "a" }; plain_text = "a" })) } } }
         ) {

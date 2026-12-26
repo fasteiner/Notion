@@ -58,6 +58,12 @@ class notion_tab_block : notion_block
         $this.tab.addTab($tab)
     }
 
+    # The API rejects a tab block without tabs
+    [bool] CanBeCreated()
+    {
+        return $this.GetChildren().Count -gt 0
+    }
+
     static [notion_tab_block] ConvertFromObject($Value)
     {
         if ($Value -is [notion_tab_block])
