@@ -3,6 +3,8 @@ class DatabasePropertiesBase
     #https://developers.notion.com/reference/page-property-values
     [string] $id
     [string] $name
+    # $null when there is no description: Notion refuses an empty text
+    [object] $description
     [notion_database_property_type] $type
 
     DatabasePropertiesBase()
@@ -93,6 +95,14 @@ class DatabasePropertiesBase
             {
                 $base_obj = [notion_last_edited_time_database_property]::ConvertFromObject($Value); break 
             }
+            "last_visited_time"
+            {
+                $base_obj = [notion_last_visited_time_database_property]::ConvertFromObject($Value); break
+            }
+            "location"
+            {
+                $base_obj = [notion_location_database_property]::ConvertFromObject($Value); break
+            }
             "multi_select"
             {
                 $base_obj = [notion_multi_select_database_property]::ConvertFromObject($Value); break 
@@ -158,6 +168,7 @@ class DatabasePropertiesBase
         $base_obj.id = $Value.id
         $base_obj.type = $Value.type
         $base_obj.name = $Value.name
+        $base_obj.description = ([string]::IsNullOrEmpty($Value.description)) ? $null : [string] $Value.description
         return $base_obj
     }
 }

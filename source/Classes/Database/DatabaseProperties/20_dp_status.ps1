@@ -33,6 +33,8 @@ class notion_status_database_property_structure
 {
     [notion_status[]] $options
     [notion_status_group[]] $groups
+    # The name of the option that a new page gets. Read only: Notion ignores it in requests.
+    [object] $default_option
 
     notion_status_database_property_structure()
     {
@@ -81,6 +83,16 @@ class notion_status_database_property_structure
         $this.options += [notion_status]::new($color, $id, $name)
     }
 
+    # Adds an option with all its fields, for example @{ name = "High"; color = "red"; description = "Do it now" }
+    [void] addOption($option)
+    {
+        if ($this.options.Count -ge 100)
+        {
+            throw [System.ArgumentException]::new("The status property must have 100 items or less.")
+        }
+        $this.options += [notion_status_option]::ConvertFromObject($option)
+    }
+
     static [notion_status_database_property_structure] ConvertFromObject($Value)
     {
         if (-not $Value) {
@@ -90,7 +102,13 @@ class notion_status_database_property_structure
             return $Value
         }
         $notion_status_database_property_structure_obj = [notion_status_database_property_structure]::new()
-        $notion_status_database_property_structure_obj.options = $Value.options.ForEach({ [notion_status]::ConvertFromObject($_) })
+        $notion_status_database_property_structure_obj.default_option = $Value.default_option
+        $notion_status_database_property_structure_obj.options = @(foreach ($option in $Value.options)
+            {
+                # Notion lists the options in the groups; a request names the group in the option
+                $group = $option.group ?? @($Value.groups).Where({ $option.id -and $option.id -in $_.option_ids }, "First").name
+                [notion_status_option]::Create($option, $group)
+            })
         $notion_status_database_property_structure_obj.groups = $Value.groups.ForEach({ [notion_status_group]::ConvertFromObject($_) })
         return $notion_status_database_property_structure_obj
     }
@@ -135,6 +153,11 @@ class notion_status_database_property : DatabasePropertiesBase
     add($color = [notion_color]::default, $id, $name)
     {
         $this.status.add($color, $id, $name)
+    }
+
+    [void] addOption($option)
+    {
+        $this.status.addOption($option)
     }
 
     static [notion_status_database_property] ConvertFromObject($Value)

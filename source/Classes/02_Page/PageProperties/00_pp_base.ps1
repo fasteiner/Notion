@@ -46,6 +46,8 @@ class PagePropertiesBase {
                 "formula" { $base_obj = [notion_formula_page_property]::ConvertFromObject($Value); break }
                 "last_edited_by" { $base_obj = [notion_last_edited_by_page_property]::ConvertFromObject($Value); break }
                 "last_edited_time" { $base_obj = [notion_last_edited_time_page_property]::ConvertFromObject($Value); break }
+                "last_visited_time" { $base_obj = [notion_last_visited_time_page_property]::ConvertFromObject($Value); break }
+                "location" { $base_obj = [notion_location_page_property]::ConvertFromObject($Value); break }
                 "multi_select" { $base_obj = [notion_multi_select_page_property]::ConvertFromObject($Value); break }
                 "number" { $base_obj = [notion_number_page_property]::ConvertFromObject($Value); break }
                 "people" { $base_obj = [notion_people_page_property]::ConvertFromObject($Value); break }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Database properties have a `description`, and so do the options of select, multi-select and status properties.
+- Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
+- Number formats `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
+- Properties of the types `location` and `last_visited_time` can be read.
 - Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
   `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
   Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.

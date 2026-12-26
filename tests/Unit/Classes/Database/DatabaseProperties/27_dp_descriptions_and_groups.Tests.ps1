@@ -1,0 +1,122 @@
+Import-Module Pester -DisableNameChecking
+
+BeforeDiscovery {
+    $script:projectPath = "$($PSScriptRoot)/../../../../.." | Convert-Path
+    if (-not $ProjectName)
+    {
+        $ProjectName = Get-SamplerProjectName -BuildRoot $script:projectPath
+    }
+    $global:moduleName = $ProjectName
+    Set-Alias -Name gitversion -Value dotnet-gitversion
+    $script:version = (gitversion /showvariable MajorMinorPatch)
+    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
+    Import-Module -Name "$script:projectPath/output/module/$ProjectName/$script:version/$ProjectName.psd1" -Force -ErrorAction Stop
+}
+
+Describe "Fields of database properties" {
+    BeforeAll {
+        function Read-Property
+        {
+            param ([string] $Json)
+            [notion_databaseproperties]::ConvertFromObject(('{"Column":' + $Json + '}' | ConvertFrom-Json))["Column"]
+        }
+        # The property as it is sent
+        function Get-Sent
+        {
+            param ($Property)
+            $Property | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json -AsHashtable
+        }
+    }
+
+    It "keeps the description of the column" {
+        $property = Read-Property '{"id":"a","name":"Column","description":"How long it takes","type":"number","number":{"format":"number"}}'
+        $property.description | Should -Be "How long it takes"
+        (Get-Sent $property).description | Should -Be "How long it takes"
+    }
+
+    It "sends null and not an empty text without a description, because Notion refuses an empty text" {
+        $sent = Get-Sent (Read-Property '{"id":"a","name":"Column","description":null,"type":"number","number":{"format":"number"}}')
+        $null -eq $sent.description | Should -BeTrue
+    }
+
+    It "reads the number format <Format>" -ForEach @(
+        @{ Format = "vietnamese_dong" }
+        @{ Format = "pakistani_rupee" }
+        @{ Format = "nigerian_naira" }
+        @{ Format = "bitcoin" }
+    ) {
+        $sent = Get-Sent (Read-Property ('{"id":"a","name":"Column","type":"number","number":{"format":"' + $Format + '"}}'))
+        $sent.number.format | Should -Be $Format
+    }
+
+    It "keeps the description of the options of <Type>" -ForEach @(
+        @{ Type = "select" }
+        @{ Type = "multi_select" }
+        @{ Type = "status" }
+    ) {
+        $sent = Get-Sent (Read-Property ('{"id":"a","name":"Column","type":"' + $Type + '","' + $Type + '":{"options":[{"id":"o1","name":"High","color":"red","description":"Do it now"},{"id":"o2","name":"Low","color":"gray","description":null}],"groups":[]}}'))
+        $sent.$Type.options.Count | Should -Be 2
+        $sent.$Type.options[0].id | Should -Be "o1"
+        $sent.$Type.options[0].name | Should -Be "High"
+        $sent.$Type.options[0].color | Should -Be "red"
+        $sent.$Type.options[0].description | Should -Be "Do it now"
+        $null -eq $sent.$Type.options[1].description | Should -BeTrue
+    }
+
+    It "adds an option with a description to <Type>" -ForEach @(
+        @{ Type = "select" }
+        @{ Type = "multi_select" }
+        @{ Type = "status" }
+    ) {
+        $property = InModuleScope $moduleName -Parameters @{ Type = $Type } { ("notion_$($Type)_database_property" -as [type])::new() }
+        $property.addOption(@{ name = "High"; color = "red"; description = "Do it now" })
+        $sent = Get-Sent $property
+        $sent.$Type.options[0].name | Should -Be "High"
+        $sent.$Type.options[0].color | Should -Be "red"
+        $sent.$Type.options[0].description | Should -Be "Do it now"
+    }
+
+    It "refuses an option without id and name" {
+        { [notion_select_database_property]::new().addOption(@{ color = "red" }) } | Should -Throw
+    }
+
+    Context "Status" {
+        BeforeAll {
+            $script:status = Read-Property '{"id":"a","name":"Column","type":"status","status":{"default_option":"Doing","options":[{"id":"o1","name":"Doing","color":"blue","description":null},{"id":"o2","name":"Orphan","color":"gray","description":null}],"groups":[{"id":"g1","name":"To-do","color":"gray","option_ids":[]},{"id":"g2","name":"In progress","color":"blue","option_ids":["o1"]}]}}'
+        }
+
+        It "reads the default option" {
+            $status.status.default_option | Should -Be "Doing"
+        }
+
+        It "tells the group of an option" {
+            $status.status.options[0].group | Should -Be "In progress"
+        }
+
+        It "sends no group for an option without one, because Notion refuses null" {
+            $sent = Get-Sent $status
+            $sent.status.options[0].group | Should -Be "In progress"
+            $sent.status.options[1].ContainsKey("group") | Should -BeFalse
+        }
+
+        It "adds an option to a group" {
+            $property = [notion_status_database_property]::new()
+            $property.addOption(@{ name = "Shipped"; group = "Complete" })
+            (Get-Sent $property).status.options[0].group | Should -Be "Complete"
+        }
+    }
+}
+
+Describe "Database property <Type>" -ForEach @(
+    @{ Type = "location" }
+    @{ Type = "last_visited_time" }
+) {
+    It "is read and keeps its type" {
+        $json = '{{"Column":{{"id":"abc","name":"Column","description":null,"type":"{0}","{0}":{{}}}}}}' -f $Type
+        $property = [notion_databaseproperties]::ConvertFromObject(($json | ConvertFrom-Json))["Column"]
+        $property.GetType().Name | Should -Be "notion_$($Type)_database_property"
+        $sent = $property | ConvertTo-Json -EnumsAsStrings | ConvertFrom-Json -AsHashtable
+        $sent.type | Should -Be $Type
+        $sent[$Type].Count | Should -Be 0
+    }
+}

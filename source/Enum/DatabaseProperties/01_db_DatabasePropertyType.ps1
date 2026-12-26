@@ -11,6 +11,8 @@ enum notion_database_property_type
     formula
     last_edited_by
     last_edited_time
+    last_visited_time
+    location
     multi_select
     number
     people
