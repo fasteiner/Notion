@@ -1,86 +1,89 @@
 class rich_text_mention_template_mention_structure_base
+# https://developers.notion.com/reference/rich-text#template-mention-type-object
 {
-    [string] $type = "template_mention_date"
+    [string] $type
 
+    rich_text_mention_template_mention_structure_base([string] $type)
+    {
+        $this.type = $type
+    }
 }
-class rich_text_mention_template_mention_template_mention_date_structure : rich_text_mention_template_mention_structure_base{
-    [datetime] $template_mention_date = ""
+
+class rich_text_mention_template_mention_template_mention_date_structure : rich_text_mention_template_mention_structure_base
+{
+    [string] $template_mention_date = "today"
 
     rich_text_mention_template_mention_template_mention_date_structure() : base("template_mention_date")
     {
     }
-    rich_text_mention_template_mention_template_mention_date_structure([string]$template_mention_date) : base("template_mention_date")
-    {
-        [datetime]$date = get-date
-        if([datetime]::TryParse($template_mention_date, [ref]$date)){
-            $this.template_mention_date = $date
-        }
-        else{
-            Write-Error "String is not a valid date" -Category InvalidData -TargetObject $template_mention_date -RecommendedAction "Please provide a valid date string"
-        }
-    }
-    rich_text_mention_template_mention_template_mention_date_structure([datetime] $template_mention_date) : base("template_mention_date")
-    {
-        $this.template_mention_date = $template_mention_date
-    }
 
-    static [rich_text_mention_template_mention_template_mention_date_structure] ConvertFromObject($value)
+    rich_text_mention_template_mention_template_mention_date_structure([string] $template_mention_date) : base("template_mention_date")
     {
-        return [rich_text_mention_template_mention_template_mention_date_structure]::new($value.template_mention_date)
+        if ($template_mention_date -notin @("today", "now"))
+        {
+            throw [System.ArgumentException]::new("Invalid template mention '$template_mention_date'. Allowed values: today, now.")
+        }
+        $this.template_mention_date = $template_mention_date.ToLowerInvariant()
     }
 }
 
-class rich_text_mention_template_mention_template_mention_user_structure : rich_text_mention_template_mention_structure_base{
+class rich_text_mention_template_mention_template_mention_user_structure : rich_text_mention_template_mention_structure_base
+{
     [string] $template_mention_user = "me"
 
     rich_text_mention_template_mention_template_mention_user_structure() : base("template_mention_user")
     {
     }
-    rich_text_mention_template_mention_template_mention_user_structure($template_mention_user) : base("template_mention_user")
-    {
-        if($template_mention_user -eq "me"){
-            $this.template_mention_user = $template_mention_user
-        }
-        else{
-            Write-Error "Only 'me' is allowed as a user in the current API Version: $script:NotionAPIVersion" -Category InvalidData -TargetObject $template_mention_user -RecommendedAction "Please provide 'me' as a user"
-        }
-    }
 
-    static [rich_text_mention_template_mention_template_mention_user_structure] ConvertFromObject($value)
+    rich_text_mention_template_mention_template_mention_user_structure([string] $template_mention_user) : base("template_mention_user")
     {
-        return [rich_text_mention_template_mention_template_mention_user_structure]::new($value.template_mention_user)
+        if ($template_mention_user -notin @("me"))
+        {
+            throw [System.ArgumentException]::new("Invalid template mention '$template_mention_user'. Allowed values: me.")
+        }
+        $this.template_mention_user = $template_mention_user.ToLowerInvariant()
     }
 }
-
 
 class rich_text_mention_template_mention : rich_text_mention_base
 # https://developers.notion.com/reference/rich-text#mention
 {
     [rich_text_mention_template_mention_structure_base] $template_mention
-    
 
-    rich_text_mention_template_mention():base("template_mention")
+    rich_text_mention_template_mention() : base("template_mention")
     {
     }
 
-    rich_text_mention_template_mention([rich_text_mention_template_mention_structure_base] $template_mention) :base("template_mention")
+    rich_text_mention_template_mention([rich_text_mention_template_mention_structure_base] $template_mention) : base("template_mention")
     {
         $this.template_mention = $template_mention
     }
 
-    rich_text_mention_template_mention([string] $template_mention_unknown) :base("template_mention")
+    # "me" for the user, "today" or "now" for a date
+    rich_text_mention_template_mention([string] $value) : base("template_mention")
     {
-        # is this a date or a user?
-        [datetime]$date = Get-Date
-        if ([datetime]::TryParse($template_mention_unknown, [ref]$date)) {
-            $this.template_mention = [rich_text_mention_template_mention_template_mention_date_structure]::new($template_mention_unknown)
-        } else {
-            $this.template_mention = [rich_text_mention_template_mention_template_mention_user_structure]::new($template_mention_unknown)
+        if ($value -eq "me")
+        {
+            $this.template_mention = [rich_text_mention_template_mention_template_mention_user_structure]::new($value)
+        }
+        else
+        {
+            $this.template_mention = [rich_text_mention_template_mention_template_mention_date_structure]::new($value)
         }
     }
 
-    static [rich_text_mention_template_mention] ConvertFromObject($value)
+    # Expects the content of the mention: { "type": "template_mention_date", "template_mention_date": "today" }
+    static [rich_text_mention_template_mention] ConvertFromObject($Value)
     {
-        return [rich_text_mention_template_mention]::new($value.template_mention)
+        return [rich_text_mention_template_mention]::new([string]$Value."$($Value.type)")
+    }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        $name = $this.template_mention.type
+        return [PSCustomObject]@{
+            type  = $name
+            $name = $this.template_mention.$name
+        }
     }
 }

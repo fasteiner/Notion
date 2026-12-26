@@ -64,6 +64,7 @@ $ExportableTypes = @(
     [notion_workspace_parent]
     [notion_PDF_block]
     [notion_people_user]
+    [notion_person]
     [notion_quote_block]
     [notion_rollup]
     [notion_select]
@@ -79,6 +80,7 @@ $ExportableTypes = @(
     [notion_toggle_block]
     [notion_text_block_structure]
     [notion_unique_id]
+    [notion_unsupported_object]
     [notion_unsupported_block]
     [notion_user]
     [notion_verification]
@@ -90,10 +92,11 @@ $ExportableTypes = @(
     [rich_text_equation_structure]
     [rich_text_mention]
     [rich_text_mention_base]
+    [rich_text_mention_custom_emoji]
     [rich_text_mention_database]
     [rich_text_mention_database_structure]
     [rich_text_mention_date]
-    [rich_text_mention_date_structure]
+    [rich_text_mention_link_mention]
     [rich_text_mention_link_preview]
     [rich_text_mention_page]
     [rich_text_mention_page_structure]
@@ -101,12 +104,19 @@ $ExportableTypes = @(
     [rich_text_mention_template_mention_structure_base]
     [rich_text_mention_template_mention_template_mention_date_structure]
     [rich_text_mention_template_mention_template_mention_user_structure]
+    [rich_text_mention_unsupported]
     [rich_text_mention_user]
     [rich_text_text]
     [rich_text_text_structure]
 
     # Database
     [notion_database]
+
+    # Filters and sorts of a database query
+    [notion_filter]
+    [notion_property_filter]
+    [notion_compound_filter]
+    [notion_sort]
     
     # DatabaseProperties
     [notion_databaseproperties]
@@ -135,6 +145,8 @@ $ExportableTypes = @(
     [notion_status_group]
     [notion_title_database_property]
     [notion_unique_id_database_property]
+    [notion_unsupported_database_property]
+    [notion_rollup_database_property_structure]
     [notion_url_database_property]
 
     # PageProperties
@@ -144,6 +156,7 @@ $ExportableTypes = @(
     [notion_created_by_page_property]
     [notion_created_time_page_property]
     [notion_date_page_property]
+    [notion_date_page_property_structure]
     [notion_email_page_property]
     [notion_files_page_property]
     [notion_formula_page_property]
@@ -162,4 +175,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )
