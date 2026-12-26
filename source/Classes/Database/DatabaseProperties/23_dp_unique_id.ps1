@@ -23,7 +23,7 @@ class notion_unique_id_database_property_structure
             return $Value
         }
         $notion_unique_id_database_property_structure_obj = [notion_unique_id_database_property_structure]::new()
-        $notion_unique_id_database_property_structure_obj.prefix = $Value.prefix
+        $notion_unique_id_database_property_structure_obj.prefix = $Value.prefix ?? [NullString]::Value
         return $notion_unique_id_database_property_structure_obj
     }
 }
@@ -42,6 +42,11 @@ class notion_unique_id_database_property : DatabasePropertiesBase
     notion_unique_id_database_property([string]$prefix) : base("unique_id")
     {
         $this.unique_id = [notion_unique_id_database_property_structure]::new($prefix)
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ unique_id = @{ prefix = $this.unique_id.prefix ? $this.unique_id.prefix : $null } }
     }
 
     static [notion_unique_id_database_property] ConvertFromObject($Value)

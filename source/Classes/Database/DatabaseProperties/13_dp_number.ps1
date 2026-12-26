@@ -51,12 +51,16 @@ class notion_number_database_property : DatabasePropertiesBase
         }
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ number = @{ format = $this.number.format } }
+    }
+
     static [notion_number_database_property] ConvertFromObject($Value)
     {
         if (!$value -or !$value.number)
         {
-            Write-Error "Number property is missing in the provided object." -Category InvalidData -TargetObject $Value
-            return $null
+            throw [System.ArgumentException]::new("The 'number' of the property is missing.")
         }
         if ($value -is [notion_number_database_property])
         {
