@@ -35,12 +35,6 @@ class notion_database
         $this.properties = [notion_databaseproperties]::ConvertFromObject($properties)
     }
 
-    # Title or description as the API takes it. Empty clears the field.
-    static [object[]] GetTextRequest($Text)
-    {
-        return [PagePropertiesBase]::GetTextRequest([rich_text]::ConvertFromObjects(@($Text).Where({ $_ })))
-    }
-
     # The database as Create a database takes it, without what is empty
     [hashtable] ToRequest()
     {
@@ -50,11 +44,11 @@ class notion_database
         }
         if ($this.title)
         {
-            $request.title = [notion_database]::GetTextRequest($this.title)
+            $request.title = @(ConvertTo-NotionTextRequest -Text $this.title)
         }
         if ($this.description)
         {
-            $request.description = [notion_database]::GetTextRequest($this.description)
+            $request.description = @(ConvertTo-NotionTextRequest -Text $this.description)
         }
         if ($this.icon)
         {

@@ -12,7 +12,7 @@ function New-NotionDatabase
         The parent of the database: a page or a parent object (see New-NotionParent). Pages can be piped in.
 
     .PARAMETER Title
-        The title of the database: a text or rich text objects.
+        The title of the database: a text or rich text objects. Other plain values, such as a number, become a text.
 
     .PARAMETER Properties
         The properties (columns) as a hashtable: the name of the property and its definition.
@@ -62,10 +62,10 @@ function New-NotionDatabase
         [Alias('parent_obj')]
         [object]$Parent,
 
-        [Parameter(HelpMessage = "The title of the database")]
+        [Parameter(Position = 1, HelpMessage = "The title of the database")]
         [object[]]$Title,
 
-        [Parameter(HelpMessage = "The properties of the database")]
+        [Parameter(Position = 2, HelpMessage = "The properties of the database")]
         [hashtable]$Properties = @{ Name = @{ type = 'title'; title = @{} } },
 
         [Parameter(HelpMessage = "The description of the database")]
@@ -85,7 +85,7 @@ function New-NotionDatabase
     {
         try
         {
-            $database = [notion_database]::new($Parent, $Title, $Properties)
+            $database = [notion_database]::new($Parent, $null, $Properties)
             if (-not $database.parent)
             {
                 throw "The parent has to be a page or a parent object (see New-NotionParent)."
@@ -94,9 +94,16 @@ function New-NotionDatabase
             {
                 throw "A new database cannot have a property without a definition: $($database.properties.GetRemovals() -join ', ')"
             }
-            $database.description = [rich_text]::ConvertFromObjects($Description)
             $database.is_inline = $IsInline
             $body = $database.ToRequest()
+            foreach ($name in 'Title', 'Description')
+            {
+                $text = @(ConvertTo-NotionTextRequest -Text $PSBoundParameters[$name])
+                if ($text)
+                {
+                    $body[$name.ToLower()] = $text
+                }
+            }
             if ($Icon)
             {
                 $body.icon = ConvertTo-NotionImageRequest -Value $Icon
@@ -120,7 +127,7 @@ function New-NotionDatabase
         }
 
         $type = "$($database.parent.type)"
-        if (-not $PSCmdlet.ShouldProcess("$type $($database.parent.$type)", "Create database '$(-join $database.title.plain_text)'"))
+        if (-not $PSCmdlet.ShouldProcess("$type $($database.parent.$type)", "Create database '$(-join $body.title.text.content)'"))
         {
             return
         }

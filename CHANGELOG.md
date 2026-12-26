@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `original_type` and `raw`.
 - The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
   `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
@@ -34,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
   ask any more.
 - The page commands take pages and IDs from the pipeline.
+- **Breaking:** in `Update-NotionPage`, only `-PageId` can be given without its name, and `$null` for the
+  title, the icon or the cover clears it. Check variables that can be empty.
 - `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
   cover (`$null`). `notion_page` has `is_locked`.
 - `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
@@ -58,13 +61,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
   (`person_email` is gone), what the API tells about a bot in `bot`.
 - **Breaking:** the entries of a rollup array are page properties, not raw objects.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent. It moves the database to the
+  trash now.
+- The database commands return nothing after a failed request; before, it was an empty database.
 - `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
+- `-Title` takes numbers and other plain values as text.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
 - A partial page no longer gets the current time as `created_time` and `last_edited_time`.
 - `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
@@ -86,24 +96,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
 
 ### Changed
 
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
-- `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.
+- **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
+- **Breaking:** `[notion_block]::ConvertFromObject()` throws for input that is not a block, and for input without an ID that has an unknown type.
+- **Breaking:** `created_by`, `last_edited_by`, `created_time` and `last_edited_time` stay empty when Notion did not send them.
+- **Breaking:** `addChild()` stores a `notion_block` instead of a hashtable.
+- **Breaking:** New quotes, to-dos, toggles and list items have an empty content object instead of `$null`.
 
 ### Fixed
 
-- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
-- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
-- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning.
+- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
+- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
+- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
 
 ### Removed
 
 - **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
+### Changed
+
+- Code blocks store the language in lower case, as the API requires it.
+
+### Fixed
+
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 

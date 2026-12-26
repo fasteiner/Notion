@@ -69,6 +69,22 @@ Describe 'New-NotionDatabase' {
         (Get-NotionTestRequest).Body.parent.page_id | Should -Be 'p7', 'p7'
     }
 
+    It 'Should send <Name> as the title' -ForEach @(
+        @{ Name = 'a number'; Title = 2026; Expected = '2026' }
+        @{ Name = 'a rich text without a type'; Title = @{ text = @{ content = 'My Database' } }; Expected = 'My Database' }
+    ) {
+        $null = New-NotionDatabase -Parent $parent -Title $Title
+
+        (Get-NotionTestRequest).Body.title[0].text.content | Should -Be $Expected
+    }
+
+    It 'Should take title and properties by position' {
+        $null = New-NotionDatabase $parent 'Grocery List' $properties
+
+        (Get-NotionTestRequest).Body.title[0].text.content | Should -Be 'Grocery List'
+        (Get-NotionTestRequest).Body.properties.Price.number.format | Should -Be 'dollar'
+    }
+
     It 'Should still know the old names' {
         $null = Add-NotionDatabaseToParent -parent_obj $parent -title 'A' -properties $properties
 
@@ -79,6 +95,7 @@ Describe 'New-NotionDatabase' {
         @{ Name = 'the parent'; Arguments = @{ Parent = 'some-id' } }
         @{ Name = 'a property'; Arguments = @{ Properties = @{ X = 5 } } }
         @{ Name = 'a removed property'; Arguments = @{ Properties = @{ X = $null } } }
+        @{ Name = 'the title'; Arguments = @{ Title = [pscustomobject]@{ content = 'A' } } }
         @{ Name = 'the icon'; Arguments = @{ Icon = @{ type = 'not_known_yet' } } }
         @{ Name = 'the cover'; Arguments = @{ Cover = @{ type = 'not_known_yet' } } }
     ) {

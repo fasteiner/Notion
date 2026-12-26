@@ -32,6 +32,12 @@ class notion_quote_block : notion_block
 
     notion_quote_block()
     {
+        $this.quote = [Quote_structure]::new()
+    }
+
+    notion_quote_block($rich_text)
+    {
+        $this.quote = [Quote_structure]::new($rich_text)
     }
 
     notion_quote_block( $rich_text, $color)

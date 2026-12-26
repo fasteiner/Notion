@@ -105,6 +105,46 @@ Describe 'Update-NotionDatabase' {
         (Get-NotionTestRequest).Text | ConvertFrom-Json | ConvertTo-Json -Depth 9 -Compress | Should -Be $Json
     }
 
+    It 'Should send <_> as the title' -ForEach 2026, 0 {
+        Add-NotionTestResponse -Body $response
+
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Title $_
+
+        (Get-NotionTestRequest).Body.title[0].text.content | Should -Be "$_"
+    }
+
+    It 'Should keep the property when the answer is no, and send the other changes' {
+        Add-NotionTestResponse -Body $response
+        Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
+
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Title 'A' -Properties @{ Old = $null; Site = @{ type = 'url'; url = @{} } }
+
+        Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 1 -Exactly
+        $sent = (Get-NotionTestRequest).Body
+        $sent.properties.PSObject.Properties.Name | Should -Be 'Site'
+        $sent.title[0].text.content | Should -Be 'A'
+    }
+
+    It 'Should send nothing when the answer for <Name> is no' -ForEach @(
+        @{ Name = 'the only change'; Arguments = @{ Properties = @{ Old = $null } } }
+        @{ Name = 'the trash'; Arguments = @{ InTrash = $true; Title = 'A' } }
+    ) {
+        Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
+
+        Update-NotionDatabase -DatabaseId $databaseId @Arguments | Should -BeNullOrEmpty
+
+        Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 1 -Exactly
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should take ids from the pipeline' {
+        1..2 | ForEach-Object { Add-NotionTestResponse -Body $response }
+
+        'd1', 'd2' | Update-NotionDatabase -Title 'A' | Should -HaveCount 2
+
+        (Get-NotionTestRequest).Path | Should -Be '/v1/databases/d1', '/v1/databases/d2'
+    }
+
     It 'Should still know the old command name' {
         Add-NotionTestResponse -Body $response
 

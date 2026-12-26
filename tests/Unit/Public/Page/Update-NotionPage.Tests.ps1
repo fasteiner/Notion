@@ -53,11 +53,51 @@ Describe 'Update-NotionPage' {
         @{ Name = '-Cover $null'; Arguments = @{ Cover = $null }; Json = '{"cover":null}' }
         @{ Name = 'an emoji'; Arguments = @{ Icon = 'x' }; Json = '{"icon":{"type":"emoji","emoji":"x"}}' }
         @{ Name = 'an empty title'; Arguments = @{ Title = '' }; Json = '{"properties":{"title":{"title":[]}}}' }
+        @{ Name = '-Title $null'; Arguments = @{ Title = $null }; Json = '{"properties":{"title":{"title":[]}}}' }
         @{ Name = 'an empty number'; Arguments = @{ Properties = @{ Price = @{ type = 'number'; number = $null } } }; Json = '{"properties":{"Price":{"number":null}}}' }
     ) {
         $null = Update-NotionPage -PageId 'p1' @Arguments -Confirm:$false -ErrorAction Stop
 
         Get-SentJson | Should -Be $Json
+    }
+
+    It 'Should send <_> as the title' -ForEach 2025, 0 {
+        $null = Update-NotionPage -PageId 'p1' -Title $_
+
+        (Get-NotionTestRequest).Body.properties.title.title[0].text.content | Should -Be "$_"
+    }
+
+    It 'Should take ids from the pipeline' {
+        Add-NotionTestResponse -Body $response
+
+        'p1', 'p2' | Update-NotionPage -IsLocked $true | Should -HaveCount 2
+
+        (Get-NotionTestRequest).Path | Should -Be '/v1/pages/p1', '/v1/pages/p2'
+    }
+
+    It 'Should ask before <Action>, with one answer for all pages' -ForEach @(
+        @{ Action = 'Delete all blocks'; Arguments = @{ EraseContent = $true } }
+        @{ Action = 'Move to trash'; Arguments = @{ InTrash = $true } }
+    ) {
+        $expected = $Action
+        Mock -ModuleName Notion Confirm-NotionHighImpact -ParameterFilter { $Action -eq $expected } { $Answer.Seen = 1 + $Answer.Seen; $Answer.Seen -gt 1 }
+
+        $result = 'p1', 'p2' | Update-NotionPage @Arguments
+
+        # The first answer was no, the second yes: both came from the same hashtable
+        $result | Should -HaveCount 1
+        (Get-NotionTestRequest).Path | Should -Be '/v1/pages/p2'
+        Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 2 -Exactly
+    }
+
+    It 'Should not ask when nothing is deleted' {
+        Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
+
+        $null = Update-NotionPage -PageId 'p1' -Title 'A' -InTrash $false -EraseContent:$false
+
+        Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 0 -Exactly
+        Get-SentJson | Should -Match '"in_trash":false'
+        Get-SentJson | Should -Not -Match 'erase_content'
     }
 
     It 'Should send the cover from a URL' {

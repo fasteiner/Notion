@@ -95,6 +95,22 @@ Describe "notion_block" {
         }
     }
 
+    Context "Lookup of the classes" {
+        It "Should work after a fresh import and after importing the module again" {
+            $manifest = (Get-Module -Name $moduleName).Path -replace 'psm1$', 'psd1'
+            $script = @"
+`$value = @{ object = 'block'; type = 'to_do'; to_do = @{ rich_text = @(); checked = `$true } }
+Import-Module -Name '$manifest'
+(ConvertTo-NotionObject -InputObject `$value).GetType().Name
+Import-Module -Name '$manifest' -Force
+(ConvertTo-NotionObject -InputObject `$value).GetType().Name
+"@
+            $result = @(pwsh -NoProfile -NonInteractive -Command $script) -like "notion_*"
+
+            $result | Should -Be @("notion_to_do_block", "notion_to_do_block")
+        }
+    }
+
     Context "Unsupported blocks" {
         It "Should keep id, metadata and raw data of the type <Type>" -ForEach @(
             @{ Type = "unsupported" }
@@ -142,7 +158,36 @@ Describe "notion_block" {
         }
 
         It "Should throw when the type is missing" {
-            { [notion_block]::ConvertFromObject(@{ id = "1" }) } | Should -Throw "*type*"
+            { [notion_block]::ConvertFromObject(@{ paragraph = @{} }) } | Should -Throw "*type*"
+        }
+
+        It "Should keep a partial block from Notion, which has only object and id" {
+            $block = [notion_block]::ConvertFromObject(@{ object = "block"; id = "1" })
+
+            $block | Should -BeOfType "notion_unsupported_block"
+            $block.id | Should -Be "1"
+            $block.original_type | Should -BeNullOrEmpty
+        }
+
+        It "Should throw for an object that is not a block" {
+            $list = '{"object":"list","results":[],"type":"block","block":{}}' | ConvertFrom-Json
+
+            { [notion_block]::ConvertFromObject($list) } | Should -Throw "*list*"
+        }
+
+        It "Should throw for wrong input of the caller, which has no id" {
+            { [notion_block]::ConvertFromObject(@{ type = "paragraph"; paragraph = @{ rich_text = @(); color = "Ultraviolet" } }) } | Should -Throw "*Ultraviolet*"
+            { [notion_block]::ConvertFromObject(@{ type = "paragraf"; paragraf = @{} }) } | Should -Throw "*paragraf*"
+            { [notion_paragraph_block]::new("x").addChild(@{ type = "paragraf" }) } | Should -Throw "*paragraf*"
+        }
+    }
+
+    Context "New blocks" {
+        It "Should not invent a time" {
+            $block = [notion_paragraph_block]::new("x")
+
+            $block.created_time | Should -BeNullOrEmpty
+            $block.last_edited_time | Should -BeNullOrEmpty
         }
     }
 

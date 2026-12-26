@@ -20,7 +20,7 @@ Describe "notion_quote_block Tests" {
             $block = [notion_quote_block]::new()
             $block | Should -BeOfType "notion_quote_block"
             $block.type | Should -Be "quote"
-            $block.quote | Should -BeNullOrEmpty
+            $block.quote.rich_text | Should -BeNullOrEmpty
         }
 
         It "Should create a notion_quote_block with rich_text and color" {
