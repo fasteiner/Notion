@@ -59,9 +59,6 @@ that was made from a table, use `-BlockId` and `-Properties`. (#164)
 - `Get-NotionBlockChildren | Add-NotionBlock` leaves out only the tables, columns and tabs whose content was not read, with a
   warning. Before, Notion refused all blocks. (#164)
 - `New-NotionPage` takes tables with 100 rows and more, and blocks inside each other on more than three levels. (#164)
-
-### Fixed
-
 - `ConvertTo-NotionObject` returns the result of a rollup from the whole answer to a page property
   (`Invoke-NotionApiCall -Raw`). Before, it returned the related pages, or nothing. `Get-NotionPageProperty` was right already.
 
