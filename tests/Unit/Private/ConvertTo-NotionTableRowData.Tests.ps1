@@ -42,5 +42,11 @@ Describe "ConvertTo-NotionTableRowData" {
             $rows[1] | Should -Be @(2, 1, 3)
             $rows[2] | Should -Be @(2, 1, 3)
         }
+
+        It "Should leave the cell empty if an object has no value for the column <_>" -ForEach @("Count", "Length") {
+            $rows = ConvertTo-NotionTableRowData -InputObject ([pscustomobject]@{ Name = "a"; $_ = 2 }), ([pscustomobject]@{ Name = "b" })
+            $rows[1] | Should -Be @("a", 2)
+            $rows[2] | Should -Be @("b", $null)
+        }
     }
 }
