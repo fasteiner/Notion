@@ -5,6 +5,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Comments:** `Get-NotionComment` lists the comments of a page (`-PageId`, `-Page`) or a block
+  (`-BlockId`, `-Block`), complete across all pages of the answer (`-First`, `-PageSize` limit it),
+  and retrieves one comment (`-CommentId`). `Add-NotionComment` adds a comment to a page, a block
+  or a parent object, or a reply to a discussion (`-DiscussionId`); it can show a custom author name
+  (`-DisplayName`, `-DisplayNameType`) and attach up to three uploaded files (`-FileUploadId`).
+  `New-NotionComment` builds a comment object locally for `Add-NotionComment -Comment`.
+- **Comments:** `Update-NotionComment` changes the text of a comment, `Remove-NotionComment` deletes
+  one (with `-WhatIf` and confirmation). Notion allows both only for comments of the same
+  integration; for others the commands say so instead of a bare "not found".
+- **Tests:** unit tests for the `notion_comment` class and the comment commands, and an integration
+  test that comments on its own test page.
+
+### Fixed
+
+- `notion_comment` reads comments as the API returns them: parent (page or block), author,
+  several rich text parts, `attachments` and `display_name`; a reply to a discussion needs no parent,
+  and given creation and edit times are kept.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
@@ -721,9 +741,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update-NotionBlock: function to update a block
 - New-NotionTable: function to create a new table
 - New-NotionTableRow: function to create a new table row
-- New-NotionComment: function to create a new comment
-- Add-NotionComment: function to add a comment to a object
-- Get-NotionComment: function to get a comment
 
 ### Changed
 
@@ -735,7 +752,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For changes in existing functionality.
 - Remove-NotionPage: specify output type, fix code
 - Get-NotionBlockChildren: refactored
-- Invoke-NotionApiCall: add the possibility to pass query parameters other than `page_size` and `start_cursor`
 
 ### Removed
 
