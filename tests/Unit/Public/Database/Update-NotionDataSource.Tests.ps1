@@ -93,7 +93,8 @@ Describe 'Writing data sources' {
             @(Get-NotionTestRequest).Method | Should -Be 'GET'
         }
 
-        It 'removes nothing with -WhatIf' {
+        It 'removes and changes nothing with -WhatIf' {
+            Update-NotionDataSource 'ds1' -Title 'New' -WhatIf | Should -BeNullOrEmpty
             Update-NotionDataSource 'ds1' -Properties @{ Price = $null } -WhatIf | Should -BeNullOrEmpty
             Update-NotionDataSource 'ds1' -InTrash $true -WhatIf | Should -BeNullOrEmpty
             Get-NotionTestRequest | Should -BeNullOrEmpty

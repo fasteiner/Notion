@@ -49,7 +49,6 @@ function Update-NotionDataSource
     .LINK
         https://developers.notion.com/reference/update-a-data-source
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '', Justification = 'Confirm-NotionDatabaseChange asks in the name of this command.')]
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_data_source])]
     param (
@@ -101,6 +100,12 @@ function Update-NotionDataSource
         }
         $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id $DataSourceId -Body $body -Property $converted -Request $request -Answer $answer
         if (-not $body)
+        {
+            return
+        }
+        # Moving to the trash is already confirmed
+        $changes = ($body.Keys.Where({ -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
+        if ($changes -and -not $PSCmdlet.ShouldProcess("Data source $DataSourceId", "Change $changes"))
         {
             return
         }

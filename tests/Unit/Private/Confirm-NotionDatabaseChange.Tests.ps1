@@ -56,8 +56,8 @@ InModuleScope -ModuleName Notion {
             [object]::ReferenceEquals($answer.PropertyAnswer, $answer.TrashAnswer) | Should -BeFalse
         }
 
-        It 'returns nothing with -WhatIf' {
-            Test-Caller -Body @{ title = @() } -WhatIf | Should -BeNullOrEmpty
+        It 'returns nothing for the trash with -WhatIf' {
+            Test-Caller -Body @{ in_trash = $true } -WhatIf | Should -BeNullOrEmpty
         }
 
         It 'does not ask to bring something back' {

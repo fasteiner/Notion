@@ -73,7 +73,6 @@ function Update-NotionDatabase
         https://developers.notion.com/reference/update-a-database
     #>
     [Alias('Edit-NotionDatabase')]
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '', Justification = 'Confirm-NotionDatabaseChange asks in the name of this command.')]
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
     param (
@@ -142,6 +141,12 @@ function Update-NotionDatabase
         }
         $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'database' -Id $DatabaseId -Body $body -Property $converted -Request $request -Answer $answer
         if (-not $body)
+        {
+            return
+        }
+        # Moving to the trash is already confirmed
+        $changes = ($body.Keys.Where({ -not ($_ -eq 'in_trash' -and $InTrash) }) | Sort-Object) -join ', '
+        if ($changes -and -not $PSCmdlet.ShouldProcess("Database $DatabaseId", "Change $changes"))
         {
             return
         }

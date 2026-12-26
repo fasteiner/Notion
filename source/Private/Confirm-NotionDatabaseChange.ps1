@@ -6,7 +6,7 @@ function Confirm-NotionDatabaseChange
 
     .DESCRIPTION
         Warns about properties that cannot be sent, asks before properties are removed and before the object goes to the
-        trash, and applies -WhatIf and -Confirm of the calling command. Returns the body of the request without what
+        trash, also with -WhatIf. The calling command asks for the other changes. Returns the body of the request without what
         was declined, or nothing if there is nothing left to send. All messages come in the name of the calling command.
 
     .PARAMETER Cmdlet
@@ -39,7 +39,6 @@ function Confirm-NotionDatabaseChange
     .OUTPUTS
         [hashtable]
     #>
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '', Justification = 'Asks in the name of the calling command.')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param (
@@ -99,11 +98,6 @@ function Confirm-NotionDatabaseChange
     }
     $target = $Kind.Substring(0, 1).ToUpperInvariant() + $Kind.Substring(1) + " $Id"
     if ($Body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $Cmdlet -Target $target -Action 'Move to trash' -Answer $Answer.TrashAnswer))
-    {
-        return
-    }
-    $changes = ($Body.Keys.Where({ -not ($_ -eq 'in_trash' -and $Body.in_trash) }) | Sort-Object) -join ', '
-    if ($changes -and -not $Cmdlet.ShouldProcess($target, "Change $changes"))
     {
         return
     }
