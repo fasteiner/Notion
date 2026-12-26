@@ -10,7 +10,9 @@ function New-NotionDataSource
         From then on, the database has several data sources, and Notion refuses the commands that need exactly one:
         Get-NotionDatabase, Update-NotionDatabase and Get-NotionDatabaseEntry -DatabaseId. Use Get-NotionDataSource,
         Update-NotionDataSource and Get-NotionDatabaseEntry -DataSourceId instead. This stays so even if the new data
-        source is moved to the trash. A new database (New-NotionDatabase) already has its first data source.
+        source is moved to the trash, so the command asks first; use -Confirm:$false in a script.
+
+        A new database (New-NotionDatabase) already has its first data source.
 
     .PARAMETER DatabaseId
         The ID of the database that gets the data source. Databases can be piped in.
@@ -49,7 +51,7 @@ function New-NotionDataSource
     .LINK
         https://developers.notion.com/reference/create-a-data-source
     #>
-    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
     [OutputType([notion_data_source])]
     param (
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database that gets the data source")]

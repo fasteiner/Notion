@@ -86,6 +86,7 @@ function Update-NotionDataSource
         {
             $body = ConvertTo-NotionDatabaseRequest -Parameter $PSBoundParameters
             $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
+            $request = $converted.ToRequest()
         }
         catch
         {
@@ -98,7 +99,7 @@ function Update-NotionDataSource
         {
             $body.in_trash = $InTrash
         }
-        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id $DataSourceId -Body $body -Property $converted -Answer $answer
+        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id $DataSourceId -Body $body -Property $converted -Request $request -Answer $answer
         if (-not $body)
         {
             return

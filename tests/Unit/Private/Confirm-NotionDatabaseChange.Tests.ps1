@@ -14,7 +14,7 @@ InModuleScope -ModuleName Notion {
                 process
                 {
                     $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
-                    Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id 'ds1' -Body $Body -Property $converted -Answer $Answer
+                    Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'data source' -Id 'ds1' -Body $Body -Property $converted -Request $converted.ToRequest() -Answer $Answer
                 }
             }
         }

@@ -26,7 +26,7 @@ Describe 'Writing data sources' {
         It 'adds a data source to a database' {
             Add-NotionTestResponse -Body $source
 
-            $result = New-NotionDataSource -DatabaseId 'db1' -Title 'Tasks' -Icon '🥕' -Properties @{ Name = @{ title = @{} }; Price = @{ number = @{ format = 'euro' } } }
+            $result = New-NotionDataSource -DatabaseId 'db1' -Confirm:$false -Title 'Tasks' -Icon '🥕' -Properties @{ Name = @{ title = @{} }; Price = @{ number = @{ format = 'euro' } } }
 
             $result | Should -BeOfType [notion_data_source]
             $request = Get-NotionTestRequest
@@ -46,7 +46,7 @@ Describe 'Writing data sources' {
         It 'has a title column "Name" when no columns are given, and sends nothing that was not given' {
             Add-NotionTestResponse -Body $source
 
-            $null = New-NotionDataSource -DatabaseId 'db1'
+            $null = New-NotionDataSource -DatabaseId 'db1' -Confirm:$false
 
             $sent = Get-Sent
             $sent.Keys | Sort-Object | Should -Be 'parent', 'properties'
@@ -57,7 +57,7 @@ Describe 'Writing data sources' {
             Add-NotionTestResponse -Body $source
             $database = [notion_database]::ConvertFromObject(@{ object = 'database'; id = 'db1'; parent = @{ type = 'workspace'; workspace = $true } })
 
-            $null = $database | New-NotionDataSource -Title 'Tasks'
+            $null = $database | New-NotionDataSource -Title 'Tasks' -Confirm:$false
 
             (Get-Sent).parent.database_id | Should -Be 'db1'
         }
@@ -66,17 +66,23 @@ Describe 'Writing data sources' {
             @{ Case = 'a column is wrong'; Properties = @{ Price = @{ type = 'numbr' } } }
             @{ Case = 'a column has no definition'; Properties = @{ Name = @{ title = @{} }; Price = $null } }
         ) {
-            New-NotionDataSource -DatabaseId 'db1' -Properties $Properties -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+            New-NotionDataSource -DatabaseId 'db1' -Confirm:$false -Properties $Properties -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
             Get-NotionTestRequest | Should -BeNullOrEmpty
             $problem[-1].FullyQualifiedErrorId | Should -Be 'InvalidDataSource,New-NotionDataSource'
+        }
+
+        It 'asks first, because Notion then refuses the database for the older version for good' {
+            $binding = (Get-Command New-NotionDataSource).ScriptBlock.Attributes.Where({ $_ -is [System.Management.Automation.CmdletBindingAttribute] })
+
+            $binding.ConfirmImpact | Should -Be 'High'
         }
 
         It 'sends nothing with -WhatIf, and returns nothing after an error' {
             New-NotionDataSource -DatabaseId 'db1' -WhatIf | Should -BeNullOrEmpty
             Get-NotionTestRequest | Should -BeNullOrEmpty
             Add-NotionTestError -Status 400
-            New-NotionDataSource -DatabaseId 'db1' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+            New-NotionDataSource -DatabaseId 'db1' -Confirm:$false -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         }
     }
 }

@@ -24,11 +24,15 @@ function Confirm-NotionDatabaseChange
     .PARAMETER Property
         The properties to add, to change or to remove.
 
+    .PARAMETER Request
+        What $Property.ToRequest() returned. The calling command converts it, because a definition that cannot be sent
+        throws there, and the error has to come with the id and the name of that command.
+
     .PARAMETER Answer
         A hashtable that the calling command creates in its begin block: "Yes to All" counts for the whole pipeline.
 
     .EXAMPLE
-        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'database' -Id $DatabaseId -Body $body -Property $properties -Answer $answer
+        $body = Confirm-NotionDatabaseChange -Cmdlet $PSCmdlet -Kind 'database' -Id $DatabaseId -Body $body -Property $properties -Request $properties.ToRequest() -Answer $answer
 
         Returns what can be sent.
 
@@ -55,17 +59,20 @@ function Confirm-NotionDatabaseChange
         [AllowEmptyCollection()]
         [notion_databaseproperties]$Property,
 
+        [Parameter(Mandatory = $true, HelpMessage = "The converted properties")]
+        [AllowEmptyCollection()]
+        [hashtable]$Request,
+
         [Parameter(Mandatory = $true, HelpMessage = "The answers so far")]
         [hashtable]$Answer
     )
 
-    $request = $Property.ToRequest()
     $skipped = $Property.GetSkipped()
     if ($skipped)
     {
         Write-Warning "These properties cannot be changed with this module: $(($skipped | Sort-Object) -join ', ')"
     }
-    if ($Body.Count -eq 0 -and $request.get_Count() -eq 0)
+    if ($Body.Count -eq 0 -and $Request.get_Count() -eq 0)
     {
         $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                 [System.ArgumentException]::new("There is nothing to change for the $Kind $Id."),
@@ -79,12 +86,12 @@ function Confirm-NotionDatabaseChange
     {
         if (-not (Confirm-NotionHighImpact -Cmdlet $Cmdlet -Target "Property '$name' of $Kind $Id" -Action 'Remove the property and all its values' -Answer $Answer.PropertyAnswer))
         {
-            $request.Remove($name)
+            $Request.Remove($name)
         }
     }
-    if ($request.get_Count() -gt 0)
+    if ($Request.get_Count() -gt 0)
     {
-        $Body.properties = $request
+        $Body.properties = $Request
     }
     if ($Body.Count -eq 0)
     {
