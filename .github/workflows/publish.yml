@@ -57,11 +57,14 @@ jobs:
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write # the release with its tag, and the wiki
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # Required for GitVersion
+          persist-credentials: false
 
       - name: Install GitVersion
         uses: GitTools/actions/gitversion/setup@26a89e5dd4fa9ba66a853e04706ba52755ca4057 # v3.1.1
@@ -77,12 +80,22 @@ jobs:
       - name: Publish Module
         env:
           GalleryApiToken: ${{ secrets.PSGALLERY_API_KEY }}
-          GitHubToken: ${{ secrets.GH_TOKEN }}
+          # GitHub refuses a release with this token if the commit changes .github/workflows compared to main.
+          GitHubToken: ${{ github.token }}
         run: ./build.ps1 -Tasks publish
 
       - name: Publish Wiki
         # The wiki has one version only: a prerelease from Dev must not replace the help of the release.
         if: github.ref == 'refs/heads/main'
         env:
-          GitHubToken: ${{ secrets.GH_TOKEN }}
+          GitHubToken: ${{ github.token }}
         run: ./build.ps1 -Tasks Publish_GitHub_Wiki_Content
+
+  changelog:
+    # A release made with the built-in token starts no other workflow, so this one is called.
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/update-changelog-on-release.yml

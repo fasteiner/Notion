@@ -1,7 +1,8 @@
 name: Update Changelog on Release
 
 on:
-  release:
+  workflow_call: # by publish.yml, after a release from main
+  release: # made by hand on GitHub
     types: [published]
 
 permissions:

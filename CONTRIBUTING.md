@@ -22,6 +22,11 @@ flowchart TD
 
 Every push to `main` publishes a release to the PowerShell Gallery, every push to `Dev` a prerelease, but only after build and tests are green on Linux, Windows and macOS. So merge into `main` only when everything is green and the version is meant to be released.
 
+The workflows use the built-in token of GitHub Actions; only the key of the Gallery is a secret (`PSGALLERY_API_KEY`). Two things follow from that:
+
+- GitHub refuses the release of a commit that changes files in `.github/workflows` compared to `main`. So a push of such a change to `Dev` publishes no prerelease and its run fails. Bring the change to `main` first.
+- The pull request for the changelog needs the setting "Allow GitHub Actions to create and approve pull requests" (Settings, Actions, General).
+
 ## GitVersion install
 
 ```powershell

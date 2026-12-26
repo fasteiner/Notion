@@ -14,6 +14,9 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # the branch gh-pages
+      pages: write # the build of the page
 
     steps:
       - name: 📥 Checkout Repository
@@ -28,6 +31,12 @@ jobs:
       - name: 🚀 Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
-          github_token: ${{ secrets.GH_TOKEN }}
+          github_token: ${{ github.token }}
           publish_dir: ./gh-pages
           publish_branch: gh-pages
+
+      - name: 🏗️ Ask for the build
+        # A push with the built-in token does not start the build of the page.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
