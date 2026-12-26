@@ -95,7 +95,9 @@ function Start-NotionExample
                     {
                         '/users' { @{ object = 'user'; type = 'person'; name = 'Example'; avatar_url = $null; person = @{ email = 'user@example.com' } }; break }
                         '/databases/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
-                        '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} }; Aisle = @{ id = 'aisle'; name = 'Aisle'; type = 'select'; select = @{ options = @(@{ id = 'bread'; name = 'Bread'; color = 'red' }) } } } }; break }
+                        '/data_sources/[^/]+/query' { @{ object = 'page'; properties = @{ Name = @{ id = 'title'; type = 'title'; title = $text } } }; break }
+                        '/data_sources' { @{ object = 'data_source'; title = $text; description = @(); properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } } }; break }
+                        '/databases' { @{ object = 'database'; title = $text; description = @(); is_inline = $false; data_sources = @(@{ id = $id; name = 'Example' }); properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} }; Aisle = @{ id = 'aisle'; name = 'Aisle'; type = 'select'; select = @{ options = @(@{ id = 'bread'; name = 'Bread'; color = 'red' }) } } } }; break }
                         '/pages/[^/]+/markdown' { @{ object = 'page_markdown'; markdown = '# Example'; truncated = $false; unknown_block_ids = @() }; break }
                         '/file_uploads' { @{ object = 'file_upload'; status = 'uploaded'; filename = 'report.pdf' }; break }
                         '/comments' { @{ object = 'comment'; discussion_id = $id; rich_text = $text }; break }
