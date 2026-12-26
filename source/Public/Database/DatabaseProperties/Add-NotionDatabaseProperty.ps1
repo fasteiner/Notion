@@ -23,11 +23,14 @@ function Add-NotionDatabaseProperty
     .PARAMETER PropertyName
         The name of the property.
 
+    .PARAMETER PropertyDescription
+        The description of the property. It replaces the one of the definition, $null is the same as not given.
+
     .INPUTS
         [notion_database]
         The databases that get the property given with -Property and -PropertyName.
 
-        Objects with the properties PropertyName and Property
+        Objects with the properties PropertyName and Property, and possibly PropertyDescription
         The properties for the database given with -DatabaseId.
 
     .OUTPUTS
@@ -35,9 +38,9 @@ function Add-NotionDatabaseProperty
         The changed database. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "Price" -Property (New-NotionNumberDatabaseProperty -Format euro)
+        Add-NotionDatabaseProperty -DatabaseId $databaseId -PropertyName "Price" -Property (New-NotionNumberDatabaseProperty -Format euro) -PropertyDescription "Net price"
 
-        Adds the property "Price".
+        Adds the property "Price" with a description.
 
     .EXAMPLE
         [pscustomobject]@{ PropertyName = "Score"; Property = New-NotionNumberDatabaseProperty },
@@ -62,7 +65,11 @@ function Add-NotionDatabaseProperty
 
         [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The name of the property")]
         [ValidateNotNullOrEmpty()]
-        [string]$PropertyName
+        [string]$PropertyName,
+
+        [Parameter(ValueFromPipelineByPropertyName = $true, HelpMessage = "The description of the property")]
+        [AllowNull()]
+        [object]$PropertyDescription
     )
 
     begin
@@ -92,6 +99,10 @@ function Add-NotionDatabaseProperty
             # Only the configuration: IDs belong to the database a definition was read from
             $request = $definition.ToRequest()
             [DatabasePropertiesBase]::AddDescription($request, $definition)
+            if ($null -ne $PropertyDescription)
+            {
+                [DatabasePropertiesBase]::AddDescription($request, @{ description = "$PropertyDescription" })
+            }
             $type = "$($definition.type)"
             $lost = [System.Collections.Generic.List[string]]::new()
             $number = 0

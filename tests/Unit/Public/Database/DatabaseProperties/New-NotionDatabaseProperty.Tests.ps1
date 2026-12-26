@@ -18,6 +18,7 @@ Describe 'New-NotionDatabaseProperty' {
         @{ Type = 'number'; Arguments = @{  } }
         @{ Type = 'people'; Arguments = @{  } }
         @{ Type = 'phone_number'; Arguments = @{  } }
+        @{ Type = 'place'; Arguments = @{  } }
         @{ Type = 'relation'; Arguments = @{ DatabaseId = 'd1' } }
         @{ Type = 'rich_text'; Arguments = @{  } }
         @{ Type = 'rollup'; Arguments = @{ RelationPropertyName = 'R'; RollupPropertyName = 'P'; Function = 'sum' } }
@@ -55,9 +56,33 @@ Describe 'New-NotionDatabaseProperty' {
         { New-NotionDatabaseProperty -Type formula } | Should -Throw -ErrorId 'ParameterMissing,New-NotionDatabaseProperty'
     }
 
-    It 'Should have a command for every type that can be made' {
+    It 'Should give a property of the type <_> a description' -ForEach 'number', 'select', 'title' {
+        $property = New-NotionDatabaseProperty -Type $_ -PropertyDescription 'Net price'
+
+        $property.description | Should -Be 'Net price'
+        $property | Should -BeOfType "notion_$($_)_database_property"
+    }
+
+    It 'Should tell the description of the property from that of its options' {
+        $property = New-NotionDatabaseProperty -Type select -Name 'Low' -Description 'Can wait' -PropertyDescription 'How soon'
+
+        $property.description | Should -Be 'How soon'
+        $property.select.options[0].description | Should -Be 'Can wait'
+    }
+
+    It 'Should have no description when none or null is given' {
+        (New-NotionDatabaseProperty -Type number).description | Should -Be $null
+        $null -eq (New-NotionDatabaseProperty -Type number -PropertyDescription $null).description | Should -BeTrue
+        (New-NotionDatabaseProperty -Type number -PropertyDescription '').description | Should -BeExactly ''
+    }
+
+    It 'Should have a command for every type that Notion lets us make' {
         InModuleScope Notion {
-            $types = [enum]::GetNames([notion_database_property_type]).Where({ $_ -notin 'unsupported', 'button', 'verification', 'location', 'last_visited_time', 'place' })
+            $types = foreach ($type in [enum]::GetNames([notion_database_property_type]) | Where-Object { $_ -ne 'unsupported' })
+            {
+                $class = [DatabasePropertiesBase]::GetPropertyClass($type)
+                if ($class::new().CanWrite()) { $type }
+            }
             $known = (Get-Command -Name New-NotionDatabaseProperty).Parameters['Type'].Attributes.ValidValues
             $known | Sort-Object | Should -Be ($types | Sort-Object)
         }
