@@ -145,7 +145,7 @@ function Remove-NotionPage
 - A parameter that narrows a result, such as `-Filter`, refuses an empty value. Otherwise a mistake returns everything, and the next command in the pipeline changes everything.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
-- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB. Only `New-NotionPage` still sends the first 100 blocks together with the page. It does not divide what is inside them, so a table of more than 100 rows, header included, has to be added with `Add-NotionBlock`.
+- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB. `New-NotionPage` sends the first part together with the page and the rest with `-Rest`.
 - A command that changes something and can also delete asks before the deletion with `Confirm-NotionHighImpact`. "Yes to All" counts for the whole pipeline.
 - Only `GET` and `POST` read a list to its end. A request that changes something is sent once.
 - Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.

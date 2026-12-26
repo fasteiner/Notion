@@ -13,7 +13,9 @@ class notion_block
     [bool]$archived = $false
     [bool]$in_trash = $false
     [bool]$has_children = $false
-
+    # The fields of a block with an id that were not given, with the default they got: an update must not send it.
+    # A table next to the objects, because ConvertTo-Json also writes hidden fields.
+    hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $notGiven = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
 
     notion_block()
     {
@@ -68,14 +70,53 @@ class notion_block
         return $this."$($this.type)" -is [notion_hosted_file]
     }
 
+    # $true for a block from Notion whose children were not read, and which the API does not create without them.
+    # A list with only some of its columns would look like the whole one.
+    [bool] IsIncomplete()
+    {
+        if ([string]$this.type -eq "column_list" -and $this.GetChildren().Where({ $_.IsIncomplete() }, "First").Count -gt 0)
+        {
+            return $true
+        }
+        return $this.has_children -and [string]$this.type -in @("table", "column_list", "column", "tab") -and $this.GetChildren().Count -eq 0
+    }
+
+    # The names of the fields that were not given and still have their default
+    hidden [string[]] GetNotGiven()
+    {
+        $defaults = $null
+        if (-not [notion_block]::notGiven.TryGetValue($this, [ref]$defaults))
+        {
+            return @()
+        }
+        $content = $this."$($this.type)"
+        return @($defaults.get_Keys()).Where({ "$($content.$_)" -ceq $defaults[$_] })
+    }
+
+    hidden [void] SetNotGiven($Value)
+    {
+        $content = $this."$($this.type)"
+        $defaults = @{}
+        foreach ($property in $content.PSObject.Properties)
+        {
+            if ($null -eq $Value.($property.Name))
+            {
+                $defaults[$property.Name] = "$($property.Value)"
+            }
+        }
+        [notion_block]::notGiven.AddOrUpdate($this, $defaults)
+    }
+
     # $false for blocks the API cannot create: pages and databases have their own endpoints,
-    # link previews and files stored by Notion can only be read, and blocks of unknown types have no field with their content
+    # link previews and files stored by Notion can only be read, blocks of unknown types have no field with their content,
+    # and some need their children
     [bool] CanBeCreated()
     {
         $typeName = [string]$this.type
         return $typeName -notin @("child_page", "child_database", "link_preview", "unsupported") -and
         $null -ne $this.PSObject.Properties[$typeName] -and
-        -not $this.IsHostedFile()
+        -not $this.IsHostedFile() -and
+        -not $this.IsIncomplete()
     }
 
     # The children of the block, from the field of the type (e.g. paragraph.children) and from the block itself
@@ -256,6 +297,10 @@ class notion_block
                 }
                 [notion_block]::AssertText($kind, $Value.$kind, [bool]$Value.id)
                 $block = $class::ConvertFromObject($Value)
+                if ($Value.id -and $null -ne $Value.$kind)
+                {
+                    $block.SetNotGiven($Value.$kind)
+                }
             }
             catch
             {

@@ -9,7 +9,8 @@ function ConvertTo-NotionBlockRequest
         and unknown types) are left out, on every level, and a warning names their types.
         The same goes for files stored by Notion: the API returns their address, but does not accept it. A block with
         such an icon is sent without the icon, and a column that would be empty gets an empty paragraph.
-        Another warning names blocks that have children in Notion which were not read.
+        Another warning names blocks that have children in Notion which were not read. Tables, columns and tabs are left out
+        then, because the API does not create them without children.
 
     .PARAMETER Block
         The blocks to send, for example from New-NotionParagraphBlock or Get-NotionBlock.
@@ -30,6 +31,7 @@ function ConvertTo-NotionBlockRequest
 
     $skipped = [System.Collections.Generic.List[string]]::new()
     $hosted = [System.Collections.Generic.List[string]]::new()
+    $incomplete = [System.Collections.Generic.List[string]]::new()
     $icons = 0
     $notLoaded = [System.Collections.Generic.List[string]]::new()
     $open = [System.Collections.Generic.Queue[notion_block]]::new()
@@ -45,6 +47,10 @@ function ConvertTo-NotionBlockRequest
             if ($item.IsHostedFile())
             {
                 $hosted.Add([string]$item.type)
+            }
+            elseif ($item.IsIncomplete())
+            {
+                $incomplete.Add([string]$item.type)
             }
             else
             {
@@ -74,6 +80,10 @@ function ConvertTo-NotionBlockRequest
     if ($hosted.Count -gt 0)
     {
         Write-Warning "$($hosted.Count) file(s) hosted by Notion left out, the Notion API does not accept their address: $(($hosted | Sort-Object -Unique) -join ', '). Upload them with Send-NotionFile or use an address on the internet."
+    }
+    if ($incomplete.Count -gt 0)
+    {
+        Write-Warning "$($incomplete.Count) block(s) left out, because their children were not read and the Notion API does not create them without: $(($incomplete | Sort-Object -Unique) -join ', '). Get-NotionBlock reads a block with its children."
     }
     if ($icons -gt 0)
     {
