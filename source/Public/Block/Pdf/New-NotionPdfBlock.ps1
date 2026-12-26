@@ -1,63 +1,61 @@
-function New-NotionPdfBlock {
+function New-NotionPdfBlock
+{
     <#
     .SYNOPSIS
-        Creates a new Notion PDF block.
-    
+        Creates a PDF block.
+
     .DESCRIPTION
-        The New-NotionPdfBlock function creates a new instance of a Notion PDF block. 
-        Users can either provide an InputObject or specify the caption, name, and URL to create the block.
-    
-    .PARAMETER InputObject
-        The file object to be used for creating the PDF block. This should be an object that can be converted 
-        into a notion_PDF_block using the ConvertFromObject method.
-    
-    .PARAMETER caption
-        The caption for the PDF block.
-    
-    .PARAMETER url
-        The URL of the PDF file.
-    
+        Creates the object of a PDF block, from a URL or from a file object.
+        Add-NotionBlock or New-NotionPage sends it to Notion.
+
+    .PARAMETER Url
+        The public address of the file.
+
+    .PARAMETER Caption
+        The caption: a string or rich text objects.
+
+    .PARAMETER File
+        A file object (see New-NotionFile), a hashtable of the same form, or an object with the file in its property "pdf".
+
+    .EXAMPLE
+        New-NotionPdfBlock -Url "https://example.com/example.pdf" -Caption "Example"
+
+        Creates a block with a caption.
+
+    .EXAMPLE
+        $file = New-NotionFile -Type external -Url "https://example.com/example.pdf"
+        New-NotionPdfBlock -File $file
+
+        Creates a block from a file object.
+
     .OUTPUTS
-        [notion_PDF_block]
-        Returns an instance of the notion_PDF_block class.
-    
-    .EXAMPLE
-        $pdfBlock = New-NotionPdfBlock -InputObject $fileObject
-    
-        Creates a new Notion PDF block using the specified file object.
-    
-    .EXAMPLE
-        $pdfBlock = New-NotionPdfBlock -caption "My PDF" -url "https://example.com/example.pdf"
+        notion_PDF_block
 
-        Creates a new Notion PDF block using the specified caption and URL.
-
-    .NOTES
-        This function requires the notion_PDF_block class to be defined in the project.
+    .LINK
+        https://developers.notion.com/reference/block#pdf
     #>
-    [CmdletBinding(DefaultParameterSetName = "InputObjectSet")]
+    [CmdletBinding(DefaultParameterSetName = 'Url')]
     [OutputType([notion_PDF_block])]
-    param(
-        [Parameter(Mandatory = $True, ParameterSetName = "InputObjectSet")]
-        [Alias("File")]
-        [object] $InputObject,
+    param (
+        [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
+        [ValidateNotNullOrEmpty()]
+        [string]$Url,
 
-        [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        [object] $caption,
+        [Parameter(ParameterSetName = 'Url')]
+        [object]$Caption,
 
-        # Not supported at the moment
-        # [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        # [string] $name,
-
-        [Parameter(Mandatory = $True, ParameterSetName = "CaptionSet")]
-        [string] $url
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [ValidateNotNull()]
+        [Alias('InputObject')]
+        [object]$File
     )
 
-    if ($PSCmdlet.ParameterSetName -eq "InputObjectSet") {
-        # Create a new instance of notion_PDF_block using the provided InputObject
-        return [notion_PDF_block]::ConvertFromObject($InputObject)
-    } elseif ($PSCmdlet.ParameterSetName -eq "CaptionSet") {
-        # Create a new instance of notion_PDF_block using the caption, name, and URL
-        return [notion_PDF_block]::new($caption, $url<#, $name#>)
+    process
+    {
+        if ($PSCmdlet.ParameterSetName -eq 'Url')
+        {
+            $File = [notion_file]::Create('external', $null, $Caption, $Url, $null)
+        }
+        [notion_PDF_block]::ConvertFromObject(@{ pdf = ($File.pdf ?? $File) })
     }
-    return $null
 }

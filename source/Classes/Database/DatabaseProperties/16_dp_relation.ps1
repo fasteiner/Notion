@@ -47,8 +47,7 @@ class notion_database_relation_base
         $relation_obj = $null
         if (!$value.type)
         {
-            Write-Error "Relation type is missing in the provided object." -Category InvalidData
-            return $null
+            throw [System.ArgumentException]::new("The 'type' of the relation is missing.")
         }
         switch ($Value.type)
         {
@@ -64,7 +63,7 @@ class notion_database_relation_base
             }
             default
             {
-                Write-Error "Invalid relation type: $($Value.type)" -Category InvalidData
+                throw [System.ArgumentException]::new("Unknown relation type: '$($Value.type)'")
             }
         }
         $relation_obj.database_id = $Value.database_id
@@ -159,7 +158,7 @@ class notion_relation_database_property : DatabasePropertiesBase
         $this.relation = [notion_database_relation_base]::new()
     }
 
-    notion_relation_database_property([string]$database_id, [notion_database_relation_type] $type, [string]$synced_property_id, [string]$synced_property_name) : base("relation")
+    notion_relation_database_property([string]$database_id, $type, [string]$synced_property_id, [string]$synced_property_name) : base("relation")
     {
         if ($type -eq "single_property")
         {
@@ -171,15 +170,30 @@ class notion_relation_database_property : DatabasePropertiesBase
         }
         else
         {
-            Write-Error "Invalid relation type: $type" -Category InvalidData
+            throw [System.ArgumentException]::new("Unknown relation type: '$type'")
         }
     }
 
+    [hashtable] ToRequest()
+    {
+        $kind = [string]$this.relation.type
+        $synced = @{}
+        foreach ($field in "synced_property_id", "synced_property_name")
+        {
+            if ($this.relation.$kind.$field)
+            {
+                $synced[$field] = $this.relation.$kind.$field
+            }
+        }
+        return @{ relation = @{ database_id = $this.relation.database_id; type = $kind; $kind = $synced } }
+    }
 
     static [notion_relation_database_property] ConvertFromObject($Value)
     {
-        $relation_obj = [notion_database_relation_base]::ConvertFromObject($Value.relation)
-        
-        return $relation_obj
+        if ($Value -is [notion_relation_database_property])
+        {
+            return $Value
+        }
+        return [notion_relation_database_property]::new([notion_database_relation_base]::ConvertFromObject($Value.relation))
     }
 }

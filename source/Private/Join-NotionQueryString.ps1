@@ -36,7 +36,8 @@ function Join-NotionQueryString
         {
             if ($null -ne $value)
             {
-                "$([uri]::EscapeDataString($name))=$([uri]::EscapeDataString($value))"
+                $text = $value -is [bool] ? "$value".ToLowerInvariant() : [string]$value
+                "$([uri]::EscapeDataString($name))=$([uri]::EscapeDataString($text))"
             }
         }
     }

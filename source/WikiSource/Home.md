@@ -107,26 +107,45 @@ Each of the objects have got individual CmdLets to deal with.
 
   <table>
   <tr><th>Object: Block</th></tr>
-  <tr><td>Add-NotionBlockToPage</td></tr>
+  <tr><td>Add-NotionBlock</td></tr>
   <tr><td>Get-NotionBlock</td></tr>
   <tr><td>Get-NotionBlockChildren</td></tr>
   </table>
 
   <table>
   <tr><th>Object: Database</th></tr>
-  <tr><td>Add-NotionPageToDatabase</td></tr>
-  <tr><td>Edit-NotionDatabase</td></tr>
   <tr><td>Get-NotionDatabase</td></tr>
-  <tr><td>Move-NotionDatabaseToArchive</td></tr>
   <tr><td>New-NotionDatabase</td></tr>
   <tr><td>Remove-NotionDatabase</td></tr>
   <tr><td>Restore-NotionDatabase</td></tr>
+  <tr><td>Update-NotionDatabase</td></tr>
   </table>
 
   <table>
   <tr><th>Object: DatabaseProperties</th></tr>
   <tr><td>Add-NotionDatabaseProperty</td></tr>
+  <tr><td>New-NotionCheckboxDatabaseProperty</td></tr>
+  <tr><td>New-NotionCreatedByDatabaseProperty</td></tr>
+  <tr><td>New-NotionCreatedTimeDatabaseProperty</td></tr>
   <tr><td>New-NotionDatabaseProperty</td></tr>
+  <tr><td>New-NotionDateDatabaseProperty</td></tr>
+  <tr><td>New-NotionEmailDatabaseProperty</td></tr>
+  <tr><td>New-NotionFilesDatabaseProperty</td></tr>
+  <tr><td>New-NotionFormulaDatabaseProperty</td></tr>
+  <tr><td>New-NotionLastEditedByDatabaseProperty</td></tr>
+  <tr><td>New-NotionLastEditedTimeDatabaseProperty</td></tr>
+  <tr><td>New-NotionMultiSelectDatabaseProperty</td></tr>
+  <tr><td>New-NotionNumberDatabaseProperty</td></tr>
+  <tr><td>New-NotionPeopleDatabaseProperty</td></tr>
+  <tr><td>New-NotionPhoneNumberDatabaseProperty</td></tr>
+  <tr><td>New-NotionRelationDatabaseProperty</td></tr>
+  <tr><td>New-NotionRichTextDatabaseProperty</td></tr>
+  <tr><td>New-NotionRollupDatabaseProperty</td></tr>
+  <tr><td>New-NotionSelectDatabaseProperty</td></tr>
+  <tr><td>New-NotionStatusDatabaseProperty</td></tr>
+  <tr><td>New-NotionTitleDatabaseProperty</td></tr>
+  <tr><td>New-NotionUniqueIdDatabaseProperty</td></tr>
+  <tr><td>New-NotionUrlDatabaseProperty</td></tr>
   <tr><td>Remove-NotionDatabaseProperty</td></tr>
   </table>
 
@@ -138,16 +157,15 @@ Each of the objects have got individual CmdLets to deal with.
   <tr><th>Object: Page</th></tr>
   <tr><td>Get-NotionPage</td></tr>
   <tr><td>Get-NotionPageChildren</td></tr>
-  <tr><td>Move-NotionPageToArchive</td></tr>
   <tr><td>New-NotionPage</td></tr>
   <tr><td>Remove-NotionPage</td></tr>
   <tr><td>Restore-NotionPage</td></tr>
+  <tr><td>Update-NotionPage</td></tr>
   </table>
 
   <table>
   <tr><th>Object: PageProperties</th></tr>
   <tr><td>Get-NotionPageProperty</td></tr>
-  <tr><td>Update-NotionPageProperty</td></tr>
   </table>
 </div>
 
@@ -271,7 +289,6 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[rich_text_mention_database]`
 - `[rich_text_mention_database_structure]`
 - `[rich_text_mention_date]`
-- `[rich_text_mention_date_structure]`
 - `[rich_text_mention_link_preview]`
 - `[rich_text_mention_page]`
 - `[rich_text_mention_page_structure]`

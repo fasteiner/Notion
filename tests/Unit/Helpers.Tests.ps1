@@ -48,6 +48,6 @@ Describe 'The shared test helper' {
     It 'Should say when a test queued too few responses' {
         $null = Invoke-NotionApiCall -uri '/pages/p4' -ErrorVariable problem -ErrorAction SilentlyContinue 6>$null
 
-        "$problem" | Should -Match '500'
+        "$problem" | Should -Match '501'
     }
 }

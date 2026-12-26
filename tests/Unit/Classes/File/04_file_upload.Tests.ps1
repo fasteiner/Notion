@@ -31,6 +31,18 @@ Describe 'Files in requests' {
         $class::new([notion_uploaded_file]::new('u1')).$Type.file_upload.id | Should -Be 'u1'
     }
 
+    It 'Should keep id and name in a file property, without the caption' {
+        $file = [notion_uploaded_file]::new('u1')
+        $file.name = 'report.pdf'
+        $file.caption = [rich_text]::ConvertFromObjects('note')
+
+        $sent = [notion_files_page_property]::new(@($file)).ToRequest().files[0]
+
+        $sent.file_upload.id | Should -Be 'u1'
+        $sent.name | Should -Be 'report.pdf'
+        $sent.PSObject.Properties.Name | Should -Not -Contain 'caption'
+    }
+
     It 'Should be an icon: <Name>' -ForEach @(
         @{ Name = 'object'; Value = { [notion_uploaded_file]::new('u1') } }
         @{ Name = 'hashtable'; Value = { @{ type = 'file_upload'; file_upload = @{ id = 'u1' } } } }

@@ -146,9 +146,22 @@ Describe "notion_icon Tests" {
             @{ Name = "emoji"; Class = "notion_emoji"; Value = @{ emoji = "💡" } }
             @{ Name = "custom_emoji"; Class = "notion_custom_emoji"; Value = @{ custom_emoji = @{ id = "101" } } }
             @{ Name = "icon"; Class = "notion_native_icon"; Value = @{ icon = @{ name = "pizza"; color = "blue" } } }
+            @{ Name = "external"; Class = "notion_external_file"; Value = @{ external = @{ url = "https://example.com/icon.png" } } }
+            @{ Name = "file"; Class = "notion_hosted_file"; Value = @{ file = @{ url = "https://example.com/icon.png"; expiry_time = "2026-12-27T10:00:00.000Z" } } }
         ) {
             [notion_icon]::ConvertFromObject($Value).GetType().Name | Should -Be $Class
             [notion_icon]::ConvertFromObject([PSCustomObject]$Value).GetType().Name | Should -Be $Class
+        }
+
+        It "should keep the address of an image without a type" {
+            [notion_icon]::ConvertFromObject(@{ external = @{ url = "https://example.com/icon.png" } }).external.url | Should -Be "https://example.com/icon.png"
+        }
+
+        It "should refuse <Name>" -ForEach @(
+            @{ Name = "a hashtable that is no icon"; Value = @{ foo = 1 } }
+            @{ Name = "a number"; Value = 5 }
+        ) {
+            { [notion_icon]::ConvertFromObject($Value) } | Should -Throw "*icon*"
         }
 
         It "should keep an icon of an unknown type" {

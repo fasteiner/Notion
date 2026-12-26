@@ -87,7 +87,7 @@ class notion_file : notion_icon
         return $fileObject
     }
 
-    # The file the way Notion takes it in a block or a file property: with name and caption if they
+    # The file the way Notion takes it in a block: with name and caption if they
     # are set, and without the read-only expiry time.
     [object] ToRequest()
     {

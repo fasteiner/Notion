@@ -2,43 +2,65 @@ function New-NotionToDoBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion to-do block object.
+        Creates a to-do block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_to_do_block class.
-        You can create an empty to-do block, provide rich text content, or provide rich text content and a checked state.
+        Creates the object of a to-do block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
     .PARAMETER RichText
-        The rich text content for the to-do item.
+        The text: one or more strings or rich text objects (see New-NotionRichText).
+        Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Checked
-        Indicates whether the to-do item is checked.
+        The to-do is done and shown as checked.
+
+    .PARAMETER Color
+        The color of the text or its background.
+
+    .PARAMETER Children
+        The blocks inside this block.
 
     .EXAMPLE
-        New-NotionToDoBlock
+        New-NotionToDoBlock -RichText "Buy milk" -Color blue
+
+        Creates a blue to-do block.
 
     .EXAMPLE
-        New-NotionToDoBlock -RichText "Buy milk"
+        "one", "two" | New-NotionToDoBlock
 
-    .EXAMPLE
-        New-NotionToDoBlock -RichText "Buy milk" -Checked $true
+        Creates two blocks.
 
     .OUTPUTS
         notion_to_do_block
+
+    .LINK
+        https://developers.notion.com/reference/block#to-do
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding()]
+    [OutputType([notion_to_do_block])]
     param (
-        [Parameter(Mandatory = $true)]
-        [Alias("Text", "RichText", "Content")]
-        [object]$rich_text,
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [Alias('rich_text', 'Text', 'Content')]
+        [object[]]$RichText,
+
+        [Parameter()]
         [switch]$Checked,
-        [notion_color]$Color = [notion_color]::default
 
+        [Parameter()]
+        [notion_color]$Color = [notion_color]::default,
+
+        [Parameter()]
+        [notion_block[]]$Children
     )
 
-    return [notion_to_do_block]::ConvertFromObject(
-        @{
-            to_do = $PSBoundParameters
+    process
+    {
+        $block = [notion_to_do_block]::new($RichText, $Checked, $Color)
+        if ($Children)
+        {
+            $block.addChildren($Children)
         }
-    )
+        $block
+    }
 }

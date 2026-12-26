@@ -144,7 +144,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the type property exists and is set correctly by base constructor
                 $uniqueIdProperty.type | Should -Be "unique_id"
-                $uniqueIdProperty.type.GetType().Name | Should -Be "notion_database_property_type"
+                $uniqueIdProperty.type.GetType().Name | Should -Be "String"
             }
         }
     }

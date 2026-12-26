@@ -132,9 +132,8 @@ Pester:
   #  - FunctionalQuality
   #  - TestQuality
   Tag:
-  # What the tests covered when publishing began to need them; raise it with every test added,
-  # the goal is 85.
-  CodeCoverageThreshold: 48 # Set to 0 to bypass
+  # The tests cover more than this. It only goes up: raise it when they cover clearly more.
+  CodeCoverageThreshold: 85 # Set to 0 to bypass
   #CodeCoverageOutputFile: JaCoCo_$OsShortName.xml
   #CodeCoverageOutputFileEncoding: ascii
   # Use this if code coverage should be merged from several pipeline test jobs.

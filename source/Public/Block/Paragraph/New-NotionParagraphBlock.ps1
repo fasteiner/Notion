@@ -2,57 +2,59 @@ function New-NotionParagraphBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion paragraph block object.
+        Creates a paragraph block.
 
-        .DESCRIPTION
-        This function creates a new instance of the notion_paragraph_block class.
-        You can create an empty paragraph block, provide rich text content, or provide rich text content and a color.
+    .DESCRIPTION
+        Creates the object of a paragraph block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
-        .PARAMETER RichText
-        The rich text content for the paragraph block.
+    .PARAMETER RichText
+        The text: one or more strings or rich text objects (see New-NotionRichText).
+        Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Color
-        The color for the paragraph block.
+        The color of the text or its background.
+
+    .PARAMETER Children
+        The blocks inside this block.
 
     .EXAMPLE
-        New-NotionParagraphBlock
+        New-NotionParagraphBlock -RichText "Hello, Notion!" -Color blue
 
-        Creates a new empty Notion paragraph block.
-
-    .EXAMPLE
-        New-NotionParagraphBlock -RichText "This is a paragraph."
-
-        Creates a new Notion paragraph block with the specified rich text content.
+        Creates a blue paragraph block.
 
     .EXAMPLE
-        New-NotionParagraphBlock -RichText "This is a paragraph." -Color "yellow"
+        "one", "two" | New-NotionParagraphBlock
 
-        Creates a new Notion paragraph block with the specified rich text content and color.
+        Creates two blocks.
 
     .OUTPUTS
-    notion_paragraph_block
+        notion_paragraph_block
+
+    .LINK
+        https://developers.notion.com/reference/block#paragraph
     #>
-    [Alias('New-NotionTextBlock')]
     [CmdletBinding()]
+    [OutputType([notion_paragraph_block])]
     param (
-        [Parameter(Position = 0, HelpMessage = "The rich text content for the paragraph block.")]
+        [Parameter(Position = 0, ValueFromPipeline)]
         [Alias('Text', 'Content')]
         [object[]]$RichText,
-        [Parameter(Position = 1, HelpMessage = "The color for the paragraph block.")]
-        $Color = "default"
+
+        [Parameter()]
+        [notion_color]$Color = [notion_color]::default,
+
+        [Parameter()]
+        [notion_block[]]$Children
     )
-    
-    if ($RichText -and $Color)
+
+    process
     {
-        $obj = [notion_paragraph_block]::new($RichText, $Color)
+        $block = [notion_paragraph_block]::new($RichText, $Color)
+        if ($Children)
+        {
+            $block.addChildren($Children)
+        }
+        $block
     }
-    elseif ($RichText)
-    {
-        $obj = [notion_paragraph_block]::new($RichText)
-    }
-    else
-    {
-        $obj = [notion_paragraph_block]::new()
-    }
-    return $obj
 }
