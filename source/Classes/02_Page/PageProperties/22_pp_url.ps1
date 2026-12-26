@@ -5,7 +5,11 @@ class notion_url_page_property : PagePropertiesBase
 
     notion_url_page_property($url) : base("url")
     {
-        $this.url = $url
+        # a string field turns $null into "": left unset, an empty value stays $null
+        if ($null -ne $url)
+        {
+            $this.url = $url
+        }
     }
 
     static [notion_url_page_property] ConvertFromObject($Value)

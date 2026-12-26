@@ -5,6 +5,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Property types that the module does not know yet are kept as `notion_unsupported_page_property` and
+  `notion_unsupported_database_property`, with `original_type` and the `raw` data, instead of being lost.
+- Dates have a `time_zone`; formulas and rollups the API cannot compute are read as `unsupported`; a verification can be `expired`.
+
+### Changed
+
+- **Breaking:** an empty number, date, select, status and formula result is `$null` (before: `0`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-05-01`; before: a UTC timestamp, often of the day before).
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** `notion_rollup_database_property.rollup` holds the definition of the rollup (relation, property and function).
+
+### Fixed
+
+- Pages with an empty select or status, a formatted title, a date formula or a verification can be read.
+- People properties keep the people. Rollup numbers are no longer rounded. Properties named `Count` or `Keys` are no longer lost.
+- One property that cannot be converted no longer makes the whole page or database unreadable.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

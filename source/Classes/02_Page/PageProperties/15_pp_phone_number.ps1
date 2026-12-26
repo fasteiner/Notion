@@ -9,7 +9,11 @@ class notion_phone_number_page_property : PagePropertiesBase
         {
             throw [System.ArgumentException]::new("The phone number must be 200 characters or less.")
         }
-        $this.phone_number = $phone_number
+        # a string field turns $null into "": left unset, an empty value stays $null
+        if ($null -ne $phone_number)
+        {
+            $this.phone_number = $phone_number
+        }
     }
 
     static [notion_phone_number_page_property] ConvertFromObject($Value)

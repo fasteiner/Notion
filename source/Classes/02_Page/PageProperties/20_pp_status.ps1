@@ -24,6 +24,8 @@ class notion_status_page_property : PagePropertiesBase{
 
     static [notion_status_page_property] ConvertFromObject($Value)
     {
-        return [notion_status_page_property]::new($Value.status.color, $Value.status.id, $Value.status.name)
+        $status_obj = [notion_status_page_property]::new()
+        $status_obj.status = [notion_status]::ConvertFromObject($Value.status)
+        return $status_obj
     }
 }

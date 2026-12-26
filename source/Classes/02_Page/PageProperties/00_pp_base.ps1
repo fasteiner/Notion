@@ -16,6 +16,21 @@ class PagePropertiesBase {
 
     static [PagePropertiesBase] ConvertFromObject($Value)
     {
+        if ($Value -is [PagePropertiesBase]) {
+            return $Value
+        }
+        try {
+            return [PagePropertiesBase]::ConvertKnownType($Value)
+        }
+        catch {
+            # One value that cannot be converted must not cost the whole page.
+            Write-Error "Page property of type `"$($Value.type)`" could not be converted: $($_.Exception.Message) Its raw data is kept in the property 'raw'." -Category InvalidData -TargetObject $Value -ErrorAction Continue
+            return [notion_unsupported_page_property]::ConvertFromObject($Value)
+        }
+    }
+
+    hidden static [PagePropertiesBase] ConvertKnownType($Value)
+    {
         $base_obj = $null
         #TODO: Test if it works for @{}
         if ($value.count -gt 0) {
@@ -44,16 +59,12 @@ class PagePropertiesBase {
                 "unique_id" { $base_obj = [notion_unique_id_page_property]::ConvertFromObject($Value); break }
                 "verification" { $base_obj = [notion_verification_page_property]::ConvertFromObject($Value); break }
                 default {
-                    Write-Error "Unknown property: $($Value.type)" -Category InvalidData -RecommendedAction "Check the type of the property"
+                    Write-Warning "Unknown page property type: `"$($Value.type)`". Its raw data is kept in the property 'raw'."
+                    return [notion_unsupported_page_property]::ConvertFromObject($Value)
                 }
             }
-            try {
-                $base_obj.id = $Value.id
-                $base_obj.type = $Value.type
-            }
-            catch {
-                Write-Error "Error setting id and type" -Category InvalidData -RecommendedAction "Check the id and type" -TargetObject $Value
-            }
+            $base_obj.id = $Value.id
+            $base_obj.type = $Value.type
         }
         return $base_obj
     }

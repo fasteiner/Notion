@@ -143,16 +143,21 @@ InModuleScope -ModuleName $global:moduleName {
         }
 
         Context "ConvertFromObject unknown types" {
-            It "Should return `$null for unknown type and throw (when ErrorActionPreference is Stop)" {
+            It "Should keep an unknown type with its id, name and raw data" {
                 $mock = [pscustomobject]@{
                     id   = "x1"
                     name = "Unsupported"
                     type = "nonexistent_type"
+                    nonexistent_type = [pscustomobject]@{ value = 5 }
                 }
 
-                { $ErrorActionPreference = "Stop"
-                    $res = [DatabasePropertiesBase]::ConvertFromObject($mock) 
-                } | Should -Throw
+                $res = [DatabasePropertiesBase]::ConvertFromObject($mock) 3>$null
+                $res | Should -BeOfType "notion_unsupported_database_property"
+                $res.type | Should -Be "unsupported"
+                $res.original_type | Should -Be "nonexistent_type"
+                $res.id | Should -Be "x1"
+                $res.name | Should -Be "Unsupported"
+                $res.raw.nonexistent_type.value | Should -Be 5
             }
         }
     }

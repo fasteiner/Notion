@@ -29,9 +29,13 @@ class notion_formula
             {
                 $notion_fomula_obj = [notion_formula_string]::ConvertFromObject($Value) 
             }
+            "unsupported"
+            {
+                $notion_fomula_obj = [notion_formula_unsupported]::ConvertFromObject($Value)
+            }
             default
             { 
-                Write-Error "Unknown formula type: $($Value.type)" -Category InvalidData -RecommendedAction "Check the formula type and try again. Supported types are boolean, date, number, and string."
+                Write-Error "Unknown formula type: $($Value.type)" -Category InvalidData -RecommendedAction "Check the formula type and try again. Supported types are boolean, date, number, string and unsupported."
             }
         }
         return $notion_fomula_obj
@@ -40,9 +44,10 @@ class notion_formula
 
 class notion_formula_boolean : notion_formula
 {
-    [bool] $boolean
+    # $null: the formula has no result
+    [Nullable[bool]] $boolean
 
-    notion_formula_boolean([bool]$value) : base([notion_formula_type]::boolean)
+    notion_formula_boolean($value) : base([notion_formula_type]::boolean)
     {
         $this.boolean = $value
     }
@@ -55,22 +60,12 @@ class notion_formula_boolean : notion_formula
 
 class notion_formula_date : notion_formula
 {
-    [datetime] $date
+    # start, end and time zone like a date property; $null: the formula has no result
+    [notion_date_page_property_structure] $date
 
     notion_formula_date($value) : base([notion_formula_type]::date)
     {
-        if (!$value)
-        {
-            $this.date = $null; return 
-        }
-        if ($value -is [datetime])
-        {
-            $this.date = $value.ToUniversalTime()
-        }
-        else
-        {
-            $this.date = [datetime]::Parse($value).ToUniversalTime()
-        }
+        $this.date = [notion_date_page_property_structure]::ConvertFromObject($value)
     }
 
     static [notion_formula_date] ConvertFromObject($Value)
@@ -81,9 +76,10 @@ class notion_formula_date : notion_formula
 
 class notion_formula_number : notion_formula
 {
-    [double] $number
+    # $null: the formula has no result
+    [Nullable[double]] $number
 
-    notion_formula_number([double]$value) : base([notion_formula_type]::number)
+    notion_formula_number($value) : base([notion_formula_type]::number)
     {
         $this.number = $value
     }
@@ -98,13 +94,33 @@ class notion_formula_string : notion_formula
 {
     [string] $string
 
-    notion_formula_string([string]$value) : base([notion_formula_type]::string)
+    notion_formula_string($value) : base([notion_formula_type]::string)
     {
-        $this.string = $value
+        # a string field turns $null into "": left unset, an empty result stays $null
+        if ($null -ne $value)
+        {
+            $this.string = $value
+        }
     }
 
     static [notion_formula_string] ConvertFromObject($Value)
     {
         return [notion_formula_string]::new($Value.string)
+    }
+}
+
+class notion_formula_unsupported : notion_formula
+# The API could not compute the result, e.g. because it depends on too many related pages.
+{
+    [object] $unsupported
+
+    notion_formula_unsupported($value) : base([notion_formula_type]::unsupported)
+    {
+        $this.unsupported = $value
+    }
+
+    static [notion_formula_unsupported] ConvertFromObject($Value)
+    {
+        return [notion_formula_unsupported]::new($Value.unsupported)
     }
 }

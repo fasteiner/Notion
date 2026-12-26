@@ -21,6 +21,7 @@ function ConvertTo-NotionFormattedDateTime
     
     .NOTES
         If the input date is already a datetime object, it is directly converted to the specified format.
+        If the input date is a string with a day only (yyyy-MM-dd), it is returned unchanged.
         If the input date is a string, the function attempts to parse it. If parsing fails, an error is logged.
         If the input type is neither string nor datetime, an error is logged and $null is returned.
     
@@ -46,6 +47,11 @@ function ConvertTo-NotionFormattedDateTime
     if ($InputDate -is [datetime])
     {
         return $InputDate.ToUniversalTime().ToString($Format)
+    }
+    # A day without a time stays this day: with a time it would be another day in most time zones
+    elseif ($InputDate -is [string] -and $InputDate -match '^\d{4}-\d{2}-\d{2}$')
+    {
+        return $InputDate
     }
     # Check if the input is a string and attempt to parse it
     elseif ($InputDate -is [string])

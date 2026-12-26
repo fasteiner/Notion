@@ -12,52 +12,27 @@ class notion_title_page_property : PagePropertiesBase
     notion_title_page_property([object]$value) : base("title")
     {
         $this.title = @()
-        if($value -is [array])
+        foreach ($item in $value)
         {
-            foreach($item in $value)
+            if ($item -is [rich_text])
             {
-                if($item -is [rich_text])
-                {
-                    $this.title += $item
-                }
-                else
-                {
-                    if($value -is [string])
-                    {
-                        $this.title += [rich_text_text]::new($value)
-                    }
-                    else
-                    {
-                        $this.title += [rich_text]::ConvertFromObject($value)
-                    }
-                }
+                $this.title += $item
             }
-        }
-        else
-        {
-            if($value -is [rich_text])
+            elseif ($item -is [string])
             {
-                $this.title += $value
+                $this.title += [rich_text_text]::new($item)
             }
             else
             {
-                if($value -is [string])
-                {
-                    $this.title += [rich_text_text]::new($value)
-                }
-                else
-                {
-                    $this.title += [rich_text]::ConvertFromObject($value)
-                }
+                $this.title += [rich_text]::ConvertFromObject($item)
             }
         }
-        
-        
     }
+
     #Methods
     add($value)
     {
-        $this.title += [rich_text]::new("text", $null, $Value)
+        $this.title += [rich_text_text]::new($value)
     }
 
     #TODO Array of rich_text?

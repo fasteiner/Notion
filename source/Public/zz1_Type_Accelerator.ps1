@@ -128,12 +128,14 @@ $ExportableTypes = @(
     [notion_relation_database_property]
     [notion_rich_text_database_property]
     [notion_rollup_database_property]
+    [notion_rollup_database_property_structure]
     [notion_select_database_property]
     [notion_status_database_property]
     [notion_status_group]
     [notion_title_database_property]
     [notion_unique_id_database_property]
     [notion_url_database_property]
+    [notion_unsupported_database_property]
 
     # PageProperties
     [PagePropertiesBase]
@@ -160,4 +162,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )

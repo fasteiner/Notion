@@ -16,7 +16,7 @@ class notion_created_time_page_property : PagePropertiesBase
     static [notion_created_time_page_property] ConvertFromObject($Value)
     {
         $created_time_obj = [notion_created_time_page_property]::new()
-        $created_time_obj.created_time = $Value.created_time
+        $created_time_obj.created_time = ConvertTo-NotionFormattedDateTime -InputDate $Value.created_time -fieldName "created_time"
         return $created_time_obj
     }
 }

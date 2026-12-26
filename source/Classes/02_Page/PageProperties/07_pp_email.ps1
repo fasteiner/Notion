@@ -9,7 +9,11 @@ class notion_email_page_property : PagePropertiesBase
         {
             throw [System.ArgumentException]::new("The email must be 200 characters or less.")
         }
-        $this.email = $email
+        # a string field turns $null into "": left unset, an empty value stays $null
+        if ($null -ne $email)
+        {
+            $this.email = $email
+        }
     }
 
     static [notion_email_page_property] ConvertFromObject($Value)

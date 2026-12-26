@@ -2,28 +2,34 @@ class notion_verification
 # https://developers.notion.com/reference/page-property-values#verification
 {
     [notion_page_verification_state] $state
+    # $null: the page is not verified
     [notion_user] $verified_by
-    [string] $date
+    # The period of the verification; $null: it does not expire, or the page is not verified
+    [notion_date_page_property_structure] $date
 
     #Constructors
-    notion_verification_page_property($Value)
+    notion_verification()
     {
-        $this.state = [Enum]::Parse([notion_page_verification_state], $Value.state)
-        $this.verified_by = [notion_user]::new($Value.verified_by)
-        $this.date = Get-Date $Value.date -Format "yyyy-MM-ddTHH:mm:ss.fffZ"
     }
 
-    notion_verification_page_property($state, $verified_by, $date)
+    notion_verification($state, $verified_by, $date)
     {
         $this.state = [Enum]::Parse([notion_page_verification_state], $state)
-        $this.verified_by = [notion_user]::new($verified_by)
-        $this.date = Get-Date $date -Format "yyyy-MM-ddTHH:mm:ss.fffZ"
+        if ($null -ne $verified_by)
+        {
+            $this.verified_by = [notion_user]::new($verified_by)
+        }
+        $this.date = [notion_date_page_property_structure]::ConvertFromObject($date)
     }
 
     #Methods
-    static [notion_verification_page_property] ConvertFromObject($Value)
+    static [notion_verification] ConvertFromObject($Value)
     {
-        return [notion_verification_page_property]::new($Value.state, $Value.verified_by, $Value.date)
+        if ($null -eq $Value)
+        {
+            return $null
+        }
+        return [notion_verification]::new($Value.state, $Value.verified_by, $Value.date)
     }
 }
 
@@ -42,6 +48,8 @@ class notion_verification_page_property : PagePropertiesBase{
 
     static [notion_verification_page_property] ConvertFromObject($Value)
     {
-        return [notion_verification_page_property]::new($Value.verification.state, $Value.verification.verified_by, $Value.verification.date)
+        $verification_obj = [notion_verification_page_property]::new()
+        $verification_obj.verification = [notion_verification]::ConvertFromObject($Value.verification)
+        return $verification_obj
     }
 }

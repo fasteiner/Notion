@@ -148,7 +148,8 @@ class notion_rollup_array: notion_rollup
 
 class notion_rollup_date: notion_rollup
 {
-    [string] $date
+    # start, end and time zone like a date property; $null: there is no date
+    [notion_date_page_property_structure] $date
 
     notion_rollup_date()
     {
@@ -157,7 +158,7 @@ class notion_rollup_date: notion_rollup
 
     notion_rollup_date($date)
     {
-        $this.date = ConvertTo-NotionFormattedDateTime -InputDate $date -fieldName "date"
+        $this.date = [notion_date_page_property_structure]::ConvertFromObject($date)
     }
 
     static [notion_rollup_date] ConvertFromObject($Value)
@@ -188,7 +189,8 @@ class notion_rollup_incomplete: notion_rollup
 
 class notion_rollup_number: notion_rollup
 {
-    [int] $number
+    # $null: there is no number
+    [Nullable[double]] $number
 
     notion_rollup_number()
     {
