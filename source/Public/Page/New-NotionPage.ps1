@@ -141,7 +141,7 @@ function New-NotionPage
         [notion_page]::ConvertFromObject($response)
         if ($blocks.Count -gt 100)
         {
-            $null = Add-NotionBlockToPage -pageID $response.id -Block ($blocks | Select-Object -Skip 100)
+            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100)
         }
     }
 }
