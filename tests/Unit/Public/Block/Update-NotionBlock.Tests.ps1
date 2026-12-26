@@ -113,6 +113,17 @@ Describe "Update-NotionBlock" {
             Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter { $body.image.caption[0].text.content -eq "Caption" }
         }
 
+        It "Should send the content of a <type> in its short form" -ForEach @(
+            @{ type = "bookmark"; content = "https://new.example"; expected = "https://new.example" }
+            @{ type = "embed"; content = "https://new.example"; expected = "https://new.example" }
+            @{ type = "table_row"; content = @("new", "b"); expected = "new" }
+        ) {
+            [notion_block]::ConvertFromObject(@{ id = "b1"; type = $type; $type = $content }) | Update-NotionBlock
+            Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {
+                ($type -eq "table_row" ? $body.$type.cells[0][0].text.content : $body.$type.url) -eq $expected -and -not $body.$type.PSObject.Properties["caption"]
+            }
+        }
+
         It "Should not delete the caption of a bookmark that was not given" {
             [notion_block]::ConvertFromObject(@{ id = "b1"; type = "bookmark"; bookmark = @{ url = "https://example.com" } }) | Update-NotionBlock
             Should -Invoke Invoke-NotionApiCall -Times 1 -Exactly -ParameterFilter {

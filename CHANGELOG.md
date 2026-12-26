@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a long message of the API. (#164)
 - A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
   `date = @{ start = '2026-01-01'; finish = '2026-02-01' }`. This goes for blocks, page properties and database properties. (#164)
+- A block whose content is only a text, such as `paragraph = 'Hello'`, is refused with a message that shows how to write it.
 - A bookmark, an embed or an equation with its content in a wrong field, and an entry of `people` or `relation` without an id,
   are an error that names the fields. (#164)
 
