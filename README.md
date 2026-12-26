@@ -16,7 +16,7 @@ Read and write [Notion](https://www.notion.com) pages, blocks and databases from
 - **Write** reports, tables, to-dos and code to a page, as blocks or as Markdown
 - **Query** a database with filters and sorts, and search the workspace
 - **Create** pages and databases, and add rows to a database
-- **Read** pages, blocks and users as objects you can filter and pipe
+- **Upload** files, and read and write comments
 - **Change, move, delete and restore** what is already there
 
 ## Your first block in a minute
@@ -55,13 +55,11 @@ Open the page: the new paragraph is at the end.
 **A report with a table**
 
 ```powershell
-$drives = Get-PSDrive -PSProvider FileSystem |
-    Select-Object -Property Name, @{ Name = 'Free GB'; Expression = { [math]::Round($_.Free / 1GB) } }
+New-NotionHeadingBlock -Level 2 -RichText "Largest processes on $(Get-Date -Format 'yyyy-MM-dd')" |
+    Add-NotionBlock -PageId $pageId
 
-Add-NotionBlock -PageId $pageId -Block @(
-    New-NotionHeadingBlock -Level 2 -Text "Disk space on $(Get-Date -Format 'yyyy-MM-dd')"
-    New-NotionTableBlock -TableData $drives -HasColumnHeader
-)
+Get-Process | Sort-Object -Property WS -Descending | Select-Object -First 5 -Property Name, Id |
+    New-NotionTableBlock | Add-NotionBlock -PageId $pageId
 ```
 
 **The open tasks of a database**
@@ -69,6 +67,14 @@ Add-NotionBlock -PageId $pageId -Block @(
 ```powershell
 $open = New-NotionFilter -Property 'Done' -Type checkbox -Operator equals -Value $false
 Get-NotionDatabaseEntry -DatabaseId $databaseId -Filter $open -Sort 'Due' -First 10
+```
+
+**A new page, or a new row**
+
+```powershell
+Get-NotionPage -PageId $pageId | New-NotionPage -Title 'Server inventory' -Icon (New-NotionEmoji -Emoji '📄')
+
+Get-NotionDatabase -DatabaseId $databaseId | New-NotionPage -Title 'New row'
 ```
 
 **A page as Markdown, and back**
@@ -79,16 +85,18 @@ Get-NotionDatabaseEntry -DatabaseId $databaseId -Filter $open -Sort 'Due' -First
 Add-NotionPageMarkdown -PageId $pageId -Markdown "## Notes`n- written by a script"
 ```
 
-**A new page below another one**
+**A picture and a comment**
 
 ```powershell
-$parent = Get-NotionPage -PageId $pageId
-New-NotionPage -Parent $parent -Title 'Server inventory' -Icon (New-NotionEmoji -Emoji '📄')
+$file = Send-NotionFile -Path ./photos/house.png
+New-NotionImageBlock -File $file | Add-NotionBlock -PageId $pageId
+
+Add-NotionComment -PageId $pageId -RichText 'The new picture is at the end.'
 ```
 
 **Try it first**
 
-Commands that change or delete something in Notion know `-WhatIf`:
+Commands that change something in Notion know `-WhatIf`, and deleting asks before it does it:
 
 ```powershell
 Remove-NotionPage -PageId $pageId -WhatIf

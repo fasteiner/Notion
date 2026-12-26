@@ -1,8 +1,29 @@
 # Moving to version 1.0
 
-Version 1.0 cleans up names and removes commands that never worked. Where possible, the old name stays as an alias.
+Version 1.0 cleans up names and removes commands that never worked. Where possible, the old name stays as an alias, so many scripts run without a change.
 
-> **Draft.** This page lists the plan. Each row is confirmed when its change is merged.
+## In short
+
+1. Replace the commands under [Removed commands](#removed-commands). They have no alias.
+2. Look for `$null` and for `[datetime]` where your script reads values, see [Changed behavior](#changed-behavior).
+3. Run commands that change something with `-WhatIf` first. Deleting asks before it does it, so a script that runs on its own needs `-Confirm:$false`.
+
+A script for version 0.14:
+
+```pwsh
+$parent = New-NotionParent -Type "page_id" -Id $pageId
+$page = New-NotionPage -parent_obj $parent -title "Report"
+Add-NotionBlockToPage -Page $page -Block (New-NotionBlock -paragraph)
+Move-NotionPageToArchive -PageId $oldPageId
+```
+
+The same for version 1.0:
+
+```powershell
+$page = Get-NotionPage -PageId $pageId | New-NotionPage -Title "Report"
+New-NotionParagraphBlock -RichText "All systems are up." | Add-NotionBlock -Page $page
+Remove-NotionPage -PageId $pageId -Confirm:$false
+```
 
 ## Renamed or merged commands
 
@@ -27,6 +48,7 @@ Version 1.0 cleans up names and removes commands that never worked. Where possib
 | `New-NotionChildPageBlock` | `New-NotionPage` |
 | `New-NotionChildDatabaseBlock` | `New-NotionDatabase` |
 | `New-NotionLinkPreviewBlock` | Nothing, Notion only returns this block |
+| `New-NotionRichText -MarkdownText`, was never finished | `Add-NotionPageMarkdown` |
 
 ## Renamed parameters
 

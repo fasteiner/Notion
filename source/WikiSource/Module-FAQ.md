@@ -38,7 +38,7 @@ Get-NotionPageChildren -PageId $pageId
 ## How do I create a page?
 
 ```powershell
-New-NotionPage -Parent (Get-NotionPage -PageId $pageId) -Title 'My new page'
+Get-NotionPage -PageId $pageId | New-NotionPage -Title 'My new page'
 ```
 
 ## How do I add content to a page?
@@ -47,7 +47,7 @@ Create the blocks, then add them:
 
 ```powershell
 Add-NotionBlock -PageId $pageId -Block @(
-    New-NotionHeadingBlock -Level 1 -Text 'Shopping'
+    New-NotionHeadingBlock -Level 1 -RichText 'Shopping'
     New-NotionToDoBlock -RichText 'Milk'
     New-NotionToDoBlock -RichText 'Bread' -Checked
 )
@@ -55,13 +55,41 @@ Add-NotionBlock -PageId $pageId -Block @(
 
 `Get-Command -Module Notion -Name New-Notion*Block` shows all kinds of blocks.
 
+## How do I put a picture or a file on a page?
+
+Upload it, then add a block for it:
+
+```powershell
+$file = Send-NotionFile -Path ./report.pdf
+New-NotionFileBlock -File $file | Add-NotionBlock -PageId $pageId
+```
+
+Add an uploaded file to a page within one hour, otherwise Notion deletes it.
+
+## Can I write Markdown instead of blocks?
+
+Yes:
+
+```powershell
+Add-NotionPageMarkdown -PageId $pageId -Markdown "# Shopping`n- [ ] Milk`n- [x] Bread"
+```
+
+`Get-NotionPageMarkdown` reads a page as Markdown, `Set-NotionPageMarkdown` replaces its whole content.
+
+## How do I write a comment?
+
+```powershell
+Add-NotionComment -PageId $pageId -RichText 'Please review.'
+```
+
+An internal connection needs the capability to insert comments.
+
 ## How do I add a row to a database?
 
 A row is a page in the database:
 
 ```powershell
-$database = Get-NotionDatabase -DatabaseId '0123456789abcdef0123456789abcdef'
-New-NotionPage -Parent $database -Title 'New row'
+Get-NotionDatabase -DatabaseId '0123456789abcdef0123456789abcdef' | New-NotionPage -Title 'New row'
 ```
 
 ## How do I read the rows of a database?
@@ -87,7 +115,7 @@ Search-Notion 'Meeting notes' -Type Page
 
 ## How do I get something back that I deleted?
 
-`Remove-NotionPage` and `Remove-NotionDatabase` move to the trash. Bring it back with `Restore-NotionPage` or `Restore-NotionDatabase`.
+`Remove-NotionPage` and `Remove-NotionDatabase` move to the trash. Bring it back with `Restore-NotionPage` or `Restore-NotionDatabase`. This does not work for comments and for the columns of a database.
 
 ## The API can do more than the module. What now?
 
