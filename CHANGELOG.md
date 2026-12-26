@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+- `New-NotionFile` accepts `-Url` together with `-Caption` and `-ExpiryTime`, takes type, name and address by position, and no longer needs an expiry time for a file hosted by Notion.
 
 ### Changed
 
