@@ -80,6 +80,7 @@ function New-NotionPage
         [object]$Cover,
 
         [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
+        [AllowEmptyString()]
         [object[]]$Title
     )
 
