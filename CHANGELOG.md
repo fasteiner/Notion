@@ -344,7 +344,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 
-- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
+- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children, 500 KB) and sends more in several requests. If one fails, an error says what was added.
+- `New-NotionTableBlock` reads a column named `Keys` correctly.
 - Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.
