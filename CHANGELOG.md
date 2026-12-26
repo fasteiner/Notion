@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   makes sure that a class has its page and that the diagram shows all properties.
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
+- `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
+  pages in a data source, `New-NotionParent` takes the type `data_source_id` (#81)
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
 - `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
   shows at a column.
