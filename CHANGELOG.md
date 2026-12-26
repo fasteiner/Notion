@@ -5,6 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
+
 ### Changed
 
 - **Documentation:** README, start page, questions and answers and the help topic `about_Notion` are
