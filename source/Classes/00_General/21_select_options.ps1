@@ -32,8 +32,8 @@ class notion_select_option : notion_select
         }
         [notion_option_reader]::Validate($Value)
         $option = [notion_select_option]::new()
-        $option.id = $Value.id
-        $option.name = $Value.name
+        $option.id = $Value.id ?? [NullString]::Value
+        $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
         $option.description = [notion_option_reader]::ReadDescription($Value)
         return $option
@@ -52,8 +52,8 @@ class notion_multi_select_option : notion_multi_select_item
         }
         [notion_option_reader]::Validate($Value)
         $option = [notion_multi_select_option]::new()
-        $option.id = $Value.id
-        $option.name = $Value.name
+        $option.id = $Value.id ?? [NullString]::Value
+        $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
         $option.description = [notion_option_reader]::ReadDescription($Value)
         return $option
@@ -63,40 +63,24 @@ class notion_multi_select_option : notion_multi_select_item
 class notion_status_option : notion_status
 {
     [object] $description
+    # The name of the group: To-do, In progress or Complete. $null: it is not known.
+    [object] $group
+    # The group in Notion, to notice a change
+    hidden [object] $read_group
 
     static [notion_status_option] ConvertFromObject($Value)
-    {
-        return [notion_status_option]::Create($Value, $Value.group)
-    }
-
-    # $group is the name of the group: To-do, In progress or Complete
-    static [notion_status_option] Create($Value, [string] $group)
     {
         if ($Value -is [notion_status_option])
         {
             return $Value
         }
         [notion_option_reader]::Validate($Value)
-        $option = $null
-        if ($group)
-        {
-            $option = [notion_status_group_option]::new()
-            $option.group = $group
-        }
-        else
-        {
-            $option = [notion_status_option]::new()
-        }
-        $option.id = $Value.id
-        $option.name = $Value.name
+        $option = [notion_status_option]::new()
+        $option.id = $Value.id ?? [NullString]::Value
+        $option.name = $Value.name ?? [NullString]::Value
         $option.color = $Value.color ?? "default"
         $option.description = [notion_option_reader]::ReadDescription($Value)
+        $option.group = $Value.group
         return $option
     }
-}
-
-# A class of its own, because Notion refuses "group": null
-class notion_status_group_option : notion_status_option
-{
-    [string] $group
 }

@@ -77,7 +77,6 @@ $ExportableTypes = @(
     [notion_select_option]
     [notion_multi_select_option]
     [notion_status_option]
-    [notion_status_group_option]
     [notion_section_unfurl_attribute]
     [notion_status]
     [notion_sub_type_child_unfurl_attribute]

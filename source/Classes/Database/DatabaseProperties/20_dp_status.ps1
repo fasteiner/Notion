@@ -58,38 +58,26 @@ class notion_status_database_property_structure
 
     add($name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The status property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "status")
         $this.options += [notion_status]::new($name)
     }
 
     add($color = [notion_color]::default, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The status property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "status")
         $this.options += [notion_status]::new($color, $name)
     }
 
     add($color = [notion_color]::default, $id, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The status property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "status")
         $this.options += [notion_status]::new($color, $id, $name)
     }
 
     # Adds an option with all its fields, for example @{ name = "High"; color = "red"; description = "Do it now" }
     [void] addOption($option)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The status property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "status")
         $this.options += [notion_status_option]::ConvertFromObject($option)
     }
 
@@ -105,9 +93,15 @@ class notion_status_database_property_structure
         $notion_status_database_property_structure_obj.default_option = $Value.default_option
         $notion_status_database_property_structure_obj.options = @(foreach ($option in $Value.options)
             {
+                $converted = [notion_status_option]::ConvertFromObject($option)
                 # Notion lists the options in the groups; a request names the group in the option
-                $group = $option.group ?? @($Value.groups).Where({ $option.id -and $option.id -in $_.option_ids }, "First").name
-                [notion_status_option]::Create($option, $group)
+                $group = @($Value.groups).Where({ $converted.id -and $converted.id -in $_.option_ids }, "First").name
+                if ($group)
+                {
+                    $converted.read_group = $group
+                    $converted.group ??= $group
+                }
+                $converted
             })
         $notion_status_database_property_structure_obj.groups = $Value.groups.ForEach({ [notion_status_group]::ConvertFromObject($_) })
         return $notion_status_database_property_structure_obj

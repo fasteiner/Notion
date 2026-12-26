@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the options in the definition of a database are `notion_select_option`, `notion_multi_select_option` and
+  `notion_status_option`, derived from the old classes. An option without an id and a name throws.
+- Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - `[notion_block]::ConvertFromObject()` throws when the input has no `type`, and leaves missing metadata empty.

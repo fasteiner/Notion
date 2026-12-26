@@ -16,20 +16,14 @@ class notion_multi_select_database_property_structure
 
     add($color, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The multi_select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "multi_select")
         $this.options += [notion_multi_select_item]::new([Enum]::Parse([notion_property_color], $color), $name)
     }
 
     # Adds an option with all its fields, for example @{ name = "High"; color = "red"; description = "Do it now" }
     [void] addOption($option)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The multi_select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "multi_select")
         $this.options += [notion_multi_select_option]::ConvertFromObject($option)
     }
 

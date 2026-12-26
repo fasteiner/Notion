@@ -19,7 +19,7 @@ BeforeDiscovery {
         @{ Type = 'rollup'; Value = '{"relation_property_id":"proj","relation_property_name":"Projects","rollup_property_id":"estM","rollup_property_name":"Estimate","function":"sum"}'; Request = '{"relation_property_name":"Projects","rollup_property_name":"Estimate","function":"sum"}' }
         @{ Type = 'select'; Value = "{`"options`":[$option]}"; Request = "{`"options`":[$sent]}" }
         @{ Type = 'select'; Value = '{"options":[]}'; Request = '{"options":[]}' }
-        @{ Type = 'status'; Value = "{`"options`":[$option],`"groups`":[{`"id`":`"g1`",`"name`":`"To-do`",`"color`":`"gray`",`"option_ids`":[`"o1`"]}]}"; Request = "{`"options`":[$($sent -replace '}$', ',"group":"To-do"}')]}" }
+        @{ Type = 'status'; Value = "{`"options`":[$option],`"groups`":[{`"id`":`"g1`",`"name`":`"To-do`",`"color`":`"gray`",`"option_ids`":[`"o1`"]}]}"; Request = "{`"options`":[$sent]}" }
         @{ Type = 'unique_id'; Value = '{"prefix":"TASK"}'; Request = '{"prefix":"TASK"}' }
         @{ Type = 'unique_id'; Value = '{"prefix":null}'; Request = '{"prefix":null}' }
     ) + $emptyTypes.ForEach({ @{ Type = $_; Value = '{}'; Request = '{}' } })

@@ -21,38 +21,26 @@ class notion_select_database_property_structure
 
     add($name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($name)
     }
 
     add($color = [notion_color]::default, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($color, $name)
     }
 
     add($color = [notion_color]::default, $id, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($color, $id, $name)
     }
 
     # Adds an option with all its fields, for example @{ name = "High"; color = "red"; description = "Do it now" }
     [void] addOption($option)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select_option]::ConvertFromObject($option)
     }
 

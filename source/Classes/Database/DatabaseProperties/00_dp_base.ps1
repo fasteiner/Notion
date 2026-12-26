@@ -99,6 +99,15 @@ class DatabasePropertiesBase
         }
     }
 
+    # Throws if there is no room for another option
+    hidden static [void] AssertOptionLimit($options, [string] $type)
+    {
+        if ($options.Count -ge 1000)
+        {
+            throw [System.ArgumentException]::new("A $type property takes up to 1000 options.")
+        }
+    }
+
     # The API refuses an id and a group that are null.
     hidden static [hashtable] GetOptionsRequest($options)
     {
@@ -110,7 +119,8 @@ class DatabasePropertiesBase
                     {
                         $request.id = $option.id
                     }
-                    if ($option.group)
+                    # An existing option keeps its group without it. Groups can be renamed, requests know only the original names.
+                    if ($option.group -and (-not $option.id -or $option.group -cne $option.read_group))
                     {
                         $request.group = $option.group
                     }

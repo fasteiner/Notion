@@ -93,16 +93,10 @@ Describe "Fields of database properties" {
             $status.status.options[0].group | Should -Be "In progress"
         }
 
-        It "sends no group for an option without one, because Notion refuses null" {
-            $sent = Get-Sent $status
-            $sent.status.options[0].group | Should -Be "In progress"
-            $sent.status.options[1].ContainsKey("group") | Should -BeFalse
-        }
-
         It "adds an option to a group" {
             $property = [notion_status_database_property]::new()
             $property.addOption(@{ name = "Shipped"; group = "Complete" })
-            (Get-Sent $property).status.options[0].group | Should -Be "Complete"
+            $property.ToRequest().status.options[0].group | Should -Be "Complete"
         }
     }
 }
@@ -129,14 +123,35 @@ Describe "Descriptions and groups in a request" {
         $properties = [notion_databaseproperties]::ConvertFromObject(($json | ConvertFrom-Json))
     }
 
-    It "sends the descriptions and the group, and nothing for what is empty" {
+    It "sends the descriptions, and nothing for what is empty" {
         $request = $properties.ToRequest().Column
         $request.description | Should -Be "about"
         $request.status.Keys | Should -Be "options"
         $request.status.options[0].description | Should -Be "first"
-        $request.status.options[0].group | Should -Be "Complete"
         $request.status.options[1].Keys | Should -Not -Contain "description"
-        $request.status.options[1].Keys | Should -Not -Contain "group"
+    }
+
+    It "sends the group of an existing option only if it was changed, because groups can have other names in Notion" {
+        $properties["Column"].status.options[1].group = "In progress"
+        $request = $properties.ToRequest().Column
+        $request.status.options[0].Keys | Should -Not -Contain "group"
+        $request.status.options[1].group | Should -Be "In progress"
+    }
+
+    It "sends no description if the caller gave none, because null would delete the one in Notion" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{
+                Estimate = @{ type = "number"; number = @{ format = "euro" } }
+                Priority = @{ type = "select"; select = @{ options = @(@{ name = "High" }) } }
+            })
+        $request = $properties.ToRequest()
+        $request.Estimate.Keys | Should -Be "number"
+        ($request.Priority.select.options[0].Keys | Sort-Object) -join "," | Should -Be "color,name"
+    }
+
+    It "takes up to 1000 options for <_>" -ForEach "select", "multi_select", "status" {
+        $property = InModuleScope $moduleName -Parameters @{ Type = $_ } { ("notion_$($Type)_database_property" -as [type])::new() }
+        1..1000 | ForEach-Object { $property.addOption(@{ name = "o$_" }) }
+        { $property.addOption(@{ name = "one too many" }) } | Should -Throw "*1000 options*"
     }
 
     It "removes a description that was set to an empty text" {
