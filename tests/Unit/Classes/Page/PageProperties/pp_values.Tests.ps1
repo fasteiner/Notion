@@ -166,14 +166,43 @@ Describe 'Page properties' {
     }
 }
 
+Describe 'The start of a date' {
+    It 'is <Expected> for <Case>' -ForEach @(
+        @{ Case = 'a day'; Value = '2026-09-15'; Expected = '2026-09-15' }
+        @{ Case = 'a time in UTC'; Value = '2026-09-15T09:00:00.000Z'; Expected = '2026-09-15T09:00:00.000Z' }
+        @{ Case = 'a time with an offset'; Value = '2026-09-15T09:00:00.000+02:00'; Expected = '2026-09-15T09:00:00.000+02:00' }
+        @{ Case = '[datetime] in UTC'; Value = [datetime]::new(2026, 9, 15, 9, 0, 0, [DateTimeKind]::Utc); Expected = '2026-09-15T09:00:00.000Z' }
+        @{ Case = '[DateTimeOffset]'; Value = [System.DateTimeOffset]::new(2026, 9, 15, 9, 0, 0, [timespan]::FromHours(-7)); Expected = '2026-09-15T09:00:00.000-07:00' }
+        @{ Case = '[datetime] in a time zone'; Value = [datetime]::new(2026, 9, 15, 9, 0, 0); Zone = 'Europe/Vienna'; Expected = '2026-09-15T09:00:00.000' }
+        @{ Case = 'a text in a time zone'; Value = '2026-09-15T09:00:00'; Zone = 'Europe/Vienna'; Expected = '2026-09-15T09:00:00' }
+    ) {
+        $date = [notion_date_page_property_structure]::new($Value, $null, $Zone)
+        $date.start | Should -BeExactly $Expected
+    }
+
+    It 'is the local time for <Case> without a time zone' -ForEach @(
+        @{ Case = '[datetime]'; Value = [datetime]::new(2026, 9, 15, 9, 0, 0) }
+        @{ Case = 'a text'; Value = '2026-09-15T09:00:00' }
+    ) {
+        $local = [datetime]::new(2026, 9, 15, 9, 0, 0, [DateTimeKind]::Local).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+        [notion_date_page_property_structure]::new($Value, $null).start | Should -BeExactly $local
+    }
+}
+
 Describe 'A date that is none' {
     It 'is refused: <Case>' -ForEach @(
         @{ Case = 'start'; Arguments = 'soon', $null }
         @{ Case = 'end'; Arguments = '2026-09-15', 'later' }
         @{ Case = 'start in a time zone'; Arguments = 'soon', $null, 'Europe/Vienna' }
+        @{ Case = 'a day in a time zone'; Arguments = '2026-09-15', $null, 'Europe/Vienna' }
+        @{ Case = 'an offset in a time zone'; Arguments = '2026-09-15T09:00:00+02:00', $null, 'Europe/Vienna' }
+        @{ Case = '[DateTimeOffset] in a time zone'; Arguments = [System.DateTimeOffset]::new(2026, 9, 15, 9, 0, 0, [timespan]::Zero), $null, 'Europe/Vienna' }
+        @{ Case = 'a day that does not exist'; Arguments = '2026-02-30', $null }
+        @{ Case = 'a day in another notation'; Arguments = '09/15/2026', $null }
+        @{ Case = 'a number'; Arguments = 5, $null }
         @{ Case = 'no start'; Arguments = $null, '2026-09-15' }
     ) {
-        { [notion_date_page_property]::new.Invoke($Arguments) } | Should -Throw '*is no date*'
+        { [notion_date_page_property]::new.Invoke($Arguments) } | Should -Throw '*of the date is*'
     }
 }
 

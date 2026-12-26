@@ -90,7 +90,14 @@ function Edit-NotionDatabase
             $changes = [notion_databaseproperties]::new()
             try
             {
+                # Everything is converted before the first question: a wrong value changes nothing.
                 $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
+                $skipped = $converted.GetSkipped()
+                $entries = @(foreach ($entry in $converted.GetEnumerator())
+                    {
+                        $value = $null -eq $entry.Value ? $null : [DatabasePropertiesBase]::ConvertFromObject($entry.Value)
+                        [PSCustomObject]@{ Key = $entry.Key; Value = $value }
+                    })
             }
             catch
             {
@@ -99,12 +106,11 @@ function Edit-NotionDatabase
                         'InvalidDatabaseProperty', [System.Management.Automation.ErrorCategory]::InvalidData, $Properties))
                 return
             }
-            $skipped = $converted.GetSkipped()
             if ($skipped)
             {
                 Write-Warning "These properties cannot be changed with the API and are left as they are: $($skipped -join ', ')"
             }
-            foreach ($entry in $converted.GetEnumerator())
+            foreach ($entry in $entries)
             {
                 if ($null -ne $entry.Value)
                 {

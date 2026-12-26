@@ -1,10 +1,10 @@
 class notion_multi_select_database_property_structure
 {
+    # $null: not given, Notion keeps the options it has. An empty list removes them.
     [notion_multi_select_item[]] $options
 
     notion_multi_select_database_property_structure()
     {
-        $this.options = @()
     }
 
     
@@ -31,7 +31,10 @@ class notion_multi_select_database_property_structure
     {
         Write-Verbose "[notion_multi_select_database_property_structure]::ConvertFromObject($($Value | ConvertTo-Json -Depth 20))"
         $notion_multi_select_database_property_structure_obj = [notion_multi_select_database_property_structure]::new()
-        $notion_multi_select_database_property_structure_obj.options = $Value.options.ForEach({ [notion_multi_select_option]::ConvertFromObject($_) })
+        if ($null -ne $Value.options)
+        {
+            $notion_multi_select_database_property_structure_obj.options = @(foreach ($option in $Value.options) { [notion_multi_select_option]::ConvertFromObject($option) })
+        }
         return $notion_multi_select_database_property_structure_obj
     }
 

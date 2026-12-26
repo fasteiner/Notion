@@ -94,6 +94,28 @@ Describe 'Edit-NotionDatabase' {
             Should -BeExactly '{"properties":{"Price":{"number":{"format":"euro"}}}}'
     }
 
+    It 'Should change nothing when a value set into properties that were read is wrong' {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Old = @{ id = 'a'; type = 'date'; date = @{} } })
+        $properties['New'] = @{ type = 'numbr' }
+        $properties['Old'] = $null
+
+        Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable errors -Properties $properties |
+            Should -BeNullOrEmpty
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+        $errors[-1].FullyQualifiedErrorId | Should -Be 'InvalidDatabaseProperty,Edit-NotionDatabase'
+    }
+
+    It 'Should keep the options of a column it renames' {
+        Add-NotionTestResponse -Body $response
+
+        $null = Edit-NotionDatabase -DatabaseId $databaseId -Properties @{ Priority = @{ type = 'select'; name = 'Prio' } }
+
+        $sent = (Get-NotionTestRequest).Text | ConvertFrom-Json -AsHashtable
+        $sent.properties.Priority.name | Should -Be 'Prio'
+        $sent.properties.Priority.select.ContainsKey('options') | Should -BeFalse
+    }
+
     It 'Should change nothing when a property is wrong' {
         { Edit-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop -Properties @{ Price = @{ type = 'number' } } } |
             Should -Throw -ErrorId 'InvalidDatabaseProperty,Edit-NotionDatabase'

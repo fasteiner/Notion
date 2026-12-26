@@ -44,7 +44,8 @@ class notion_pageproperties : hashtable
     # The properties by name. A value set with [] can still be a plain object.
     hidden [System.Collections.Specialized.OrderedDictionary] GetConverted()
     {
-        $converted = [ordered]@{}
+        # The names of two columns can differ only in case.
+        $converted = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         foreach ($entry in ([hashtable]$this).GetEnumerator())
         {
             if ($null -eq $entry.Value)
@@ -60,7 +61,7 @@ class notion_pageproperties : hashtable
     # and without the properties of GetSkipped(). Do not remove the null values: they clear a field.
     [hashtable] ToRequest()
     {
-        $request = @{}
+        $request = [hashtable]::new([System.StringComparer]::Ordinal)
         foreach ($entry in $this.GetConverted().GetEnumerator())
         {
             if (-not $entry.Value.IsReadOnly() -and $entry.Value.CanWrite())

@@ -31,6 +31,7 @@ class notion_status_group
 
 class notion_status_database_property_structure 
 {
+    # $null: not given, Notion keeps the options it has. An empty list removes them.
     [notion_status[]] $options
     [notion_status_group[]] $groups
     # The name of the option that a new page gets. Read only: Notion ignores it in requests.
@@ -38,7 +39,6 @@ class notion_status_database_property_structure
 
     notion_status_database_property_structure()
     {
-        $this.options = @()
         $this.groups = @()
     }
 
@@ -83,26 +83,26 @@ class notion_status_database_property_structure
 
     static [notion_status_database_property_structure] ConvertFromObject($Value)
     {
-        if (-not $Value) {
-            throw [System.ArgumentNullException]::new("Value cannot be null.")
-        }
         if ($Value -is [notion_status_database_property_structure]) {
             return $Value
         }
         $notion_status_database_property_structure_obj = [notion_status_database_property_structure]::new()
         $notion_status_database_property_structure_obj.default_option = $Value.default_option
-        $notion_status_database_property_structure_obj.options = @(foreach ($option in $Value.options)
-            {
-                $converted = [notion_status_option]::ConvertFromObject($option)
-                # Notion lists the options in the groups; a request names the group in the option
-                $group = @($Value.groups).Where({ $converted.id -and $converted.id -in $_.option_ids }, "First").name
-                if ($group)
+        if ($null -ne $Value.options)
+        {
+            $notion_status_database_property_structure_obj.options = @(foreach ($option in $Value.options)
                 {
-                    $converted.read_group = $group
-                    $converted.group ??= $group
-                }
-                $converted
-            })
+                    $converted = [notion_status_option]::ConvertFromObject($option)
+                    # Notion lists the options in the groups; a request names the group in the option
+                    $group = @($Value.groups).Where({ $converted.id -and $converted.id -in $_.option_ids }, "First").name
+                    if ($group)
+                    {
+                        $converted.read_group = $group
+                        $converted.group ??= $group
+                    }
+                    $converted
+                })
+        }
         $notion_status_database_property_structure_obj.groups = $Value.groups.ForEach({ [notion_status_group]::ConvertFromObject($_) })
         return $notion_status_database_property_structure_obj
     }

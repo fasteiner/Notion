@@ -145,7 +145,7 @@ Describe "Descriptions and groups in a request" {
             })
         $request = $properties.ToRequest()
         $request.Estimate.Keys | Should -Be "number"
-        ($request.Priority.select.options[0].Keys | Sort-Object) -join "," | Should -Be "color,name"
+        ($request.Priority.select.options[0].Keys | Sort-Object) -join "," | Should -Be "name"
     }
 
     It "takes up to 1000 options for <_>" -ForEach "select", "multi_select", "status" {
@@ -169,6 +169,18 @@ Describe "Descriptions and groups in a request" {
         $option = $properties.ToRequest().Column.$_.options[0]
         $option.ContainsKey("description") | Should -BeTrue
         $null -eq $option.description | Should -BeTrue
+    }
+
+    It "sends for an option of <_> only what was given, because Notion keeps the rest" -ForEach "select", "multi_select", "status" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Column = @{ type = $_; $_ = @{ options = @(@{ name = "A" }, @{ id = "o1" }) } } })
+        $options = $properties.ToRequest().Column.$_.options
+        $options[0].Keys | Should -Be "name"
+        $options[1].Keys | Should -Be "id"
+    }
+
+    It "sends no list of options for <_> when none was given, because an empty list removes all options" -ForEach "select", "multi_select", "status" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Column = @{ type = $_; $_ = @{} } })
+        $properties.ToRequest().Column.$_.Count | Should -Be 0
     }
 
     It "does not send <_>, the API refuses it" -ForEach "location", "last_visited_time" {

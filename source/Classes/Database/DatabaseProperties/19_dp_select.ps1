@@ -1,10 +1,10 @@
 class notion_select_database_property_structure
 {
+    # $null: not given, Notion keeps the options it has. An empty list removes them.
     [notion_select[]] $options
 
     notion_select_database_property_structure()
     {
-        $this.options = @()
     }
 
     notion_select_database_property_structure($name)
@@ -47,7 +47,10 @@ class notion_select_database_property_structure
     static [notion_select_database_property_structure] ConvertFromObject($Value)
     {
         $notion_select_database_property_structure_obj = [notion_select_database_property_structure]::new()
-        $notion_select_database_property_structure_obj.options = $Value.options.ForEach({ [notion_select_option]::ConvertFromObject($_) })
+        if ($null -ne $Value.options)
+        {
+            $notion_select_database_property_structure_obj.options = @(foreach ($option in $Value.options) { [notion_select_option]::ConvertFromObject($option) })
+        }
         return $notion_select_database_property_structure_obj
     }
 }

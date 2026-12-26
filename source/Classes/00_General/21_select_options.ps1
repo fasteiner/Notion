@@ -30,7 +30,7 @@ class notion_select_option : notion_select
         $option = [notion_select_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
-        $option.color = $Value.color ?? "default"
+        $option.color = $Value.color
         $option.description = $Value.description
         return $option
     }
@@ -50,7 +50,7 @@ class notion_multi_select_option : notion_multi_select_item
         $option = [notion_multi_select_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
-        $option.color = $Value.color ?? "default"
+        $option.color = $Value.color
         $option.description = $Value.description
         return $option
     }
@@ -75,7 +75,7 @@ class notion_status_option : notion_status
         $option = [notion_status_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
-        $option.color = $Value.color ?? "default"
+        $option.color = $Value.color
         $option.description = $Value.description
         $option.group = $Value.group
         return $option
