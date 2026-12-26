@@ -77,6 +77,19 @@ Describe "rich_text" {
             [notion_annotation]::new(@{ bold = $true }).color | Should -Be "default"
             [notion_annotation]::ConvertFromObject(@{ bold = $true }).color | Should -Be "default"
         }
+
+        It "Should set the named formats" {
+            [notion_annotation]::new("bold").bold | Should -BeTrue
+            $annotation = [notion_annotation]::new(@("Italic", "code"))
+            $annotation.italic | Should -BeTrue
+            $annotation.code | Should -BeTrue
+            $annotation.bold | Should -BeFalse
+            [rich_text_text]::new("a", "bold").annotations.bold | Should -BeTrue
+        }
+
+        It "Should throw for an unknown name" {
+            { [notion_annotation]::new("bald") } | Should -Throw "*bald*"
+        }
     }
 
     Context "ToRequest" {
@@ -107,45 +120,21 @@ Describe "rich_text" {
             [rich_text_text]::new("a", $null, "https://example.com").ToRequest().text.link.url | Should -Be "https://example.com"
         }
 
+        It "Should not send a link that was removed" {
+            $value = '{"type":"text","text":{"content":"a","link":{"url":"https://example.com"}},"plain_text":"a","href":"https://example.com"}' | ConvertFrom-Json
+            $text = [rich_text]::ConvertFromObject($value)
+
+            $text.text.link = $null
+
+            ConvertTo-RequestJson $text | Should -BeExactly '{"type":"text","text":{"content":"a"}}'
+        }
+
         It "Should send an equation" {
             ConvertTo-RequestJson ([rich_text_equation]::new("E = mc^2")) | Should -BeExactly '{"type":"equation","equation":{"expression":"E = mc^2"}}'
         }
 
         It "Should send plain_text when there is no content object" {
             ConvertTo-RequestJson ([rich_text]::new("text", $null, "a")) | Should -BeExactly '{"type":"text","text":{"content":"a"}}'
-        }
-    }
-
-    Context "ConvertFromMarkdown" {
-        It "Should create sendable text objects with annotations" {
-            $texts = [rich_text]::ConvertFromMarkdown("a **b** *c* ``d``")
-
-            $texts.ForEach({ $_.GetType().Name }) | Select-Object -Unique | Should -Be "rich_text_text"
-            $texts.text.content | Should -Be @("a ", "b", " ", "c", " ", "d")
-            $texts[1].annotations.bold | Should -BeTrue
-            $texts[3].annotations.italic | Should -BeTrue
-            $texts[5].annotations.code | Should -BeTrue
-        }
-
-        It "Should create a link" {
-            $text = [rich_text]::ConvertFromMarkdown("[Notion](https://notion.com)")
-
-            $text.text.content | Should -Be "Notion"
-            $text.href | Should -Be "https://notion.com"
-        }
-
-        It "Should create an equation" {
-            [rich_text]::ConvertFromMarkdown('$$E = mc^2$$').equation.expression | Should -Be "E = mc^2"
-        }
-
-        It "Should create a user mention from an id" {
-            $texts = [rich_text]::ConvertFromMarkdown("Hi @b2e19928-b427-4aad-9a9d-fde65479b1d9")
-
-            $texts[1].mention.user.id | Should -Be "b2e19928-b427-4aad-9a9d-fde65479b1d9"
-        }
-
-        It "Should not lose a character of <_>" -ForEach @('5 * 3 $ [x] ` @', "mail a@example.com", "two`nlines", "@name") {
-            ([rich_text]::ConvertFromMarkdown($_).plain_text -join "") | Should -BeExactly $_
         }
     }
 }

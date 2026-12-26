@@ -92,9 +92,26 @@ Describe "rich_text_mention" {
             ([datetimeoffset]$text.mention.date.start).UtcDateTime | Should -Be ([datetime]::new(2022, 12, 16, 9, 30, 0, [DateTimeKind]::Utc))
         }
 
-        It "Should create a day from a date and a moment from a date with time" {
-            [rich_text_mention_date]::new([datetime]::new(2026, 1, 2)).date.start | Should -BeExactly "2026-01-02"
-            [rich_text_mention_date]::new([datetime]::new(2026, 1, 2, 3, 4, 5, [DateTimeKind]::Utc)).date.start | Should -BeExactly "2026-01-02T03:04:05.000Z"
+        It "Should use the same class as a date property" {
+            [rich_text_mention_date]::new("2026-01-02").date | Should -BeOfType "notion_date_page_property_structure"
+        }
+
+        It "Should create a day from text and a moment from a date" {
+            [rich_text_mention_date]::new("2026-01-02").date.start | Should -BeExactly "2026-01-02"
+            [rich_text_mention_date]::new([datetime]::new(2026, 1, 2, 0, 0, 0, [DateTimeKind]::Utc)).date.start | Should -BeExactly "2026-01-02T00:00:00.000Z"
+        }
+
+        It "Should send no offset together with a time zone" {
+            $start = [datetime]::new(2026, 1, 2, 3, 4, 5, [DateTimeKind]::Utc)
+
+            $request = [rich_text_mention]::new([rich_text_mention_date]::new($start, $null, "Europe/Vienna")).ToRequest()
+
+            $request.mention.date.start | Should -BeExactly "2026-01-02T03:04:05.000"
+            $request.mention.date.time_zone | Should -Be "Europe/Vienna"
+        }
+
+        It "Should throw for text that is no date" {
+            { [rich_text_mention_date]::new("tomorrow") } | Should -Throw "*tomorrow*"
         }
     }
 
@@ -152,6 +169,24 @@ Describe "rich_text_mention" {
             $request.type | Should -Be "text"
             $request.text | ConvertTo-Json -Compress | Should -BeExactly '{"content":"shown","link":{"url":"https://example.com"}}'
             $request.annotations.italic | Should -BeTrue
+        }
+
+        It "Should send the address of a link preview that was created with new()" {
+            $request = [rich_text_mention]::new([rich_text_mention_link_preview]::new("https://example.com")).ToRequest()
+
+            $request | ConvertTo-Json -Depth 5 -Compress | Should -BeExactly '{"type":"text","text":{"content":"https://example.com","link":{"url":"https://example.com"}}}'
+        }
+
+        It "Should be used by blocks, so that an unknown mention does not stop the request" {
+            $mention = New-ApiMention -Type "brand_new" -Content '{"answer":42}' -PlainText "shown"
+            $block = [notion_paragraph_block]::new($mention)
+            $code = [notion_code_block]::new("x", $mention, "json")
+            $row = [notion_table_row_block]::new(@([rich_text]::ConvertFromObject($mention), "b"))
+
+            $block.ToRequest().paragraph.rich_text[0].text.content | Should -Be "shown"
+            $code.ToRequest().code.caption[0].text.content | Should -Be "shown"
+            $row.ToRequest().table_row.cells[0][0].text.content | Should -Be "shown"
+            @($block, $code, $row).ForEach({ $_.ToRequest() }) | ConvertTo-Json -Depth 20 | Should -Not -Match "raw|plain_text|href"
         }
     }
 

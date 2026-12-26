@@ -28,7 +28,7 @@ class notion_page
     {
         $this.id = [guid]::NewGuid().ToString()
         $this.created_time = [datetime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
-        $this.properties = [notion_title_page_property]::new($title)
+        $this.properties.Add("title", [notion_title_page_property]::new($title))
     }
 
 

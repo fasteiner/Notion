@@ -2,37 +2,31 @@ function New-NotionTableOfContentsBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion table of contents block object.
+        Creates a table of contents block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_table_of_contents_block class.
-        You can create a table of contents block with a specific color or use the default color.
+        Creates the object of a table of contents block. Notion fills it with the headings of the page.
 
     .PARAMETER Color
-        The color for the table of contents block. Default is "default".
+        The color of the text or its background.
 
     .EXAMPLE
-        New-NotionTableOfContentsBlock
+        New-NotionTableOfContentsBlock -Color gray
 
-    .EXAMPLE
-        New-NotionTableOfContentsBlock -Color "gray"
+        Creates a gray table of contents.
 
     .OUTPUTS
         notion_table_of_contents_block
+
+    .LINK
+        https://developers.notion.com/reference/block#table-of-contents
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding()]
+    [OutputType([notion_table_of_contents_block])]
     param (
-        [Parameter(ParameterSetName = 'WithColor')]
-        $Color = "default"
+        [Parameter(Position = 0)]
+        [notion_color]$Color = [notion_color]::default
     )
 
-    if ($PSCmdlet.ParameterSetName -eq 'WithColor')
-    {
-        $obj = [notion_table_of_contents_block]::new($Color)
-    }
-    else
-    {
-        $obj = [notion_table_of_contents_block]::new()
-    }
-    return $obj
+    [notion_table_of_contents_block]::new($Color)
 }

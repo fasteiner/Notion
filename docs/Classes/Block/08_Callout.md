@@ -7,7 +7,7 @@ classDiagram
     class callout_structure {
             [notion_blocktype] $type = "callout"
             [rich_text[]] $rich_text
-            [notion_emoji] $icon
+            [notion_icon] $icon
             [notion_color] $color = "default"
             ConvertFromObject()
         }

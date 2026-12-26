@@ -1,28 +1,40 @@
 name: 🔍 Build & Verify
-on: [
-  pull_request
-]
+
+# Runs on every pull request, and as the gate of publish.yml: nothing is published before these
+# jobs are green. No secret is needed: the tests answer for Notion themselves.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: pwsh
+
 jobs:
   test:
-    name: 🌿 Branch Verify
-    runs-on: ubuntu-latest
+    name: 🌿 Verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-    
       - name: 📤 Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # Required for GitVersion
+          persist-credentials: false
+
       - name: Install GitVersion
-        uses: GitTools/actions/gitversion/setup@v0
+        uses: GitTools/actions/gitversion/setup@26a89e5dd4fa9ba66a853e04706ba52755ca4057 # v3.1.1
         with:
-          versionSpec: '5.x'
-      - name: 🧪 build
-        env:
-          NOTION_BEARER_TOKEN: ${{ secrets.NOTION_BEARER_TOKEN }}
-          TEST_PAGE_BLOCK: ${{ vars.TEST_PAGE_BLOCK }}
-          TEST_PAGE_PAGE_PROPERTIES: ${{ vars.TEST_PAGE_PAGE_PROPERTIES }}
-        run: |
-          ./build.ps1 -ResolveDependency -UseModuleFast
+          versionSpec: '5.12.x'
+
+      - name: 🧪 Build and test
+        # A PowerShell of its own: the runner sets $ErrorActionPreference to 'stop' in the first one,
+        # and the tests expect what a user has.
+        run: pwsh -NoProfile -Command "./build.ps1 -ResolveDependency -Tasks build, test"

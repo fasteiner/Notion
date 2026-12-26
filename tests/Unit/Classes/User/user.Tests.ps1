@@ -120,5 +120,27 @@ Describe "notion_user class" {
             $user.name      | Should -Be "BotUser"
             $user.avatar_url | Should -Be "http://bot"
         }
+
+        It "Reads the mail address of a person" {
+            $json = '{"object":"user","id":"d40e767c","type":"person","name":"Alex","avatar_url":null,"person":{"email":"alex@example.com"}}'
+            $user = [notion_user]::ConvertFromObject(($json | ConvertFrom-Json))
+            $user | Should -BeOfType notion_people_user
+            $user.person.email | Should -Be "alex@example.com"
+            $null -eq $user.avatar_url | Should -BeTrue
+        }
+
+        It "Reads the owner and the workspace of a bot" {
+            $json = '{"object":"user","id":"9a3b5ae0","type":"bot","name":"Helper","bot":{"owner":{"type":"workspace","workspace":true},"workspace_name":"Example"}}'
+            $user = [notion_user]::ConvertFromObject(($json | ConvertFrom-Json))
+            $user | Should -BeOfType notion_bot_user
+            $user.bot.workspace_name | Should -Be "Example"
+            $user.bot.owner.type | Should -Be "workspace"
+        }
+
+        It "Keeps a user it already has, and no user is no user" {
+            $user = [notion_user]::new("xyz")
+            [object]::ReferenceEquals([notion_user]::ConvertFromObject($user), $user) | Should -BeTrue
+            $null -eq [notion_user]::ConvertFromObject($null) | Should -BeTrue
+        }
     }
 }

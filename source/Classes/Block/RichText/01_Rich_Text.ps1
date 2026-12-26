@@ -68,7 +68,7 @@ class rich_text
         {
             "text"
             {
-                return [rich_text_text]::new($annotations, $content, $href)
+                return [rich_text_text]::new($content, $annotations, $href)
             }
             "mention"
             {
@@ -99,62 +99,25 @@ class rich_text
         return $null
     }
 
-    # Supports **bold**, *italic*, `code`, [text](url), $$equation$$, \(equation\) and @<user id>.
-    # Everything else stays text, no character is lost.
-    static [rich_text[]] ConvertFromMarkdown([string] $markdownInput)
+    # The API accepts at most 2000 characters per rich text object
+    static [string[]] SplitText([string] $text)
     {
-        $resultList = @()
-        $pattern = @(
-            '\$\$(?<equation>.+?)\$\$'
-            '\\\((?<equation>.+?)\\\)'
-            '\*\*(?<bold>.+?)\*\*'
-            '\*(?<italic>.+?)\*'
-            '`(?<code>.+?)`'
-            '\[(?<text>[^\]]+)\]\((?<url>[^)]+)\)'
-            '@(?<user>[0-9a-fA-F]{8}-?(?:[0-9a-fA-F]{4}-?){3}[0-9a-fA-F]{12})(?![0-9a-zA-Z])'
-            '(?<plain>[^*`@$\[\\]+|[\s\S])'
-        ) -join '|'
-        $plainText = ""
-        foreach ($match in [regex]::Matches($markdownInput, $pattern))
+        $limit = 2000
+        $parts = [System.Collections.Generic.List[string]]::new()
+        $start = 0
+        while ($text.Length - $start -gt $limit)
         {
-            $groups = $match.Groups
-            if ($groups["plain"].Success)
+            $length = $limit
+            if ([char]::IsHighSurrogate($text[$start + $length - 1]))
             {
-                $plainText += $groups["plain"].Value
-                continue
+                # Do not cut an emoji in half
+                $length--
             }
-            if ($plainText)
-            {
-                $resultList += [rich_text_text]::new($plainText, [notion_annotation]::new())
-                $plainText = ""
-            }
-            if ($groups["equation"].Success)
-            {
-                $resultList += [rich_text_equation]::new($groups["equation"].Value)
-            }
-            elseif ($groups["user"].Success)
-            {
-                $mention = [rich_text_mention]::new([rich_text_mention_user]::new($groups["user"].Value))
-                $mention.plain_text = $match.Value
-                $resultList += $mention
-            }
-            elseif ($groups["url"].Success)
-            {
-                $resultList += [rich_text_text]::new($groups["text"].Value, [notion_annotation]::new(), $groups["url"].Value)
-            }
-            else
-            {
-                $style = @("bold", "italic", "code").Where({ $groups[$_].Success })[0]
-                $annotation = [notion_annotation]::new()
-                $annotation.$style = $true
-                $resultList += [rich_text_text]::new($groups[$style].Value, $annotation)
-            }
+            $parts.Add($text.Substring($start, $length))
+            $start += $length
         }
-        if ($plainText)
-        {
-            $resultList += [rich_text_text]::new($plainText, [notion_annotation]::new())
-        }
-        return $resultList
+        $parts.Add($text.Substring($start))
+        return $parts.ToArray()
     }
 
     # Converts one or more values. $null and empty strings are left out.
@@ -163,6 +126,11 @@ class rich_text
         $output = @(
             foreach ($item in $Value)
             {
+                if ($item -is [string] -and $item.Length -gt 0)
+                {
+                    [rich_text]::SplitText($item).ForEach({ [rich_text_text]::new($_) })
+                    continue
+                }
                 $richText = [rich_text]::ConvertFromObject($item)
                 if ($null -ne $richText)
                 {
@@ -228,7 +196,7 @@ class rich_text
         $request = $this.GetRequestContent()
         if ($null -eq $request)
         {
-            # Nothing the API accepts, e.g. the preview of a link: send the visible text instead of losing it
+            # No content object: send the visible text
             $request = [rich_text]::NewTextRequest($this.plain_text, $this.href)
         }
         if ($this.annotations)
