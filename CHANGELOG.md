@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**A fix that can change a script:** `Update-NotionBlock` with a block object leaves alone what was not given: the color, the
+check mark, the caption, the language and so on. Before, they went back to their default without a hint. To set them back, say
+so: `New-NotionParagraphBlock -Color default`, or `New-NotionToDoBlock -Checked:$false` to reset a checklist. For an object
+that was made from a table, use `-BlockId` and `-Properties`. (#164)
+
 ### Added
 
 - Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
@@ -40,10 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An error in the properties of a page or a database names the property, and shows how to write a value without a type.
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
-- `Update-NotionBlock` with a block object leaves alone what the object does not have: the color, the check mark, the caption,
-  the language and so on. Before, they went back to their default. To set such a field back to its default, use `-BlockId`
-  and `-Properties`, or a block from `Get-NotionBlock`. The commands `New-Notion…Block` know which parameters were given:
-  `-Color default` sets the color back. (#164)
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
   a long message of the API. (#164)
 - A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
