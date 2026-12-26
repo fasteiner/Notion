@@ -11,13 +11,26 @@ class notion_annotation
     {
 
     }
-    # notion_annotation with format option
+    # From names or from an object with the formats
     # [notion_annotation]::new("bold")
     # [notion_annotation]::new(@("bold","code"))
+    # [notion_annotation]::new(@{ bold = $true; color = "red" })
     notion_annotation($annotations)
     {
         if (!$annotations)
         {
+            return
+        }
+        if ($annotations -is [string] -or $annotations -is [array])
+        {
+            foreach ($name in $annotations)
+            {
+                if ($name -notin @("bold", "italic", "strikethrough", "underline", "code"))
+                {
+                    throw [System.ArgumentException]::new("Unknown annotation '$name'. Known names: bold, italic, strikethrough, underline, code.")
+                }
+                $this.$name = $true
+            }
             return
         }
         $this.bold = $annotations.bold
@@ -56,14 +69,7 @@ class notion_annotation
         {
             return $null
         }
-        $annotation = [notion_annotation]::new()
-        $annotation.bold = $Value.bold
-        $annotation.italic = $Value.italic
-        $annotation.strikethrough = $Value.strikethrough
-        $annotation.underline = $Value.underline
-        $annotation.code = $Value.code
-        $annotation.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
-        return $annotation
+        return [notion_annotation]::new($Value)
     }
 
     [PSCustomObject] ToRequest()

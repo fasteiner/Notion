@@ -95,7 +95,6 @@ $ExportableTypes = @(
     [rich_text_mention_database]
     [rich_text_mention_database_structure]
     [rich_text_mention_date]
-    [rich_text_mention_date_structure]
     [rich_text_mention_link_mention]
     [rich_text_mention_link_preview]
     [rich_text_mention_page]

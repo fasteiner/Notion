@@ -41,14 +41,14 @@ class rich_text_text_structure
         $this.content = ""
         $this.link = $null
     }
-    
+
     rich_text_text_structure([string]$content )
     {
         $this.content = $content
         $this.link = $null
     }
 
-    
+
     rich_text_text_structure([string]$content, $link)
     {
         $this.content = $content
@@ -83,7 +83,7 @@ class rich_text_text : rich_text
     rich_text_text() : base("text")
     {
     }
-    
+
 
     # Constructor with rich_text_text_structure parameter
     rich_text_text($content) : base("text")
@@ -149,7 +149,7 @@ class rich_text_text : rich_text
         {
             return $Value
         }
-        
+
         $rich_text = [rich_text_text]::new()
         if ($Value -is [string])
         {
@@ -168,8 +168,6 @@ class rich_text_text : rich_text
         {
             return $null
         }
-        $link = $this.text.link
-        $url = $link -is [string] ? $link : $link.url
-        return [rich_text]::NewTextRequest($this.text.content, ($url ? $url : $this.href))
+        return [rich_text]::NewTextRequest($this.text.content, $this.text.link.url)
     }
 }

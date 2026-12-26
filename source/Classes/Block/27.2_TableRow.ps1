@@ -101,7 +101,7 @@ class notion_table_row_block : notion_block
         }
     }
 
-    
+
 
     [PSCustomObject] ToRequest()
     {
@@ -110,7 +110,7 @@ class notion_table_row_block : notion_block
         foreach ($cell in $this.table_row.cells)
         {
             $texts = @($cell).Where({ $null -ne $_ -and -not ($_ -is [rich_text_text] -and [string]::IsNullOrEmpty($_.text.content)) })
-            $cells.Add([object[]]@($texts.ForEach({ $_ | Remove-NullValuesFromObject })))
+            $cells.Add([object[]]@($texts.ForEach({ $_.ToRequest() })))
         }
         return [PSCustomObject]@{
             object    = "block"

@@ -15,4 +15,9 @@ class rich_text_mention_link_mention : rich_text_mention_base
         $mention.link_mention = $Value
         return $mention
     }
+
+    hidden [string] GetUrl()
+    {
+        return $this.link_mention.href
+    }
 }

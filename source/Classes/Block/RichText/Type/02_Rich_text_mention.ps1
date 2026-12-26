@@ -36,6 +36,12 @@ class rich_text_mention_base
         return [rich_text_mention_unsupported]::new($typeName, $Value)
     }
 
+    # The address of a mention that is a link
+    hidden [string] GetUrl()
+    {
+        return $null
+    }
+
     # The content the API accepts in a request, e.g. { "id": "..." } for a page.
     # $null: the API only returns this type (link_preview, link_mention) or the type is unknown.
     hidden [PSCustomObject] GetRequestContent()
@@ -89,7 +95,9 @@ class rich_text_mention : rich_text
         $content = $this.mention ? $this.mention.GetRequestContent() : $null
         if ($null -eq $content)
         {
-            return $null
+            # Not accepted by the API: send the visible text with its link instead of losing it
+            $url = $this.href ? $this.href : $(if ($this.mention) { $this.mention.GetUrl() })
+            return [rich_text]::NewTextRequest(($this.plain_text ? $this.plain_text : $url), $url)
         }
         $typeName = [string]$this.mention.type
         return [PSCustomObject]@{

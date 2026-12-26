@@ -196,7 +196,7 @@ class rich_text
         $request = $this.GetRequestContent()
         if ($null -eq $request)
         {
-            # Nothing the API accepts, e.g. the preview of a link: send the visible text instead of losing it
+            # No content object: send the visible text
             $request = [rich_text]::NewTextRequest($this.plain_text, $this.href)
         }
         if ($this.annotations)

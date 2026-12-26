@@ -22,4 +22,9 @@ class rich_text_mention_link_preview : rich_text_mention_base
     {
         return [rich_text_mention_link_preview]::new([link_preview_structure]::ConvertFromObject($Value))
     }
+
+    hidden [string] GetUrl()
+    {
+        return $this.link_preview.url
+    }
 }
