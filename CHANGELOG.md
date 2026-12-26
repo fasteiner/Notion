@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The module can be imported while another copy of it is loaded (a second version, or another folder).
+  Before, that failed with "Accelerator already exists". Removing the module no longer writes a `True`
+  for each class.
 - **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
   cannot be read is returned as `notion_unsupported_object` with the original data, and a "template"
   no longer ends the conversion. `$null` returns nothing, an object that is converted already comes

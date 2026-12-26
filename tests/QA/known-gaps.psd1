@@ -28,7 +28,6 @@
         'Remove-NotionDatabase'
         'Remove-NotionDatabaseProperty'
         'Remove-NotionPage'
-        'Remove-NullValuesFromObject'
         'Restore-NotionDatabase'
         'Restore-NotionPage'
         'Update-NotionBlock'
@@ -74,11 +73,8 @@
     )
     OutputType = @(
         'Add-NotionHeaderToBlock'
-        'Connect-Notion'
-        'ConvertTo-NotionObject'
         'Disconnect-Notion'
         'Get-NotionUser'
-        'Invoke-NotionApiCall'
         'New-NotionBlock'
         'New-NotionBulletedListItemBlock'
         'New-NotionChildDatabaseBlock'
@@ -118,10 +114,8 @@
         'Add-NotionDatabaseToParent'
         'Add-NotionHeaderToBlock'
         'Add-NotionPageToDatabase'
-        'Connect-Notion'
         'Edit-NotionDatabase'
         'Get-NotionBlock'
-        'Invoke-NotionApiCall'
         'New-NotionBlock'
         'New-NotionDatabase'
         'New-NotionHeadingBlock'
@@ -133,8 +127,6 @@
         'Update-NotionPageProperty'
     )
     WriteHost = @(
-        'Connect-Notion'
-        'Disconnect-Notion'
         'New-NotionBlock'
         'New-NotionPage'
     )
@@ -148,7 +140,6 @@
         'Add-NotionHeaderToBlock #1'
         'Add-NotionHeaderToBlock #2'
         'Add-NotionPageToDatabase #1'
-        'Connect-Notion #1'
         'Get-NotionBlock #2'
         'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
@@ -156,7 +147,6 @@
         'Get-NotionUser #1'
         'Move-NotionDatabaseToArchive #1'
         'Move-NotionPageToArchive #1'
-        'New-NotionBulletedListItemBlock #2'
         'New-NotionColumnBlock #1'
         'New-NotionColumnListBlock #1'
         'New-NotionFile #4'
@@ -189,8 +179,6 @@
             'Add-NotionHeaderToBlock'
             'Add-NotionPageToDatabase'
             'ConvertTo-NotionFormattedDateTime'
-            'Disconnect-Notion'
-            'ConvertTo-NotionObject'
             'Edit-NotionDatabase'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
@@ -222,7 +210,6 @@
             'Remove-NotionDatabase'
             'Remove-NotionDatabaseProperty'
             'Remove-NotionPage'
-            'Remove-NullValuesFromObject'
             'Restore-NotionDatabase'
             'Restore-NotionPage'
             'Update-NotionBlock'
@@ -231,7 +218,6 @@
         PSAvoidUsingWriteHost = @(
             'New-NotionBlock'
             'New-NotionPage'
-            'Remove-NullValuesFromObject'
         )
         PSShouldProcess = @(
             'Remove-NotionDatabaseProperty'
