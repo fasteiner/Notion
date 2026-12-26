@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   # A new head of a pull request takes the place of the run before. Other runs stay on their own.
-  group: verify-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 defaults:
