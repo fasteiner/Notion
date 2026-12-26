@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `created_by`, `last_edited_by`, `created_time` and `last_edited_time` stay empty when Notion did not send them.
 - **Breaking:** `addChild()` stores a `notion_block` instead of a hashtable.
 - **Breaking:** New quotes, to-dos, toggles and list items have an empty content object instead of `$null`.
+
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -101,6 +105,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
+
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
