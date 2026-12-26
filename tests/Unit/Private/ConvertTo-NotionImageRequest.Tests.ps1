@@ -23,6 +23,14 @@ Describe 'ConvertTo-NotionImageRequest' {
         InModuleScope Notion { ConvertTo-NotionImageRequest -Value $null | Should -BeNullOrEmpty }
     }
 
+    It 'Should throw for an image of an unknown type that was read' {
+        InModuleScope Notion {
+            $image = [notion_external_file]::new('https://e.com/a.png') | Add-Member -MemberType ScriptProperty -Name type -Value { 'unsupported' } -Force -PassThru
+            { ConvertTo-NotionImageRequest -Value $image } | Should -Throw
+            { ConvertTo-NotionImageRequest -Value $image -Cover } | Should -Throw
+        }
+    }
+
     It 'Should throw for what is no image' {
         InModuleScope Notion {
             { ConvertTo-NotionImageRequest -Value @{ type = 'not_known_yet' } 2>$null } | Should -Throw
