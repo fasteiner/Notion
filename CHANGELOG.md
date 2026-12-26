@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -18,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 
