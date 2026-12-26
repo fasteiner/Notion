@@ -11,13 +11,23 @@ Describe 'Add-NotionDatabaseProperty' {
     AfterAll { Stop-NotionTestServer }
     BeforeEach {
         Clear-NotionTestServer
-        Add-NotionTestResponse -Body $response
+        # The command reads the database, then it changes it
+        1..2 | ForEach-Object { Add-NotionTestResponse -Body $response }
+
+        function Get-SentChange { @(Get-NotionTestRequest | Where-Object -Property Method -EQ 'PATCH') }
+    }
+
+    It 'Should not touch a property that exists (<_>)' -ForEach 'Name', 'title' {
+        { Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName $_ -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction Stop } |
+            Should -Throw -ErrorId 'PropertyExists,Add-NotionDatabaseProperty'
+
+        Get-SentChange | Should -BeNullOrEmpty
     }
 
     It 'Should add a property' {
         $database = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property (New-NotionNumberDatabaseProperty -Format euro)
 
-        $request = @(Get-NotionTestRequest)
+        $request = Get-SentChange
         $request | Should -HaveCount 1
         $request[0].Method | Should -Be 'PATCH'
         $request[0].Path | Should -Be '/v1/databases/d1'
@@ -28,25 +38,25 @@ Describe 'Add-NotionDatabaseProperty' {
     It 'Should take a hashtable as the definition' {
         $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property @{ type = 'number'; number = @{ format = 'euro' } }
 
-        (Get-NotionTestRequest).Body.properties.Price.number.format | Should -Be 'euro'
+        (Get-SentChange).Body.properties.Price.number.format | Should -Be 'euro'
     }
 
     It 'Should add all piped properties with one request' {
         $null = [pscustomobject]@{ PropertyName = 'A'; Property = New-NotionCheckboxDatabaseProperty },
         [pscustomobject]@{ PropertyName = 'B'; Property = New-NotionUrlDatabaseProperty } | Add-NotionDatabaseProperty -DatabaseId 'd1'
 
-        $request = @(Get-NotionTestRequest)
+        $request = Get-SentChange
         $request | Should -HaveCount 1
         $request[0].Body.properties.PSObject.Properties.Name | Sort-Object | Should -Be 'A', 'B'
     }
 
     It 'Should add the property to all piped databases' {
         $databases = InModuleScope Notion { foreach ($id in 'd1', 'd2') { $database = [notion_database]::new(); $database.id = $id; $database } }
-        Add-NotionTestResponse -Body $response
+        1..2 | ForEach-Object { Add-NotionTestResponse -Body $response }
 
         $databases | Add-NotionDatabaseProperty -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty) | Should -HaveCount 2
 
-        (Get-NotionTestRequest).Path | Should -Be '/v1/databases/d1', '/v1/databases/d2'
+        (Get-SentChange).Path | Should -Be '/v1/databases/d1', '/v1/databases/d2'
     }
 
     It 'Should send nothing for a definition it cannot use' {
@@ -59,13 +69,17 @@ Describe 'Add-NotionDatabaseProperty' {
     It 'Should send nothing with -WhatIf' {
         Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty) -WhatIf | Should -BeNullOrEmpty
 
-        Get-NotionTestRequest | Should -BeNullOrEmpty
+        Get-SentChange | Should -BeNullOrEmpty
     }
 
     It 'Should return nothing when Notion answers with an error' {
         Clear-NotionTestServer
-        Add-NotionTestError -Status 400 -Message 'Test error'
+        Add-NotionTestError -Status 404 -Message 'Test error'
+        Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
 
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body $response
+        Add-NotionTestError -Status 400 -Message 'Test error'
         Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }

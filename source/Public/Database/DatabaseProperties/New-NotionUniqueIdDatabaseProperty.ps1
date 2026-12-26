@@ -7,10 +7,12 @@ function New-NotionUniqueIdDatabaseProperty
     .DESCRIPTION
         The New-NotionUniqueIdDatabaseProperty function makes the definition of a property (column) of the type "unique_id".
         Notion numbers the entries, for example TASK-1 and TASK-2.
+        A database can have only one property of this type.
         Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER Prefix
         The text in front of the number. Notion adds the hyphen itself.
+        Each prefix can be used only once in a workspace.
 
     .OUTPUTS
         [notion_unique_id_database_property]

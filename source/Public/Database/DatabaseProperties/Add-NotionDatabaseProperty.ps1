@@ -8,8 +8,9 @@ function Add-NotionDatabaseProperty
         The Add-NotionDatabaseProperty function adds properties (columns) to a database. All properties of a
         database are added with one request: if Notion refuses one of them, none is added.
 
-        If the database already has a property with this name, Notion changes that property. A new type can make
-        its values unreadable.
+        If the database already has a property with this name, the function writes an error and adds nothing to
+        this database: Notion would change the existing property, and its options or values could be lost.
+        Use Update-NotionDatabase to change a property.
 
     .PARAMETER DatabaseId
         The ID of the database that gets the properties. Databases can be piped in.
@@ -93,7 +94,28 @@ function Add-NotionDatabaseProperty
         foreach ($id in $additions.Keys)
         {
             $request = $additions[$id].ToRequest()
-            if ($request.get_Count() -eq 0 -or -not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.get_Keys() | Sort-Object) -join ', ')"))
+            if ($request.get_Count() -eq 0)
+            {
+                continue
+            }
+            $current = Invoke-NotionApiCall -method GET -uri "/databases/$id"
+            if ($null -eq $current)
+            {
+                continue
+            }
+            # Notion takes an ID in place of a name, "title" for example is the ID of the title property
+            $taken = foreach ($existing in $current.properties.PSObject.Properties.Value)
+            {
+                @($request.get_Keys()).Where({ $_ -ceq $existing.name -or $_ -ceq $existing.id })
+            }
+            if ($taken)
+            {
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("The database $id already has a property with the name or ID: $(($taken | Sort-Object) -join ', '). Nothing was added. Use Update-NotionDatabase to change a property."),
+                        'PropertyExists', [System.Management.Automation.ErrorCategory]::ResourceExists, $id))
+                continue
+            }
+            if (-not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.get_Keys() | Sort-Object) -join ', ')"))
             {
                 continue
             }
