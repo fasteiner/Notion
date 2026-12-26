@@ -76,9 +76,29 @@ class meeting_notes_structure
     }
 }
 
-class notion_meeting_notes_block : notion_block
+class meeting_notes_block_base : notion_block
+# Read only: the API can neither create nor update meeting notes.
+# The field "children" of the type holds the ids of blocks. The blocks themselves are in $this.children.
+{
+    [bool] CanBeCreated()
+    {
+        return $false
+    }
+
+    [notion_block[]] GetChildren()
+    {
+        return @($this.children).Where({ $null -ne $_ })
+    }
+
+    [void] addChild($child)
+    {
+        $this.children += [notion_block]::ConvertFromObject($child)
+        $this.has_children = $true
+    }
+}
+
+class notion_meeting_notes_block : meeting_notes_block_base
 # https://developers.notion.com/reference/block#meeting-notes
-# Read only: the block endpoints can neither create nor update meeting notes.
 {
     [notion_blocktype] $type = "meeting_notes"
     [meeting_notes_structure] $meeting_notes
@@ -95,7 +115,7 @@ class notion_meeting_notes_block : notion_block
     }
 }
 
-class notion_transcription_block : notion_block
+class notion_transcription_block : meeting_notes_block_base
 # https://developers.notion.com/reference/block#transcription
 # The name of the meeting notes in API versions before 2026-03-11, with the same content.
 {

@@ -1,6 +1,5 @@
 class Synced_Block_Duplicate_structure
 {
-    [string]$type = "block_id"
     [string]$block_id = $null
 
     Synced_Block_Duplicate_structure()
@@ -59,15 +58,17 @@ class Synced_Block_structure
     {
         if ($Value.synced_from)
         {
+            if ($Value.synced_from.object -is [Synced_Block_structure])
+            {
+                return $Value.synced_from
+            }
             $synced_from_Obj = [Synced_Block_structure]::new()
             $synced_from_Obj.synced_from = [Synced_Block_Duplicate_structure]::ConvertFromObject($Value.synced_from)
             return $synced_from_Obj
         }
         else
         {
-            $original = [Synced_Block_structure]::new()
-            $original.AddChildren($Value.children)
-            return $original
+            return [Synced_Block_structure]::new()
         }
     }
 }
@@ -89,27 +90,6 @@ class notion_synced_block : notion_block
     notion_synced_block($synced_block)
     {
         $this.synced_block = [Synced_Block_structure]::new($synced_block)
-    }
-
-    # Creates a copy that shows the content of an original.
-    # $source: the original, another copy of it, or the id of the original
-    static [notion_synced_block] CreateCopy($source)
-    {
-        $id = $source
-        if ($source -is [notion_synced_block])
-        {
-            # Notion only accepts the original as the source
-            $id = $source.synced_block.synced_from ? $source.synced_block.synced_from.block_id : $source.id
-        }
-        elseif ($source -isnot [string])
-        {
-            throw [System.ArgumentException]::new("Only a synced block or its id can be the source of a copy.")
-        }
-        if (-not $id)
-        {
-            throw [System.ArgumentException]::new("The original has no id. Add it to a page first and use the block that is returned.")
-        }
-        return [notion_synced_block]::new(@{ block_id = $id })
     }
 
     [void] AddChild( $child)

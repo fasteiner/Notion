@@ -2,21 +2,25 @@ function New-NotionDividerBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion divider block object.
+        Creates a divider block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_divider_block class.
-        The divider block does not require any parameters.
+        Creates the object of a divider block, a horizontal line. It has no content.
 
     .EXAMPLE
         New-NotionDividerBlock
 
+        Creates a divider block.
+
     .OUTPUTS
         notion_divider_block
+
+    .LINK
+        https://developers.notion.com/reference/block#divider
     #>
     [CmdletBinding()]
+    [OutputType([notion_divider_block])]
     param ()
 
-    $obj = [notion_divider_block]::new()
-    return $obj
+    [notion_divider_block]::new()
 }

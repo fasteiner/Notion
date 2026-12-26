@@ -17,9 +17,6 @@ class notion_block
 
     notion_block()
     {
-        #$this.id = [guid]::NewGuid().ToString()
-        $this.last_edited_time = [datetime]::Now.ToString("yyyy-MM-ddTHH:mm:ssZ")
-        $this.created_time = $this.last_edited_time
     }
 
     # Block with array of children
@@ -206,11 +203,17 @@ class notion_block
         {
             return $Value
         }
-        if (-not $Value.type)
+        if ($Value.object -and $Value.object -ne "block")
+        {
+            throw [System.ArgumentException]::new("The value is not a Notion block, but an object of the type '$($Value.object)'.")
+        }
+        if (-not $Value.type -and -not $Value.id)
         {
             throw [System.ArgumentException]::new("The value is not a Notion block: the property 'type' is missing.")
         }
 
+        # Only a block from Notion has an id. It is kept as unsupported if it cannot be read, so that one block
+        # does not make the whole page unreadable. Without an id it is input of the caller, whose mistakes must show.
         $block = $null
         $class = [notion_block]::GetBlockClass($Value.type)
         if ($class)
@@ -221,12 +224,19 @@ class notion_block
             }
             catch
             {
-                # One unreadable block must not make the whole page unreadable
+                if (-not $Value.id)
+                {
+                    throw
+                }
                 Write-Verbose "Block '$($Value.id)' of type '$($Value.type)' could not be read: $($_.Exception.Message)"
             }
         }
         if ($null -eq $block)
         {
+            if (-not $Value.id)
+            {
+                throw [System.ArgumentException]::new("Unknown block type '$($Value.type)'.")
+            }
             $block = [notion_unsupported_block]::ConvertFromObject($Value)
         }
         $block.SetCommonProperties($Value)

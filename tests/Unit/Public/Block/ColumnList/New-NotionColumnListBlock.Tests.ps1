@@ -28,8 +28,14 @@ Describe "New-NotionColumnListBlock" {
 
         It "Should send the columns with their content as the API expects it" {
             $columns = @("left", "right").ForEach({ New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText $_) })
-            $body = New-NotionColumnListBlock -Children $columns | Remove-NullValuesFromObject | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json
+            $body = (New-NotionColumnListBlock -Children $columns).ToRequest() | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json
 
+            # Nothing the API rejects, on every level
+            $paragraph = $body.column_list.children[1].column.children[0]
+            foreach ($level in $body, $body.column_list.children[1], $paragraph)
+            {
+                $level.PSObject.Properties.Name | Sort-Object | Should -Be (@("object", "type", $level.type) | Sort-Object)
+            }
             $body.type | Should -Be "column_list"
             $body.column_list.children.type | Should -Be @("column", "column")
             $body.column_list.children[1].column.children[0].paragraph.rich_text[0].text.content | Should -Be "right"

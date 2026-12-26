@@ -60,6 +60,30 @@ Describe "Text block <Type>" -ForEach @(
         [notion_block]::ConvertFromObject($value).$Type.color | Should -Be "default"
     }
 
+    It "Should keep the color blue, whose enum value is 0" {
+        $value = "{`"type`":`"$Type`",`"$Type`":{`"rich_text`":[],`"color`":`"blue`"}}" | ConvertFrom-Json
+
+        [notion_block]::ConvertFromObject($value).$Type.color | Should -Be "blue"
+    }
+
+    It "Should accept rich text and children after new() without arguments" {
+        $new = ("notion_$($Type)_block" -as [type])::new()
+
+        $new.$Type.addRichText("more")
+        $new.addChild([notion_divider_block]::new())
+
+        $new.$Type.rich_text[0].plain_text | Should -Be "more"
+        $new.$Type.children.Count | Should -Be 1
+        $new.children.Count | Should -Be 0
+    }
+
+    It "Should be created from a text alone, with the default color" {
+        $new = ("notion_$($Type)_block" -as [type])::new("one")
+
+        $new.$Type.rich_text[0].plain_text | Should -Be "one"
+        $new.$Type.color | Should -Be "default"
+    }
+
     It "Should append rich text" {
         $value = "{`"type`":`"$Type`",`"$Type`":{`"rich_text`":[]}}" | ConvertFrom-Json
         $empty = [notion_block]::ConvertFromObject($value)

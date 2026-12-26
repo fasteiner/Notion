@@ -2,30 +2,22 @@ function New-NotionColumnBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion column block object.
+        Creates a column block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_column_block class.
-        Columns are placed in a column list, see New-NotionColumnListBlock.
+        Creates the object of a column block. Add-NotionBlock or New-NotionPage sends it to Notion.
 
     .PARAMETER Children
-        The child blocks to include in the column.
+        The blocks inside the column. The API needs at least one.
+        All blocks from the pipeline belong to the same column.
 
     .PARAMETER WidthRatio
-        The width of the column relative to the others in the list, a number between 0 and 1.
-        The widths of all columns in a list should add up to 1. Without it, all columns have the same width.
+        The share of the width, between 0 and 1. Without it, all columns have the same width.
 
     .EXAMPLE
-        New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "Text")
+        New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "left")
 
-        Creates a column with one paragraph.
-
-    .EXAMPLE
-        $left = New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "narrow") -WidthRatio 0.25
-        $right = New-NotionColumnBlock -Children (New-NotionParagraphBlock -RichText "wide") -WidthRatio 0.75
-        New-NotionColumnListBlock -Children $left, $right
-
-        Creates a narrow and a wide column side by side.
+        Creates a column with a paragraph.
 
     .OUTPUTS
         notion_column_block
@@ -36,19 +28,33 @@ function New-NotionColumnBlock
     [CmdletBinding()]
     [OutputType([notion_column_block])]
     param (
-        [Parameter(HelpMessage = "The blocks of the column")]
-        [object[]]$Children = @(),
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [notion_block[]]$Children,
 
-        [Parameter(HelpMessage = "The width of the column, a number between 0 and 1")]
+        [Parameter()]
+        [ValidateRange(0.0, 1.0)]
         [double]$WidthRatio
     )
 
-    process
+    begin
     {
+        $block = [notion_column_block]::new()
         if ($PSBoundParameters.ContainsKey('WidthRatio'))
         {
-            return [notion_column_block]::new($Children, $WidthRatio)
+            $block.column.width_ratio = $WidthRatio
         }
-        return [notion_column_block]::new($Children)
+    }
+
+    process
+    {
+        foreach ($child in $Children)
+        {
+            $block.addChild($child)
+        }
+    }
+
+    end
+    {
+        $block
     }
 }

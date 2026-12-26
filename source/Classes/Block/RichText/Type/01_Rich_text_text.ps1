@@ -21,7 +21,8 @@ class rich_text_link_structure
         {
             return $Value
         }
-        $target = ($Value -is [string] -or $Value -is [uri]) ? [string]$Value : [string]$Value.url
+        # OriginalString keeps the escaping of a uri object
+        $target = $Value -is [uri] ? $Value.OriginalString : ($Value -is [string] ? $Value : [string]$Value.url)
         if ([string]::IsNullOrEmpty($target))
         {
             return $null

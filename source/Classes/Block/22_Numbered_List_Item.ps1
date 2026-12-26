@@ -39,6 +39,7 @@ class notion_numbered_list_item_block : notion_block
 
     notion_numbered_list_item_block()
     {
+        $this.numbered_list_item = [numbered_list_item_structure]::new()
     }
 
     notion_numbered_list_item_block($rich_text)

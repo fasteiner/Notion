@@ -1,8 +1,8 @@
 class column_structure
 {
     [notion_block[]] $children = @()
-    # The width relative to the other columns, between 0 and 1. $null: all columns have the same width.
-    [Nullable[double]] $width_ratio
+    # Share of the width of the column list, between 0 and 1
+    [nullable[double]] $width_ratio
 
     column_structure()
     {
@@ -13,23 +13,14 @@ class column_structure
         $this.children = @($children.ForEach({ [notion_block]::ConvertFromObject($_) }))
     }
 
-    [void] setWidthRatio([double] $width_ratio)
-    {
-        if ($width_ratio -le 0 -or $width_ratio -ge 1)
-        {
-            throw [System.ArgumentException]::new("The width of a column must be between 0 and 1, for example 0.25.")
-        }
-        $this.width_ratio = $width_ratio
-    }
-
     static [column_structure] ConvertFromObject($Value)
     {
         if ($Value -is [column_structure])
         {
             return $Value
         }
-        # The API returns an empty object, the content is in the children (GET /blocks/{block_id}/children)
-        $structure = ($Value.children) ? [column_structure]::new(@($Value.children)) : [column_structure]::new()
+        # The API returns no children here, they have to be read (GET /blocks/{block_id}/children)
+        $structure = [column_structure]::new(@($Value.children).Where({ $null -ne $_ }))
         $structure.width_ratio = $Value.width_ratio
         return $structure
     }
@@ -48,12 +39,6 @@ class notion_column_block : notion_block
     notion_column_block([object[]] $children)
     {
         $this.column = [column_structure]::new($children)
-    }
-
-    notion_column_block([object[]] $children, [double] $width_ratio)
-    {
-        $this.column = [column_structure]::new($children)
-        $this.column.setWidthRatio($width_ratio)
     }
 
     static [notion_column_block] ConvertFromObject($Value)
