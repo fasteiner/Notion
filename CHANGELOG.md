@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `New-NotionParent` needs the type, and an ID for everything except a workspace. Before, it
+  made a parent without an ID, which Notion rejected.
 - **Breaking:** `ConvertTo-NotionObject` throws for a value that is no Notion object (text, a number,
   a hashtable without `object` and `id`) and for an error answer of Notion.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
@@ -36,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+
+### Removed
+
+- **Breaking:** the four `notion_…unfurl_attribute` classes. No command used them, and they belong to a part
+  of the API that this module does not cover.
 
 ## [0.13.0] - 2025-09-25
 

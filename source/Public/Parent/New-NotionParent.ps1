@@ -1,56 +1,54 @@
-
 function New-NotionParent
 {
     <#
     .SYNOPSIS
-        Creates a new Notion parent object.
+        Makes the parent of a page or a database from an ID.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_parent class.
-        You can create an empty parent, a parent with a type, or a parent with both type and id.
+        The New-NotionParent function makes a parent object for commands such as New-NotionPage and
+        New-NotionDatabase, when only the ID of the parent is known. Nothing is sent to Notion.
+        A page or a database that was read can be given to these commands directly.
 
     .PARAMETER Type
-        The type of the parent (notion_parent_type) Values are: database_id, page_id, workspace, block_id.
+        What the parent is: page_id, database_id, block_id or workspace.
 
     .PARAMETER Id
-        The id of the parent (string).
+        The ID of the parent. Only a workspace has none.
 
     .EXAMPLE
-        New-NotionParent
+        New-NotionParent -Type page_id -Id $pageId
 
-        Creates an empty Notion parent object.
-
-    .EXAMPLE
-        New-NotionParent -Type "database_id"
-
-        Creates a Notion parent object with the type set to "database_id".
+        Makes a parent object for the page.
 
     .EXAMPLE
-        New-NotionParent -Type "page_id" -Id "some-guid"
+        New-NotionParent -Type workspace
 
-        Creates a Notion parent object with the type set to "page_id" and id set to "some-guid".
-
-    .EXAMPLE
-        New-NotionParent -Type "database_id" -Id "12345678-1234-1234-1234-123456789012"
-
-        Creates a Notion parent object with the type set to "database_id" and id set to "12345678-1234-1234-1234-123456789012".
+        Makes a parent object for the top level of the workspace.
 
     .OUTPUTS
         [notion_parent]
+
+    .LINK
+        https://developers.notion.com/reference/parent-object
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [CmdletBinding()]
     [OutputType([notion_parent])]
     param (
-        [Parameter(ParameterSetName = 'WithType', Mandatory = $true)]
-        [Parameter(ParameterSetName = 'WithTypeAndId', Mandatory = $true)]
+        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "What the parent is")]
         [ValidateSet("database_id", "page_id", "workspace", "block_id")]
         [string]$Type,
 
-        [Parameter(ParameterSetName = 'WithTypeAndId', Mandatory = $true)]
+        [Parameter(Position = 1, HelpMessage = "The ID of the parent")]
+        [ValidateNotNullOrEmpty()]
         [string]$Id
     )
-    if(-not $id){
-        $id = [string]::Empty
+
+    if (-not $Id -and $Type -ne 'workspace')
+    {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.ArgumentException]::new("A parent of the type $Type needs -Id."),
+                'IdMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
     }
-    return [notion_parent]::Create([notion_parent_type]$Type, $Id)
+    return [notion_parent]::Create($Type, $Id)
 }
