@@ -26,7 +26,7 @@ The same for version 1.0:
 $oldPageId = "0123456789abcdef0123456789abcdef"
 $page = Get-NotionPage -PageId $pageId | New-NotionPage -Title "Report"
 New-NotionParagraphBlock -RichText "All systems are up." | Add-NotionBlock -Page $page
-Remove-NotionPage -PageId $oldPageId -Confirm:$false
+Remove-NotionPage -PageId $oldPageId
 ```
 
 ## Renamed or merged commands
