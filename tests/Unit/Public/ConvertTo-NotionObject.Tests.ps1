@@ -119,14 +119,14 @@ Describe "ConvertTo-NotionObject" {
     }
 
     It "should keep an object of an unknown type with its data" {
-        $value = '{"object":"data_source","id":"d1","title":[{"plain_text":"Tasks"}]}' | ConvertFrom-Json
+        $value = '{"object":"new_object","id":"d1","title":[{"plain_text":"Tasks"}]}' | ConvertFrom-Json
 
         $result = $value | ConvertTo-NotionObject
 
         $result.GetType().Name | Should -Be "notion_unsupported_object"
         $result.object | Should -Be "unsupported"
         $result.type | Should -Be "unsupported"
-        $result.original_type | Should -Be "data_source"
+        $result.original_type | Should -Be "new_object"
         $result.id | Should -Be "d1"
         $result.raw.title[0].plain_text | Should -Be "Tasks"
     }
@@ -139,7 +139,7 @@ Describe "ConvertTo-NotionObject" {
     }
 
     It "should convert what follows an unknown object" {
-        $result = @{ object = "data_source"; id = "d1" }, @{ object = "block"; parent = @{ type = "page_id"; page_id = "p1" }; type = "paragraph"; paragraph = @{ rich_text = @() } } | ConvertTo-NotionObject
+        $result = @{ object = "new_object"; id = "d1" }, @{ object = "block"; parent = @{ type = "page_id"; page_id = "p1" }; type = "paragraph"; paragraph = @{ rich_text = @() } } | ConvertTo-NotionObject
 
         $result.Count | Should -Be 2
         $result[1] | Should -BeOfType "notion_paragraph_block"
@@ -156,7 +156,7 @@ Describe "ConvertTo-NotionObject" {
     }
 
     It "should write nothing to the console" {
-        $output = @{ object = "data_source"; id = "d1" } | ConvertTo-NotionObject 6>&1
+        $output = @{ object = "new_object"; id = "d1" } | ConvertTo-NotionObject 6>&1
 
         @($output).Count | Should -Be 1
     }
