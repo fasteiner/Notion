@@ -8,8 +8,8 @@ function New-NotionPdfBlock {
         Users can either provide an InputObject or specify the caption, name, and URL to create the block.
     
     .PARAMETER InputObject
-        The file object to be used for creating the PDF block. This should be an object that can be converted 
-        into a notion_PDF_block using the ConvertFromObject method.
+        The file to be used for creating the PDF block: a file object (see New-NotionFile),
+        or an object with the file in its "pdf" property.
     
     .PARAMETER caption
         The caption for the PDF block.
@@ -54,7 +54,8 @@ function New-NotionPdfBlock {
 
     if ($PSCmdlet.ParameterSetName -eq "InputObjectSet") {
         # Create a new instance of notion_PDF_block using the provided InputObject
-        return [notion_PDF_block]::ConvertFromObject($InputObject)
+        # It is either a file itself or an object that holds the file in its pdf property
+        return [notion_PDF_block]::ConvertFromObject(@{ pdf = ($InputObject.pdf ?? $InputObject) })
     } elseif ($PSCmdlet.ParameterSetName -eq "CaptionSet") {
         # Create a new instance of notion_PDF_block using the caption, name, and URL
         return [notion_PDF_block]::new($caption, $url<#, $name#>)

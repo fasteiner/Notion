@@ -8,8 +8,8 @@ function New-NotionVideoBlock {
         Users can either provide an InputObject or specify the caption, name, and URL to create the block.
 
     .PARAMETER InputObject
-        The file object to be used for creating the Video block. This should be an object that can be converted 
-        into a notion_video_block using the ConvertFromObject method.
+        The file to be used for creating the Video block: a file object (see New-NotionFile),
+        or an object with the file in its "video" property.
 
     .PARAMETER caption
         The caption for the Video block.
@@ -54,7 +54,8 @@ function New-NotionVideoBlock {
 
     if ($PSCmdlet.ParameterSetName -eq "InputObjectSet") {
         # Create a new instance of notion_video_block using the provided InputObject
-        return [notion_video_block]::ConvertFromObject($InputObject)
+        # It is either a file itself or an object that holds the file in its video property
+        return [notion_video_block]::ConvertFromObject(@{ video = ($InputObject.video ?? $InputObject) })
     } elseif ($PSCmdlet.ParameterSetName -eq "CaptionSet") {
         # Create a new instance of notion_video_block using the caption, name, and URL
         return [notion_video_block]::new("external", $null ,$caption, $url, $null)

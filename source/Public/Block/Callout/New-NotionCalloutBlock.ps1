@@ -6,15 +6,13 @@ function New-NotionCalloutBlock
 
     .DESCRIPTION
         This function creates a new instance of the notion_callout_block class.
-        All supported constructors of the class are covered:
-        - No parameters (creates an empty callout)
-        - With rich_text, icon, and color
+        Every parameter is optional. Without any parameter an empty callout is created.
 
     .PARAMETER RichText
         The rich text content for the callout block.
 
     .PARAMETER Icon
-        The icon (emoji or file) for the callout block.
+        The icon for the callout block: an emoji, the URL of an image, or an icon object.
 
     .PARAMETER Color
         The color for the callout block.
@@ -22,6 +20,9 @@ function New-NotionCalloutBlock
     .EXAMPLE
     New-NotionCalloutBlock -RichText "Hello" -Icon ":bulb:" -Color "yellow"
     
+    .EXAMPLE
+    New-NotionCalloutBlock -RichText "Hello"
+
     .EXAMPLE
     New-NotionCalloutBlock
     
@@ -40,16 +41,9 @@ function New-NotionCalloutBlock
         [Parameter(ParameterSetName = 'Default', HelpMessage = 'Color of the callout block.')]
         [notion_color] $Color = [notion_color]::Default
     )
-    $obj = $null
-    if ($PSBoundParameters.ContainsKey('RichText') -and $PSBoundParameters.ContainsKey('Icon') -and $PSBoundParameters.ContainsKey('Color'))
+    if ($PSBoundParameters.Count -eq 0)
     {
-        $RichText = [rich_text]::ConvertFromObjects($RichText)
-        $Icon = [notion_emoji]::ConvertFromObject($Icon)
-        $obj = [notion_callout_block]::new($RichText, $Icon, $Color)
+        return [notion_callout_block]::new()
     }
-    else
-    {
-        $obj = [notion_callout_block]::new()
-    }
-    return $obj
+    return [notion_callout_block]::new($RichText, $Icon, $Color)
 }

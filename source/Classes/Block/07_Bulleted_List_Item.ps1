@@ -34,7 +34,12 @@ class notion_bulleted_list_item_block : notion_block
     {
     }
 
-    notion_bulleted_list_item_block($rich_text, $color = "default")
+    notion_bulleted_list_item_block($rich_text)
+    {
+        $this.bulleted_list_item = [bulleted_list_item_structure]::new($rich_text, "default")
+    }
+
+    notion_bulleted_list_item_block($rich_text, $color)
     {
         $this.bulleted_list_item = [bulleted_list_item_structure]::new($rich_text, $color)
     }

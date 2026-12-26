@@ -42,13 +42,10 @@ function New-NotionParagraphBlock
         $Color = "default"
     )
     
-    if ($RichText -and $Color)
+    if ($RichText)
     {
-        $obj = [notion_paragraph_block]::new($RichText, $Color)
-    }
-    elseif ($RichText)
-    {
-        $obj = [notion_paragraph_block]::new($RichText)
+        # Do not test $Color: [notion_color]::blue has the value 0 and counts as $false
+        $obj = [notion_paragraph_block]::new($RichText, ($Color ?? "default"))
     }
     else
     {

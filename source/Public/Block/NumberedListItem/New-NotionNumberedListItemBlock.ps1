@@ -11,6 +11,9 @@ function New-NotionNumberedListItemBlock
     .PARAMETER RichText
         The rich text content for the numbered list item.
 
+    .PARAMETER Color
+        The color for the numbered list item. Default is "default".
+
     .EXAMPLE
         New-NotionNumberedListItemBlock -RichText "Item 1"
 
@@ -23,12 +26,15 @@ function New-NotionNumberedListItemBlock
     [CmdletBinding(DefaultParameterSetName = 'None')]
     param (
         [Parameter(ParameterSetName = 'WithText', Mandatory = $true)]
-        [object]$RichText
+        [object]$RichText,
+
+        [Parameter(ParameterSetName = 'WithText')]
+        [notion_color]$Color = [notion_color]::default
     )
 
     if ($PSCmdlet.ParameterSetName -eq 'WithText')
     {
-        $obj = [notion_numbered_list_item_block]::new($RichText)
+        $obj = [notion_numbered_list_item_block]::new($RichText, $Color)
     }
     else
     {

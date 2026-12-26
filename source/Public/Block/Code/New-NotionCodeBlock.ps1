@@ -15,7 +15,7 @@ function New-NotionCodeBlock
         The caption (rich_text[] or object) to be displayed above the code block.
 
     .PARAMETER Language
-        The programming language for syntax highlighting in the code block.
+        The programming language for syntax highlighting in the code block. Defaults to "plain text".
 
     .EXAMPLE
         New-NotionCodeBlock -Text '$a = 1' -Language 'powershell'
@@ -52,17 +52,14 @@ function New-NotionCodeBlock
         $Language
     )
 
-    if ($PSBoundParameters.ContainsKey('Text') -and $PSBoundParameters.ContainsKey('Caption') -and $PSBoundParameters.ContainsKey('Language'))
+    if ($PSBoundParameters.Count -eq 0)
     {
-        $obj = [notion_code_block]::new($Text, $Caption, $Language)
+        return [notion_code_block]::new()
     }
-    elseif ($PSBoundParameters.ContainsKey('Text') -and $PSBoundParameters.ContainsKey('Language'))
+    # The API requires a language
+    if ([string]::IsNullOrEmpty($Language))
     {
-        $obj = [notion_code_block]::new($Text, $Language)
+        $Language = 'plain text'
     }
-    else
-    {
-        $obj = [notion_code_block]::new()
-    }
-    return $obj
+    return [notion_code_block]::new($Text, $Caption, $Language)
 }

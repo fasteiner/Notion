@@ -34,5 +34,9 @@ Describe "New-NotionNumberedListItemBlock" {
             $result | Should -BeOfType "notion_numbered_list_item_block"
             $result.numbered_list_item.rich_text[0].plain_text | Should -Be "First"
         }
+
+        It "Should keep the color" {
+            (New-NotionNumberedListItemBlock -RichText "First" -Color red).numbered_list_item.color | Should -Be "red"
+        }
     }
 }
