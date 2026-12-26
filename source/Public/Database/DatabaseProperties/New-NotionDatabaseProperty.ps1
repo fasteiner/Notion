@@ -145,5 +145,14 @@ function New-NotionDatabaseProperty
                     'ParameterMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
         }
     }
-    & $command @PSBoundParameters
+    try
+    {
+        & $command @PSBoundParameters
+    }
+    catch
+    {
+        # Ends the statement of the caller, too. Else @{ Total = New-NotionDatabaseProperty ... } would go on with $null,
+        # and Update-NotionDatabase removes a property that is $null.
+        $PSCmdlet.ThrowTerminatingError($_)
+    }
 }
