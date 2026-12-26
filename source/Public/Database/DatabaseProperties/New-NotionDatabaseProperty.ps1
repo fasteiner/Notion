@@ -13,14 +13,25 @@ function New-NotionDatabaseProperty
     .PARAMETER Type
         The type of the property, for example checkbox, number, select or relation.
 
+    .PARAMETER PropertyDescription
+        The description of the property itself, for every type. Notion shows it at the column.
+        An empty text removes the description of an existing property, $null is the same as not given.
+
     .PARAMETER Name
-        select, multi_select, status: the options: names, or objects with name, color and id.
+        select, multi_select, status: the options: names, or objects with name, color,
+        description, group and id.
 
     .PARAMETER Color
         select, multi_select, status: the color of the options.
 
     .PARAMETER Id
         select, multi_select, status: the ID of an option that already exists.
+
+    .PARAMETER Description
+        select, multi_select, status: the description of the options.
+
+    .PARAMETER Group
+        status: the group of the options, To-do, In progress or Complete.
 
     .PARAMETER Expression
         formula: the formula as it is written in Notion.
@@ -62,12 +73,17 @@ function New-NotionDatabaseProperty
         Makes a select property with two options.
 
     .EXAMPLE
+        New-NotionDatabaseProperty -Type status -Name "Review", "Test" -Group "In progress"
+
+        Makes a status property with two options in the group "In progress".
+
+    .EXAMPLE
         New-NotionDatabase -Parent (Get-NotionPage -PageId $pageId) -Title "Shopping" -Properties @{
             Name  = New-NotionDatabaseProperty -Type title
-            Price = New-NotionDatabaseProperty -Type number -Format euro
+            Price = New-NotionDatabaseProperty -Type number -Format euro -PropertyDescription "Net price"
         }
 
-        Creates a database with two properties.
+        Creates a database with two properties, one of them with a description.
 
     .LINK
         https://developers.notion.com/reference/property-object
@@ -78,8 +94,12 @@ function New-NotionDatabaseProperty
     [OutputType([DatabasePropertiesBase])]
     param (
         [Parameter(Mandatory = $true, Position = 0)]
-        [ValidateSet('checkbox', 'created_by', 'created_time', 'date', 'email', 'files', 'formula', 'last_edited_by', 'last_edited_time', 'multi_select', 'number', 'people', 'phone_number', 'relation', 'rich_text', 'rollup', 'select', 'status', 'title', 'unique_id', 'url')]
+        [ValidateSet('checkbox', 'created_by', 'created_time', 'date', 'email', 'files', 'formula', 'last_edited_by', 'last_edited_time', 'multi_select', 'number', 'people', 'phone_number', 'place', 'relation', 'rich_text', 'rollup', 'select', 'status', 'title', 'unique_id', 'url')]
         [string]$Type,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$PropertyDescription,
 
         [Parameter()]
         [object[]]$Name,
@@ -90,6 +110,14 @@ function New-NotionDatabaseProperty
 
         [Parameter()]
         [string]$Id,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$Description,
+
+        [Parameter()]
+        [ValidateSet('To-do', 'In progress', 'Complete')]
+        [string]$Group,
 
         [Parameter()]
         [string]$Expression,
@@ -126,6 +154,7 @@ function New-NotionDatabaseProperty
     $noun = -join ($Type.Split('_').ForEach({ $_.Substring(0, 1).ToUpper() + $_.Substring(1) }))
     $command = Get-Command -Name "New-Notion$($noun)DatabaseProperty" -CommandType Function
     $null = $PSBoundParameters.Remove('Type')
+    $null = $PSBoundParameters.Remove('PropertyDescription')
     foreach ($parameter in $PSBoundParameters.Keys)
     {
         if (-not $command.Parameters.ContainsKey($parameter))
@@ -145,5 +174,10 @@ function New-NotionDatabaseProperty
                     'ParameterMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
         }
     }
-    & $command @PSBoundParameters
+    $property = & $command @PSBoundParameters
+    if ($null -ne $PropertyDescription)
+    {
+        $property.description = "$PropertyDescription"
+    }
+    return $property
 }
