@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
+- Code blocks store the language in lower case, as the API requires it.
 
 ### Fixed
 
@@ -27,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the command writes nothing to the console.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 
