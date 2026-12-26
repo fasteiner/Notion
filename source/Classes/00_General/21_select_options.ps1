@@ -83,6 +83,7 @@ class notion_status_option : notion_status
         $option.color = $Value.color
         $option.description = $Value.description
         $option.group = $Value.group
+        $option.read_group = $Value.read_group
         return $option
     }
 }
