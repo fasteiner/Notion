@@ -110,6 +110,14 @@ Get-NotionDatabaseEntry -DatabaseId $databaseId -Filter $recent
 
 Filters can be combined: `New-NotionFilter -And $one, $two`.
 
+To read the rows as a view shows them, with its filter and in its order, use the view. This takes one request for each row:
+
+```powershell
+$databaseId = '0123456789abcdef0123456789abcdef'
+
+Get-NotionView -DatabaseId $databaseId | Where-Object name -eq 'Open' | Get-NotionViewEntry -First 20
+```
+
 ## I only know the title. How do I find the page?
 
 ```powershell
@@ -118,7 +126,7 @@ Search-Notion 'Meeting notes' -Type Page
 
 ## How do I get something back that I deleted?
 
-`Remove-NotionPage` and `Remove-NotionDatabase` move to the trash. Bring it back with `Restore-NotionPage` or `Restore-NotionDatabase`. This does not work for comments and for the columns of a database.
+`Remove-NotionPage` and `Remove-NotionDatabase` move to the trash. Bring it back with `Restore-NotionPage` or `Restore-NotionDatabase`. This does not work for comments, for views and for the columns of a database.
 
 ## The API can do more than the module. What now?
 
