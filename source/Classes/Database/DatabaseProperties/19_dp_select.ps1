@@ -21,29 +21,27 @@ class notion_select_database_property_structure
 
     add($name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($name)
     }
 
     add($color = [notion_color]::default, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($color, $name)
     }
 
     add($color = [notion_color]::default, $id, $name)
     {
-        if ($this.options.Count -ge 100)
-        {
-            throw [System.ArgumentException]::new("The select property must have 100 items or less.")
-        }
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
         $this.options += [notion_select]::new($color, $id, $name)
+    }
+
+    # Adds an option with all its fields, for example @{ name = "High"; color = "red"; description = "Do it now" }
+    [void] addOption($option)
+    {
+        [DatabasePropertiesBase]::AssertOptionLimit($this.options, "select")
+        $this.options += [notion_select_option]::ConvertFromObject($option)
     }
 
     static [notion_select_database_property_structure] ConvertFromObject($Value)
@@ -51,7 +49,7 @@ class notion_select_database_property_structure
         $notion_select_database_property_structure_obj = [notion_select_database_property_structure]::new()
         if ($null -ne $Value.options)
         {
-            $notion_select_database_property_structure_obj.options = @(foreach ($option in $Value.options) { [notion_select]::ConvertFromObject($option) })
+            $notion_select_database_property_structure_obj.options = @(foreach ($option in $Value.options) { [notion_select_option]::ConvertFromObject($option) })
         }
         return $notion_select_database_property_structure_obj
     }
@@ -98,6 +96,11 @@ class notion_select_database_property : DatabasePropertiesBase
         $this.select.add($color, $id, $name)
     }
 
+
+    [void] addOption($option)
+    {
+        $this.select.addOption($option)
+    }
 
     [hashtable] ToRequest()
     {

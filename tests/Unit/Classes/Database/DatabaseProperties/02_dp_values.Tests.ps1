@@ -161,8 +161,8 @@ Describe 'Database properties in a request' {
     }
 
     It 'refuses an option of a <_> without a name and an id' -ForEach 'select', 'multi_select', 'status' {
-        $property = [DatabasePropertiesBase]::ConvertFromObject(@{ type = $_; $_ = @{ options = @(@{ color = 'red' }) } })
-        { $property.ToRequest() } | Should -Throw '*name*'
+        $definition = @{ type = $_; $_ = @{ options = @(@{ color = 'red' }) } }
+        { [DatabasePropertiesBase]::ConvertFromObject($definition) } | Should -Throw '*name*'
     }
 
     It 'takes an option added to a <_> that was read' -ForEach 'select', 'multi_select', 'status' {

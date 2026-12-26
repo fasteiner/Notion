@@ -82,6 +82,7 @@ class notion_databaseproperties : hashtable
             if ($property.CanWrite())
             {
                 $request[$entry.Key] = $property.ToRequest()
+                [DatabasePropertiesBase]::AddDescription($request[$entry.Key], $property)
                 if ($property.name -and $property.name -cne $entry.Key)
                 {
                     # The new name of the property
