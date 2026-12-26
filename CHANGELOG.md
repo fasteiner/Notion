@@ -12,8 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Update-NotionBlock` says why a block object cannot be sent, for example because its text is missing, instead of returning
   a long message of the API. (#164)
 
+- A field that does not exist, next to a right one, is ignored with a warning instead of silently, for example
+  `date = @{ start = '2026-01-01'; finish = '2026-02-01' }`. This goes for blocks, page properties and database properties. (#164)
+- A bookmark, an embed or an equation with its content in a wrong field, and an entry of `people` or `relation` without an id,
+  are an error that names the fields. (#164)
+
 ### Fixed
 
+- A number property without a format, `number = @{}`, gets the format `number`. (#164)
 - `Get-NotionBlockChildren | Add-NotionBlock` leaves out only the tables, columns and tabs whose content was not read, with a
   warning. Before, Notion refused all blocks. (#164)
 - `New-NotionPage` takes tables with 100 rows and more, and blocks inside each other on more than three levels. (#164)

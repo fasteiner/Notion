@@ -72,6 +72,10 @@ class PagePropertiesBase
                     Assert-NotionField -Value $Value -Name $kind
                 }
                 $property = $class::ConvertFromObject($Value)
+                if (-not $Value.id)
+                {
+                    Write-NotionIgnoredFieldWarning -Value $Value.$kind -Result $property.$kind -Name $kind
+                }
             }
             catch
             {
@@ -175,6 +179,17 @@ class PagePropertiesBase
     [hashtable] ToRequest()
     {
         return @{ $this.type = $this.($this.type) }
+    }
+
+    # Notion refuses an entry without an id, with a message that does not say which one it is.
+    hidden static [void] AssertId($entry, $Value, [string] $type)
+    {
+        if (-not $entry.id)
+        {
+            $names = $Value -is [System.Collections.IDictionary] ? $Value.get_Keys() : $Value.PSObject.Properties.Name
+            $given = $Value -is [string] ? "an empty text" : (($names | Sort-Object) -join ", ")
+            throw [System.ArgumentException]::new("Every entry of '$type' needs an id. Given instead: $($given ? $given : "nothing").")
+        }
     }
 
     # $false when a piece could not be read, such as a mention without its target, or when Notion does not take it,
