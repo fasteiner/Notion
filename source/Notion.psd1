@@ -27,7 +27,7 @@
     CompanyName          = ''
 
     # Copyright statement for this module
-    Copyright            = '(c) Thomas Subotitsch, Fabian Franz Steiner. All rights reserved.'
+    Copyright            = '(c) Thomas Subotitsch, Fabian Franz Steiner. MIT License.'
 
     # Description of the functionality provided by this module
     Description          = 'Module for interaction with Notion based on classes'
@@ -98,7 +98,7 @@
             Tags         = @('Notion', 'API', 'Classes')
 
             # A URL to the license for this module.
-            # LicenseUri = ''
+            LicenseUri   = 'https://github.com/fasteiner/Notion/blob/main/LICENSE'
 
             # A URL to the main website for this project.
             ProjectUri   = 'https://github.com/fasteiner/Notion'

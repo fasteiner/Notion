@@ -9,6 +9,7 @@
 BuiltModuleSubdirectory: module
 CopyPaths:
   - en-US
+  - ../LICENSE
 #  - DSCResources
 # - Modules
 Encoding: UTF8
