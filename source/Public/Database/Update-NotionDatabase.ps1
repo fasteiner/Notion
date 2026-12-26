@@ -33,9 +33,11 @@ function Update-NotionDatabase
 
     .PARAMETER Icon
         The new icon: an emoji, the URL of an image or an icon object. $null removes the icon.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER Cover
         The new cover: the URL of an image or a file object. $null removes the cover.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER IsInline
         $true shows the database within the content of its page, $false as a page of its own.

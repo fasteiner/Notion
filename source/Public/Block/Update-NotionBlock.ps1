@@ -10,6 +10,9 @@ function Update-NotionBlock
         to change only other fields, use BlockId and Properties. Use them also to set a field back to its default, such as
         the color to "default", if the object was made without this field. A block from Get-NotionBlock has all fields.
 
+        A block object with an empty text empties the text in Notion. If the text comes from another command, read it first
+        with -ErrorAction Stop and check it: a command that fails or finds nothing gives $null, which is an empty text.
+
     .PARAMETER BlockId
         The id of the block to update.
 

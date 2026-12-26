@@ -51,6 +51,54 @@ Describe 'Get-NotionCustomEmoji' {
         Get-NotionCustomEmoji | Should -BeNullOrEmpty
     }
 
+    It 'Should write an error for a name that does not exist' {
+        Add-NotionTestList
+        Add-NotionTestList -Results $party
+
+        $result = 'bufoo', 'party' | Get-NotionCustomEmoji -ErrorVariable problem -ErrorAction SilentlyContinue
+
+        $result.custom_emoji.name | Should -Be 'party'
+        @($problem) | Should -HaveCount 1
+        $problem[0].FullyQualifiedErrorId | Should -Be 'CustomEmojiNotFound,Get-NotionCustomEmoji'
+        $problem[0].CategoryInfo.Category | Should -Be 'ObjectNotFound'
+        "$problem" | Should -Match "'bufoo'"
+    }
+
+    It 'Should stop at a name that does not exist when told so' {
+        Add-NotionTestList
+
+        { Get-NotionCustomEmoji -Name 'bufoo' -ErrorAction Stop } | Should -Throw -ErrorId 'CustomEmojiNotFound*'
+    }
+
+    It 'Should not remove an icon for a name that does not exist (<_>)' -ForEach 'Continue', 'SilentlyContinue' {
+        Add-NotionTestList
+        Add-NotionTestResponse -Body @{ object = 'page'; id = 'p1' }
+
+        # In a pipeline of its own, as in a script: within the try of Pester, every error ends the whole statement
+        $shell = [powershell]::Create('CurrentRunspace')
+        $null = $shell.AddScript("`$ErrorActionPreference = '$_'; Update-NotionPage -PageId p1 -Icon (Get-NotionCustomEmoji -Name 'bufoo')")
+        try { $null = $shell.Invoke() } catch { $null = $_ } finally { $shell.Dispose() }
+
+        (Get-NotionTestRequest).Where({ $_.Method -eq 'PATCH' }) | Should -BeNullOrEmpty
+    }
+
+    It 'Should write only the error of Notion when a name cannot be looked up' {
+        Add-NotionTestError -Status 400 -Message 'body failed validation'
+
+        $null = Get-NotionCustomEmoji -Name 'bufo' -ErrorVariable problem -ErrorAction SilentlyContinue
+
+        "$problem" | Should -Match 'body failed validation'
+        "$problem" | Should -Not -Match 'CustomEmojiNotFound|There is no'
+    }
+
+    It 'Should write no error for a workspace without custom emojis' {
+        Add-NotionTestList
+
+        Get-NotionCustomEmoji -ErrorVariable problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+        $problem | Should -BeNullOrEmpty
+    }
+
     It 'Should return nothing but the error when Notion refuses the request' {
         Add-NotionTestError -Status 400 -Message 'body failed validation'
 
