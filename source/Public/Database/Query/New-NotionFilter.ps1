@@ -24,7 +24,7 @@ function New-NotionFilter
         The value to compare with. Not needed for is_empty, is_not_empty and periods such as past_week.
         - date: a [datetime], an ISO 8601 date or a relative date of Notion such as "today" or "one_week_ago".
           A [datetime] at midnight is sent as a day for a date property, and with the local offset for a timestamp.
-          Notion reads a text without an offset as UTC.
+          A time without an offset is the local time, also as text.
         - select, status, multi_select: one name or several, any of which matches
         - people, relation: an id or an object with an id (a user, a page)
 
