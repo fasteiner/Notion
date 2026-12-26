@@ -116,6 +116,46 @@ Describe 'A value whose field has the wrong name' {
         }
     }
 
+    Context 'Children beside the field of the type' {
+        BeforeAll {
+            $child = @{ type = 'paragraph'; paragraph = @{ rich_text = @(@{ type = 'text'; text = @{ content = 'Child' } }) } }
+        }
+
+        It 'throws, because they would be lost: <_>' -ForEach 'toggle', 'column', 'paragraph' {
+            { [notion_block]::ConvertFromObject(@{ type = $_; $_ = @{}; children = @($child) }) } | Should -Throw "*children*field '$_'*"
+        }
+
+        It 'accepts an empty list' {
+            { [notion_block]::ConvertFromObject(@{ type = 'toggle'; toggle = @{ rich_text = @() }; children = @() }) } | Should -Not -Throw
+        }
+    }
+
+    Context 'Text from a CSV file' {
+        It 'reads the checkbox "<Text>" as <Expected>' -ForEach @(
+            @{ Text = 'False'; Expected = $false }, @{ Text = 'false'; Expected = $false }
+            @{ Text = 'TRUE'; Expected = $true }, @{ Text = $true; Expected = $true }, @{ Text = $null; Expected = $false }
+        ) {
+            (ConvertTo-Request @{ checkbox = $Text }).properties['Column'].checkbox | Should -BeExactly $Expected
+        }
+
+        It 'refuses the checkbox "<_>"' -ForEach 'no', '0', '', 1 {
+            $text = $_
+            { ConvertTo-Request @{ checkbox = $text } } | Should -Throw '*not true or false*'
+        }
+
+        It 'reads the number "<Text>" as <Expected>' -ForEach @(
+            @{ Text = '1.5'; Expected = 1.5 }, @{ Text = '-2'; Expected = -2 }, @{ Text = '1e3'; Expected = 1000 }
+            @{ Text = 7; Expected = 7 }, @{ Text = '0'; Expected = 0 }, @{ Text = ''; Expected = $null }, @{ Text = ' '; Expected = $null }
+        ) {
+            (ConvertTo-Request @{ number = $Text }).properties['Column'].number | Should -Be $Expected
+        }
+
+        It 'refuses the number "<_>"' -ForEach '1,5', '1,000', 'abc', $true {
+            $text = $_
+            { ConvertTo-Request @{ number = $text } } | Should -Throw '*The value of a number is*'
+        }
+    }
+
     Context 'Database property' {
         It 'throws for <_>' -ForEach 'select', 'multi_select', 'status', 'number', 'checkbox' {
             { [DatabasePropertiesBase]::ConvertFromObject(@{ type = $_; options = @(@{ name = 'High' }) }) } | Should -Throw "*'$_' is missing*options*"

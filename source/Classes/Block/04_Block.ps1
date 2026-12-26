@@ -220,6 +220,10 @@ class notion_block
 
         # Only a block from Notion has an id. It is kept as unsupported if it cannot be read, so that one block
         # does not make the whole page unreadable. Without an id it is input of the caller, whose mistakes must show.
+        if (-not $Value.id -and @($Value.children).Where({ $null -ne $_ }).Count -gt 0)
+        {
+            throw [System.ArgumentException]::new("The children of the block belong into the field '$($Value.type)', not beside it.")
+        }
         $block = $null
         $class = [notion_block]::GetBlockClass($Value.type)
         if ($class)

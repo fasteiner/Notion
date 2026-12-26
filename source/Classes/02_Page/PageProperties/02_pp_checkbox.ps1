@@ -3,9 +3,19 @@ class notion_checkbox_page_property : PagePropertiesBase
 {
     [bool] $checkbox = $false
 
-    notion_checkbox_page_property([bool]$checkbox) : base("checkbox")
+    # $true, $false or their names as text. For PowerShell every text is true, also "False" from a CSV file.
+    notion_checkbox_page_property($checkbox) : base("checkbox")
     {
-        $this.checkbox = $checkbox
+        $isChecked = $false
+        if ($checkbox -is [bool] -or $checkbox -is [switch])
+        {
+            $isChecked = [bool]$checkbox
+        }
+        elseif ($null -ne $checkbox -and -not ($checkbox -is [string] -and [bool]::TryParse($checkbox, [ref]$isChecked)))
+        {
+            throw [System.ArgumentException]::new("The value of a checkbox is '$checkbox', not true or false.")
+        }
+        $this.checkbox = $isChecked
     }
 
 
