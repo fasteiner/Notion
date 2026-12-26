@@ -170,7 +170,7 @@ script may have to change.
 - A page value, a rich text, a block or a database property whose content is in a field with a wrong name is an error, for
   example `@{ type = "number"; value = 5 }`. Nothing is sent, so what is in Notion stays. `$null` under the right name still
   clears a value.
-- `Update-NotionBlock` no longer deletes the text of a block when the given object has no `rich_text`, for example only
+- `Update-NotionBlock` keeps the text of a block and fails when the given object has no `rich_text`, for example only
   `checked` of a to-do.
 - Text from a CSV file can be the value of a page: `True` and `False` for a checkbox, `1.5` for a number, and an empty text
   clears a number. Any other text, such as `1,5`, is an error, and nothing is sent.
