@@ -78,9 +78,9 @@ function ConvertFrom-NotionJson
                 # Unlike @{}, this one tells upper and lower case apart.
                 $known = $current
                 $current = [hashtable]::new([System.StringComparer]::Ordinal)
-                foreach ($key in $known.Keys)
+                foreach ($entry in $known.GetEnumerator())
                 {
-                    $current[$key] = $known[$key]
+                    $current[$entry.Key] = $entry.Value
                 }
             }
             $current[$name] = $value

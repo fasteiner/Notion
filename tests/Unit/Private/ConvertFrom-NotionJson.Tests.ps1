@@ -35,14 +35,15 @@ Describe "ConvertFrom-NotionJson" {
     It "Keeps names that one PowerShell object cannot hold: <case>" -ForEach @(
         @{ case = "upper and lower case"; json = '{"a":{"Name":{"type":"title"},"name":{"type":"number"},"NAME":[1]}}'; names = "NAME", "Name", "name" }
         @{ case = "an empty name"; json = '{"a":{"x":1,"":{"type":"number"}}}'; names = "", "x" }
+        @{ case = "with a property called Keys"; json = '{"a":{"Keys":{"type":"title"},"Count":1,"c1":2,"C1":3}}'; names = "Keys", "Count", "c1", "C1" }
     ) {
         $value = InModuleScope Notion -Parameters $_ { ConvertFrom-NotionJson -Json $json -WarningVariable said; $script:said = $said }
         InModuleScope Notion { $script:said } | Should -BeNullOrEmpty
         $value | Should -BeOfType [pscustomobject]
-        @($value.a.Keys).Count | Should -Be $names.Count
+        @($value.a.get_Keys()).Count | Should -Be $names.Count
         foreach ($name in $names) { $value.a.ContainsKey($name) | Should -BeTrue }
         $again = InModuleScope Notion -Parameters @{ json = $value | ConvertTo-Json -Depth 5 } { ConvertFrom-NotionJson -Json $json }
-        @($again.a.Keys).Count | Should -Be $names.Count
+        @($again.a.get_Keys()).Count | Should -Be $names.Count
     }
 
     It "Reads a <kind> whose properties differ in upper and lower case only" -ForEach @(
