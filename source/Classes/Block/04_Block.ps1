@@ -113,6 +113,15 @@ class notion_block
             {
                 $content.PSObject.Properties.Remove("icon")
             }
+            elseif ($source.icon -is [notion_file])
+            {
+                $content.icon = $source.icon.ToIconRequest()
+            }
+            # Only a file block has a name, the API refuses it in the other blocks with a file
+            if ($source -is [notion_file] -and $typeName -ne "file")
+            {
+                $content.PSObject.Properties.Remove("name")
+            }
             # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
             foreach ($name in @("rich_text", "caption"))
             {

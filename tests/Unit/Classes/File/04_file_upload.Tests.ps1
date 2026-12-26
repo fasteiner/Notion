@@ -43,6 +43,35 @@ Describe 'Files in requests' {
         $sent.PSObject.Properties.Name | Should -Not -Contain 'caption'
     }
 
+    It 'Should send the name in a file block' {
+        $file = [notion_uploaded_file]::new('u1')
+        $file.name = 'Größe.txt'
+
+        [notion_file_block]::new($file).ToRequest().file.name | Should -Be 'Größe.txt'
+    }
+
+    It 'Should not send the name in a <Type> block, which refuses it' -ForEach @(
+        @{ Type = 'image' }, @{ Type = 'pdf' }, @{ Type = 'video' }, @{ Type = 'audio' }
+    ) {
+        $file = [notion_uploaded_file]::new('u1')
+        $file.name = 'Größe.txt'
+        $class = "notion_${Type}_block" -as [type]
+
+        $sent = $class::new($file).ToRequest().$Type
+
+        $sent.file_upload.id | Should -Be 'u1'
+        $sent.PSObject.Properties.Name | Should -Not -Contain 'name'
+        $file.name | Should -Be 'Größe.txt'
+    }
+
+    It 'Should not send the name in the icon of a callout' {
+        # Notion does not take an uploaded file there, only a URL
+        $file = [notion_external_file]::new('Größe.png', 'https://example.com/a.png')
+
+        [notion_callout_block]::new('text', $file, 'default').ToRequest().callout.icon | ConvertTo-Json -Compress |
+            Should -Be '{"type":"external","external":{"url":"https://example.com/a.png"}}'
+    }
+
     It 'Should be an icon: <Name>' -ForEach @(
         @{ Name = 'object'; Value = { [notion_uploaded_file]::new('u1') } }
         @{ Name = 'hashtable'; Value = { @{ type = 'file_upload'; file_upload = @{ id = 'u1' } } } }

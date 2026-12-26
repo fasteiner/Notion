@@ -134,11 +134,46 @@ class rich_text
         {
             return $Value.OriginalString
         }
-        if ($Value -is [System.IFormattable] -and $Value -isnot [enum])
+        # By name, because PowerShell 7.0 does not know the type
+        if ($Value -is [valuetype] -and $Value.GetType().FullName -eq "System.DateOnly")
         {
-            return $Value.ToString($null, $culture)
+            return $Value.ToString("yyyy-MM-dd", $culture)
+        }
+        # Not $Value.ToString($null, $culture): some types, such as [version] and [ipaddress], have it only in the interface.
+        # PowerShell calls every custom object formattable as well.
+        if ($Value -is [System.IFormattable] -and $Value -isnot [System.Management.Automation.PSCustomObject])
+        {
+            return [string]::Format($culture, "{0}", $Value)
         }
         return "$Value"
+    }
+
+    # The type of an object without one, or $null: the examples of Notion leave it out, the content tells what it is
+    hidden static [string] FindType($Value)
+    {
+        $found = @(@("text", "mention", "equation").Where({ $null -ne $Value.$_ }))
+        return $found.Count -eq 1 ? $found[0] : $null
+    }
+
+    # $true for rich text and for an object that describes one. An object that only has a field with such a name,
+    # for example a text column, is none.
+    static [bool] IsRichText($Value)
+    {
+        if ($Value -is [rich_text])
+        {
+            return $true
+        }
+        $isObject = { param ($item) $item -is [System.Collections.IDictionary] -or $item -is [System.Management.Automation.PSCustomObject] }
+        if (-not (& $isObject $Value))
+        {
+            return $false
+        }
+        if ($Value.type)
+        {
+            return [string]$Value.type -in @("text", "mention", "equation")
+        }
+        $typeName = [rich_text]::FindType($Value)
+        return $typeName -and (& $isObject $Value.$typeName)
     }
 
     # Converts one or more values. $null and empty strings are left out.
@@ -179,13 +214,11 @@ class rich_text
         $typeName = [string]$Value.type
         if (-not $typeName)
         {
-            # The examples of Notion leave out the type, the content tells what it is
-            $found = @(@("text", "mention", "equation").Where({ $null -ne $Value.$_ }))
-            if ($found.Count -ne 1)
+            $typeName = [rich_text]::FindType($Value)
+            if (-not $typeName)
             {
                 throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing, and there is not exactly one of text, mention and equation.")
             }
-            $typeName = $found[0]
         }
         $rich_text = switch ($typeName)
         {
