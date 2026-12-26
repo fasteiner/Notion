@@ -82,7 +82,6 @@ There are several type of Notion object for different purposes.
 - Parent
 - User
 - Comment
-- Unfurl attribute
 - File
 - Emoji
 
@@ -266,11 +265,8 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[notion_relation_page_property]`
 - `[notion_rich_text_page_property]`
 - `[notion_rollup_page_property]`
-- `[notion_section_unfurl_attribute]`
 - `[notion_select_page_property]`
 - `[notion_status_page_property]`
-- `[notion_sub_type_child_unfurl_attribute]`
-- `[notion_sub_type_unfurl_attribute]`
 - `[notion_synced_block]`
 - `[notion_table_of_contents_block]`
 - `[notion_title_page_property]`

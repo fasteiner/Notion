@@ -13,6 +13,7 @@ function Get-NotionDatabaseEntry
 
     .PARAMETER Filter
         A filter created with New-NotionFilter, or a hashtable in the format of the Notion API.
+        An empty filter, such as $null, is refused: it would return all entries.
 
     .PARAMETER Sort
         One or more sort orders, the first one takes precedence: created with New-NotionSort,
@@ -57,6 +58,7 @@ function Get-NotionDatabaseEntry
         [string] $DatabaseId,
 
         [Parameter(HelpMessage = "The filter the entries must match")]
+        [ValidateNotNull()]
         [System.Object] $Filter,
 
         [Parameter(HelpMessage = "The sort orders")]
@@ -73,7 +75,7 @@ function Get-NotionDatabaseEntry
     process
     {
         $body = @{}
-        if ($Filter)
+        if ($PSBoundParameters.ContainsKey("Filter"))
         {
             $body["filter"] = [notion_filter]::ConvertFromObject($Filter).ToRequest()
         }

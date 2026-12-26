@@ -182,4 +182,49 @@ Describe 'Add-NotionDatabaseProperty' {
         Add-NotionTestError -Status 400 -Message 'Test error'
         Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'A' -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
+
+    Context 'A status property of another database' {
+        BeforeAll {
+            # Options A to C in the groups given, as Notion returns the property
+            function Get-StatusProperty
+            {
+                param ([string[]]$Group)
+                $options = 'A', 'B', 'C' | ForEach-Object { @{ id = "o$_"; name = $_; color = 'red'; description = "About $_" } }
+                $number = 0
+                $groups = foreach ($name in $Group) { @{ id = "g$number"; name = $name; color = 'gray'; option_ids = @("o$('ABC'[$number++])") } }
+                $json = @{ id = 'x'; name = 'Status'; description = 'Where it is'; type = 'status'; status = @{ options = $options; groups = @($groups) } } | ConvertTo-Json -Depth 9
+                InModuleScope Notion -Parameters @{ Json = $json } { [DatabasePropertiesBase]::ConvertFromObject(($Json | ConvertFrom-Json)) }
+            }
+            function Get-SentStatus { ((Get-SentChange).Text | ConvertFrom-Json).properties.Copy }
+        }
+
+        It 'Should keep the groups, the descriptions and send no ids' {
+            $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Copy' -Property (Get-StatusProperty -Group 'To-do', 'In progress', 'Complete') -WarningVariable warning
+
+            $sent = Get-SentStatus
+            $sent.status.options.name | Should -Be 'A', 'B', 'C'
+            $sent.status.options.group | Should -Be 'To-do', 'In progress', 'Complete'
+            $sent.status.options[0].description | Should -Be 'About A'
+            $sent.status.options.ForEach({ $_.PSObject.Properties.Name }) | Should -Not -Contain 'id'
+            $sent.description | Should -Be 'Where it is'
+            $warning | Should -BeNullOrEmpty
+        }
+
+        It 'Should warn about a group with a name of its own, which Notion does not take' {
+            $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Copy' -Property (Get-StatusProperty -Group 'To-do', 'Doing', 'Complete') -WarningVariable warning -WarningAction SilentlyContinue
+
+            $sent = Get-SentStatus
+            $sent.status.options[0].group | Should -Be 'To-do'
+            $sent.status.options[1].PSObject.Properties.Name | Should -Not -Contain 'group'
+            $sent.status.options[2].group | Should -Be 'Complete'
+            "$warning" | Should -Match 'B.*Doing'
+            "$warning" | Should -Match 'Copy'
+        }
+    }
+
+    It 'Should send the description of a property' {
+        $null = Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'Price' -Property @{ type = 'number'; number = @{ format = 'euro' }; description = 'Net' }
+
+        ((Get-SentChange).Text | ConvertFrom-Json).properties.Price.description | Should -Be 'Net'
+    }
 }

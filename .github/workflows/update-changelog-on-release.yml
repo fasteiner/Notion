@@ -14,6 +14,8 @@ defaults:
 
 jobs:
   update-changelog:
+    # A push to Dev publishes a prerelease: the changelog moves on with the release from main only.
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
 
     steps:

@@ -49,7 +49,7 @@ Describe 'New-NotionDatabaseProperty' {
 
     It 'Should have a command for every type that can be made' {
         InModuleScope Notion {
-            $types = [enum]::GetNames([notion_database_property_type]).Where({ $_ -notin 'unsupported', 'button', 'verification', 'place' })
+            $types = [enum]::GetNames([notion_database_property_type]).Where({ $_ -notin 'unsupported', 'button', 'verification', 'location', 'last_visited_time', 'place' })
             $known = (Get-Command -Name New-NotionDatabaseProperty).Parameters['Type'].Attributes.ValidValues
             $known | Sort-Object | Should -Be ($types | Sort-Object)
         }

@@ -28,7 +28,7 @@ Describe "Get-NotionBlockSizeLimit" {
         }
 
         It "Should keep at least one child of a <type>: <expected>" -ForEach @(
-            @{ type = "table"; expected = 1 }, @{ type = "column"; expected = 1 }, @{ type = "toggle"; expected = 0 }
+            @{ type = "table"; expected = 1 }, @{ type = "tab"; expected = 1 }, @{ type = "column"; expected = 1 }, @{ type = "toggle"; expected = 0 }
         ) {
             Get-NotionBlockSizeLimit -Type $type -Children $children -MaxSize 10 | Should -Be $expected
         }

@@ -56,4 +56,28 @@ Describe 'New-NotionStatusDatabaseProperty' {
         { New-NotionStatusDatabaseProperty -Name 'A', 'B' -Id 'abc' } | Should -Throw -ErrorId 'IdNeedsOneName,New-NotionStatusDatabaseProperty'
         { New-NotionStatusDatabaseProperty -Name 'A' -Color 'red_background' } | Should -Throw
     }
+
+    It 'Should keep the description of an option' {
+        $option = (@{ name = 'A'; description = 'About A' }, 'B' | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $option[0].description | Should -Be 'About A'
+        $option[1].Keys | Should -Be 'name'
+    }
+
+    It 'Should put an option into a group' {
+        $option = ([pscustomobject]@{ Name = 'Shipped'; Group = 'Complete' } | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $option.group | Should -Be 'Complete'
+    }
+
+    It 'Should send the group of options that were read only if it was changed, the group can have a name of its own' {
+        $read = InModuleScope Notion {
+            [DatabasePropertiesBase]::ConvertFromObject(('{"id":"x","name":"S","type":"status","status":{"options":[{"id":"1","name":"A","color":"red"},{"id":"2","name":"B","color":"red"}],"groups":[{"id":"g","name":"Doing","color":"blue","option_ids":["1","2"]}]}}' | ConvertFrom-Json))
+        }
+        $read.status.options[1].group = 'Complete'
+        $options = ($read.status.options | New-NotionStatusDatabaseProperty).ToRequest().status.options
+
+        $options[0].Keys | Should -Not -Contain 'group'
+        $options[1].group | Should -Be 'Complete'
+    }
 }

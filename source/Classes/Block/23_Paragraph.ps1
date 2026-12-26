@@ -1,5 +1,8 @@
 class paragraph_structure : notion_text_block_structure
 {
+    # Only allowed when the paragraph is a tab, a direct child of a tab block
+    [notion_icon] $icon
+
     paragraph_structure() : base()
     {
     }
@@ -20,6 +23,7 @@ class paragraph_structure : notion_text_block_structure
         }
         $structure = [paragraph_structure]::new()
         $structure.SetTextProperties($Value)
+        $structure.icon = [notion_icon]::ConvertFromObject($Value.icon)
         return $structure
     }
 }

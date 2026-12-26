@@ -41,6 +41,17 @@ class notion_column_block : notion_block
         $this.column = [column_structure]::new($children)
     }
 
+    [PSCustomObject] ToRequest()
+    {
+        $request = ([notion_block]$this).ToRequest()
+        if (-not $request.column.children -and $this.GetChildren().Count -gt 0)
+        {
+            # A column needs content, also if the API cannot create any of its blocks
+            $request.column | Add-Member -MemberType NoteProperty -Name "children" -Value @([notion_paragraph_block]::new().ToRequest())
+        }
+        return $request
+    }
+
     static [notion_column_block] ConvertFromObject($Value)
     {
         $Column_Obj = [notion_column_block]::new()

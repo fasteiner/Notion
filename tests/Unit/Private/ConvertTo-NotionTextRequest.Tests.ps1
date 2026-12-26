@@ -20,6 +20,19 @@ Describe 'ConvertTo-NotionTextRequest' {
         }
     }
 
+    It 'Should split a text that is longer than the API allows' {
+        InModuleScope Notion {
+            $request = @(ConvertTo-NotionTextRequest -Text ('x' * 2500))
+            $request.ForEach({ $_.text.content.Length }) | Should -Be 2000, 500
+        }
+    }
+
+    It 'Should write a date in the same way on every computer' {
+        InModuleScope Notion {
+            (ConvertTo-NotionTextRequest -Text ([datetime]::new(2026, 12, 26))).text.content | Should -Be '2026-12-26'
+        }
+    }
+
     It 'Should send nothing for <Name>' -ForEach @(
         @{ Name = 'null'; Value = $null }
         @{ Name = 'an empty text'; Value = '' }

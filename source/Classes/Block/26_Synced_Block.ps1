@@ -68,7 +68,12 @@ class Synced_Block_structure
         }
         else
         {
-            return [Synced_Block_structure]::new()
+            $original = [Synced_Block_structure]::new()
+            foreach ($child in $Value.children)
+            {
+                $original.AddChild($child)
+            }
+            return $original
         }
     }
 }
@@ -103,6 +108,16 @@ class notion_synced_block : notion_block
         {
             $this.AddChild($child)
         }
+    }
+
+    # A copy has no children of its own, Notion shows those of the original
+    [notion_block[]] GetChildren()
+    {
+        if ($this.synced_block.synced_from)
+        {
+            return @()
+        }
+        return ([notion_block]$this).GetChildren()
     }
 
     [PSCustomObject] ToRequest()

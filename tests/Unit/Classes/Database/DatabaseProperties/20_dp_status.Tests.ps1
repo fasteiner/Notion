@@ -99,8 +99,8 @@ InModuleScope -ModuleName $global:moduleName {
                 # Verify all options were added
                 $statusProperty.status.options.Count | Should -Be 3
                 $statusProperty.status.options[0] | Should -BeOfType [notion_status]
-                $statusProperty.status.options[1].GetType().Name | Should -Be "notion_status"
-                $statusProperty.status.options[2].GetType().Name | Should -Be "notion_status"
+                $statusProperty.status.options[1] | Should -BeOfType [notion_status]
+                $statusProperty.status.options[2] | Should -BeOfType [notion_status]
             }
         }
         
@@ -145,8 +145,8 @@ InModuleScope -ModuleName $global:moduleName {
                 # Verify the status options were converted
                 $convertedProperty.status | Should -Not -BeNullOrEmpty
                 $convertedProperty.status.options.Count | Should -Be 2
-                $convertedProperty.status.options[0].GetType().Name | Should -Be "notion_status"
-                $convertedProperty.status.options[1].GetType().Name | Should -Be "notion_status"
+                $convertedProperty.status.options[0] | Should -BeOfType [notion_status]
+                $convertedProperty.status.options[1] | Should -BeOfType [notion_status]
             }
             
             It "Should convert from object with empty status structure" {
@@ -199,7 +199,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the option was converted
                 $convertedProperty.status.options.Count | Should -Be 1
-                $convertedProperty.status.options[0].GetType().Name | Should -Be "notion_status"
+                $convertedProperty.status.options[0] | Should -BeOfType [notion_status]
             }
         }
         

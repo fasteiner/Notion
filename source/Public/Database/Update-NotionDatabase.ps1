@@ -61,11 +61,13 @@ function Update-NotionDatabase
         Removes the property "Price" from the piped database without asking.
 
     .EXAMPLE
-        $category = (Get-NotionDatabase -DatabaseId $databaseId).properties["Category"]
-        $options = @($category.select.options).Where({ $_ }) + @{ name = "Fruit" }
-        Update-NotionDatabase -DatabaseId $databaseId -Properties @{ Category = @{ type = "select"; select = @{ options = $options } } }
+        $aisle = (Get-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop).properties["Aisle"]
+        if ($aisle.type -ne 'select') { throw 'There is no select property Aisle.' }
+        $options = @($aisle.select.options).Where({ $_ }) + @{ name = "Fruit" }
+        Update-NotionDatabase -DatabaseId $databaseId -Properties @{ Aisle = @{ type = "select"; select = @{ options = $options } } }
 
-        Adds the option "Fruit" to the select property "Category" and keeps the options it has.
+        Adds the option "Fruit" to the select property "Aisle" and keeps the options it has. The name in
+        properties["..."] is case-sensitive. Without the check, a wrong name or type would remove all other options.
 
     .LINK
         https://developers.notion.com/reference/update-a-database

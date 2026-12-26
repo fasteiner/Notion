@@ -50,7 +50,7 @@ function New-NotionHeadingBlock
         [object[]]$RichText,
 
         [Parameter(Mandatory, Position = 1)]
-        [ValidateRange(1, 3)]
+        [ValidateRange(1, 4)]
         [int]$Level,
 
         [Parameter()]

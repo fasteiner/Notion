@@ -70,7 +70,7 @@ function New-NotionSelectDatabaseProperty
     {
         foreach ($item in $Name)
         {
-            $options.Add([notion_select]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            $options.Add([notion_select_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
         }
     }
     end

@@ -176,11 +176,18 @@ class rich_text
         {
             return [rich_text_text]::new([rich_text]::FormatValue($Value))
         }
-        if ([string]::IsNullOrEmpty($Value.type))
+        $typeName = [string]$Value.type
+        if (-not $typeName)
         {
-            throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing.")
+            # The examples of Notion leave out the type, the content tells what it is
+            $found = @(@("text", "mention", "equation").Where({ $null -ne $Value.$_ }))
+            if ($found.Count -ne 1)
+            {
+                throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing, and there is not exactly one of text, mention and equation.")
+            }
+            $typeName = $found[0]
         }
-        $rich_text = switch ([string]$Value.type)
+        $rich_text = switch ($typeName)
         {
             "text"
             {
@@ -196,7 +203,7 @@ class rich_text
             }
             default
             {
-                throw [System.ArgumentException]::new("Unknown rich text type '$($Value.type)'. Known types: text, mention, equation.")
+                throw [System.ArgumentException]::new("Unknown rich text type '$typeName'. Known types: text, mention, equation.")
             }
         }
         if ($Value.annotations)

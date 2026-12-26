@@ -94,6 +94,20 @@ Describe "Get-NotionDatabaseEntry" {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
+    It "Should refuse <Name> as filter instead of returning all entries" -ForEach @(
+        @{ Name = "null"; Value = $null }
+        @{ Name = "an empty text"; Value = "" }
+        @{ Name = "false"; Value = $false }
+        @{ Name = "an empty list"; Value = @() }
+        @{ Name = "an empty and"; Value = @{ and = @() } }
+        @{ Name = "an or with nothing"; Value = @{ or = $null } }
+        @{ Name = "a nested empty group"; Value = @{ and = @(@{ or = @() }) } }
+    ) {
+        { Get-NotionDatabaseEntry "abc" -Filter $Value } | Should -Throw
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It "Should return nothing but the error when Notion refuses the query" {
         Add-NotionTestError -Status 400 -Message "Could not find property"
 
