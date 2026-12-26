@@ -80,4 +80,34 @@ Describe 'New-NotionStatusDatabaseProperty' {
         $options[0].Keys | Should -Not -Contain 'group'
         $options[1].group | Should -Be 'Complete'
     }
+
+    It 'Should give all options the description, except those with their own' {
+        $options = ('A', @{ name = 'B'; description = 'Own' }, 2026 | New-NotionStatusDatabaseProperty -Description 'Can wait').ToRequest().status.options
+
+        $options.name | Should -Be 'A', 'B', '2026'
+        $options.description | Should -Be 'Can wait', 'Own', 'Can wait'
+    }
+
+    It 'Should remove a description only with an empty text, not with a variable that is null' {
+        $option = (New-NotionStatusDatabaseProperty -Name 'A' -Id 'o1' -Description '').ToRequest().status.options[0]
+        $option.ContainsKey('description') | Should -BeTrue
+        $option.description | Should -BeNullOrEmpty
+
+        (New-NotionStatusDatabaseProperty -Name 'A' -Description $null).ToRequest().status.options[0].Keys | Should -Be 'name'
+    }
+
+    It 'Should take 1000 options and refuse one more' {
+        (New-NotionStatusDatabaseProperty -Name (1..1000)).status.options | Should -HaveCount 1000
+        { New-NotionStatusDatabaseProperty -Name (1..1001) } | Should -Throw '*1000*'
+    }
+
+    It 'Should put all options into the group, except those with their own' {
+        $options = ('A', @{ name = 'B'; group = 'Complete' } | New-NotionStatusDatabaseProperty -Group 'In progress').ToRequest().status.options
+
+        $options.group | Should -Be 'In progress', 'Complete'
+    }
+
+    It 'Should refuse a group that Notion does not have' {
+        { New-NotionStatusDatabaseProperty -Name 'A' -Group 'Doing' } | Should -Throw
+    }
 }

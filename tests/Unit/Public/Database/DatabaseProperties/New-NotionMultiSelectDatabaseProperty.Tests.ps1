@@ -63,4 +63,24 @@ Describe 'New-NotionMultiSelectDatabaseProperty' {
         $option[0].description | Should -Be 'About A'
         $option[1].Keys | Should -Be 'name'
     }
+
+    It 'Should give all options the description, except those with their own' {
+        $options = ('A', @{ name = 'B'; description = 'Own' }, 2026 | New-NotionMultiSelectDatabaseProperty -Description 'Can wait').ToRequest().multi_select.options
+
+        $options.name | Should -Be 'A', 'B', '2026'
+        $options.description | Should -Be 'Can wait', 'Own', 'Can wait'
+    }
+
+    It 'Should remove a description only with an empty text, not with a variable that is null' {
+        $option = (New-NotionMultiSelectDatabaseProperty -Name 'A' -Id 'o1' -Description '').ToRequest().multi_select.options[0]
+        $option.ContainsKey('description') | Should -BeTrue
+        $option.description | Should -BeNullOrEmpty
+
+        (New-NotionMultiSelectDatabaseProperty -Name 'A' -Description $null).ToRequest().multi_select.options[0].Keys | Should -Be 'name'
+    }
+
+    It 'Should take 1000 options and refuse one more' {
+        (New-NotionMultiSelectDatabaseProperty -Name (1..1000)).multi_select.options | Should -HaveCount 1000
+        { New-NotionMultiSelectDatabaseProperty -Name (1..1001) } | Should -Throw '*1000*'
+    }
 }

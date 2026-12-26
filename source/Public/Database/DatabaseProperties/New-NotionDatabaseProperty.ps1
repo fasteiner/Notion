@@ -14,13 +14,20 @@ function New-NotionDatabaseProperty
         The type of the property, for example checkbox, number, select or relation.
 
     .PARAMETER Name
-        select, multi_select, status: the options: names, or objects with name, color and id.
+        select, multi_select, status: the options: names, or objects with name, color,
+        description, group and id.
 
     .PARAMETER Color
         select, multi_select, status: the color of the options.
 
     .PARAMETER Id
         select, multi_select, status: the ID of an option that already exists.
+
+    .PARAMETER Description
+        select, multi_select, status: the description of the options.
+
+    .PARAMETER Group
+        status: the group of the options, To-do, In progress or Complete.
 
     .PARAMETER Expression
         formula: the formula as it is written in Notion.
@@ -62,6 +69,11 @@ function New-NotionDatabaseProperty
         Makes a select property with two options.
 
     .EXAMPLE
+        New-NotionDatabaseProperty -Type status -Name "Review", "Test" -Group "In progress"
+
+        Makes a status property with two options in the group "In progress".
+
+    .EXAMPLE
         New-NotionDatabase -Parent (Get-NotionPage -PageId $pageId) -Title "Shopping" -Properties @{
             Name  = New-NotionDatabaseProperty -Type title
             Price = New-NotionDatabaseProperty -Type number -Format euro
@@ -90,6 +102,14 @@ function New-NotionDatabaseProperty
 
         [Parameter()]
         [string]$Id,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$Description,
+
+        [Parameter()]
+        [ValidateSet('To-do', 'In progress', 'Complete')]
+        [string]$Group,
 
         [Parameter()]
         [string]$Expression,
