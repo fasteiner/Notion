@@ -134,7 +134,9 @@ function New-NotionDatabase
         $response = Invoke-NotionApiCall -method POST -uri "/databases" -body $body
         if ($null -ne $response)
         {
-            [notion_database]::ConvertFromObject($response)
+            $result = [notion_database]::ConvertFromObject($response)
+            Write-NotionGroupWarning -Property $database.properties -Database $result
+            $result
         }
     }
 }
