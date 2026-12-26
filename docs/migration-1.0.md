@@ -10,9 +10,10 @@ The [changelog](https://github.com/fasteiner/Notion/blob/main/CHANGELOG.md) list
 2. Look for `$null` and for `[datetime]` where your script reads values, see [Changed behavior](#changed-behavior).
 3. Try commands that change something with `-WhatIf` first. Deleting asks before it does it, so a script that runs on its own needs `-Confirm:$false`.
 
-A script for version 0.14:
+A script for version 0.14. It creates a report below a page and moves an old report to the archive:
 
 ```pwsh
+$oldPageId = "0123456789abcdef0123456789abcdef"
 $parent = New-NotionParent -Type "page_id" -Id $pageId
 $page = New-NotionPage -parent_obj $parent -title "Report"
 Add-NotionBlockToPage -Page $page -Block (New-NotionBlock -paragraph)
@@ -22,9 +23,10 @@ Move-NotionPageToArchive -PageId $oldPageId
 The same for version 1.0:
 
 ```powershell
+$oldPageId = "0123456789abcdef0123456789abcdef"
 $page = Get-NotionPage -PageId $pageId | New-NotionPage -Title "Report"
 New-NotionParagraphBlock -RichText "All systems are up." | Add-NotionBlock -Page $page
-Remove-NotionPage -PageId $pageId -Confirm:$false
+Remove-NotionPage -PageId $oldPageId -Confirm:$false
 ```
 
 ## Renamed or merged commands
