@@ -7,11 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Options of select, multi-select and status properties: `-Description` and, for a status, `-Group` in
-  `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty`, `New-NotionStatusDatabaseProperty` and
-  `New-NotionDatabaseProperty`. More than 1000 options, which Notion refuses, are an error right away.
-- **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
-  instead of an unsupported object (#81)
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
 - `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
