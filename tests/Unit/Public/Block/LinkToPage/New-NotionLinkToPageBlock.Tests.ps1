@@ -52,6 +52,19 @@ Describe "New-NotionLinkToPageBlock" {
         $block.link_to_page.page_id | Should -BeNullOrEmpty
     }
 
+    It "links to a comment from the pipeline as a comment" {
+        $block = [PSCustomObject]@{ object = "comment"; id = "c1" } | New-NotionLinkToPageBlock
+        $block.link_to_page.type | Should -Be "comment_id"
+        $block.link_to_page.comment_id | Should -Be "c1"
+    }
+
+    It "refuses a block from the pipeline and goes on" {
+        $blocks = [PSCustomObject]@{ object = "block"; id = "b1" }, [PSCustomObject]@{ object = "page"; id = "p1" } |
+            New-NotionLinkToPageBlock -ErrorVariable problem -ErrorAction SilentlyContinue
+        $blocks.link_to_page.page_id | Should -Be "p1"
+        "$problem" | Should -Match "block"
+    }
+
     It "refuses two targets at once" {
         { New-NotionLinkToPageBlock -PageId "1" -DatabaseId "2" } | Should -Throw
     }

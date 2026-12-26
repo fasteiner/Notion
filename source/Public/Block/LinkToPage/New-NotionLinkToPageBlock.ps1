@@ -9,7 +9,7 @@ function New-NotionLinkToPageBlock
         a page, a database or a comment.
 
     .PARAMETER PageId
-        The id of the page the block links to. A database from the pipeline is linked as a database.
+        The id of the page the block links to. Databases and comments from the pipeline are linked as what they are.
 
     .PARAMETER DatabaseId
         The id of the database the block links to.
@@ -58,22 +58,24 @@ function New-NotionLinkToPageBlock
 
     process
     {
-        # Pages and databases from the pipeline both have an id
-        $isDatabase = $MyInvocation.ExpectingInput -and $PSItem.object -eq "database"
-        switch ($PSCmdlet.ParameterSetName)
+        # The id that belongs to the target of the parameter set
+        $target = $PSCmdlet.ParameterSetName
+        $id = switch ($target)
         {
-            "Page"
+            "Page" { $PageId }
+            "Database" { $DatabaseId }
+            "Comment" { $CommentId }
+        }
+        # Pages, databases and comments from the pipeline all have an id, but so has everything else in Notion
+        if ($MyInvocation.ExpectingInput -and $PSItem.object)
+        {
+            $target = [string]$PSItem.object
+            if ($target -notin "page", "database", "comment")
             {
-                [notion_link_to_page_block]::new($isDatabase ? "database_id" : "page_id", $PageId)
-            }
-            "Database"
-            {
-                [notion_link_to_page_block]::new("database_id", $DatabaseId)
-            }
-            "Comment"
-            {
-                [notion_link_to_page_block]::new("comment_id", $CommentId)
+                Write-Error "An object of the type '$target' cannot be the target of the link, only pages, databases and comments." -Category InvalidArgument -TargetObject $PSItem -RecommendedAction "Pass the page that contains it."
+                return
             }
         }
+        return [notion_link_to_page_block]::new("$($target.ToLowerInvariant())_id", $id)
     }
 }
