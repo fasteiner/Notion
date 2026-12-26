@@ -10,8 +10,8 @@ a command for every type of database property, and more block types. Lists are c
 Notion returns is kept, even if the module does not know its type.
 
 **Before you update:** some names, return values and checks have changed. Old command and parameter names still work where
-that was possible. [Moving to version 1.0](https://github.com/fasteiner/Notion/blob/main/docs/migration-1.0.md) shows every
-change with before and now.
+that was possible. [Moving to version 1.0](https://github.com/fasteiner/Notion/blob/main/docs/migration-1.0.md) shows what a
+script may have to change.
 
 ### Changed
 
