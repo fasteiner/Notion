@@ -59,6 +59,13 @@ Describe 'ConvertTo-NotionOption' {
         }
     }
 
+    It 'Should send -Group as Notion writes it for an option that was read without a group' {
+        InModuleScope Notion {
+            $option = [notion_status_option]::ConvertFromObject(@{ id = 'o1'; name = 'A' })
+            (ConvertTo-NotionOption -InputObject $option -Group 'complete').group | Should -BeExactly 'Complete'
+        }
+    }
+
     It 'Should not change the given object' {
         InModuleScope Notion {
             $given = @{ name = 'Low' }
