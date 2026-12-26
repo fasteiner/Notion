@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_number_page_property {
-        [double] $number
+        [Nullable[double]] $number
         ConvertFromObject()
     }
     `PagePropertiesBase` --|> `notion_number_page_property`:inherits

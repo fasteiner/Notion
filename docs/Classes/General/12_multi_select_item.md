@@ -7,7 +7,7 @@ If the type of a page property value is "multi_select", then the property value 
 ```mermaid
 classDiagram
     class notion_multi_select_item {
-        [notion_property_color] $color
+        [Nullable[notion_property_color]] $color
         [string] $id
         [string] $name
         ConvertFromObject()
