@@ -314,5 +314,22 @@ Describe "New-NotionTableBlock" {
             $table.has_row_header | Should -BeTrue
             $table.children[0].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Name", "Milk")
         }
+
+        It "Should keep empty cells in their place with a row header" {
+            $request = (New-NotionTableBlock -TableData @(@("Head1", "Head2"), @("a", $null)) -HasRowHeader).ToRequest()
+            $rows = ($request | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json).table.children
+
+            $request.table.table_width | Should -Be 2
+            $rows.Count | Should -Be 2
+            $rows[0].table_row.cells[1].text.content | Should -Be "a"
+            $rows[1].table_row.cells[0].text.content | Should -Be "Head2"
+            $rows[1].table_row.cells[1].Count | Should -Be 0
+        }
+
+        It "Should create one row from objects with one property and a row header" {
+            $table = ([pscustomobject]@{ Name = "Milk" }, [pscustomobject]@{ Name = "Bread" } | New-NotionTableBlock -HasRowHeader).table
+            $table.children.Count | Should -Be 1
+            $table.children[0].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Name", "Milk", "Bread")
+        }
     }
 }

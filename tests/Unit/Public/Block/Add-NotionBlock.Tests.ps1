@@ -39,6 +39,11 @@ Describe "Add-NotionBlock" {
                     $number++
                     $child
                 }
+                if ($sent[-1].Body.position)
+                {
+                    # Like the API: the blocks behind the new ones are part of the answer
+                    [pscustomobject]@{ object = "block"; id = "old"; type = "paragraph"; paragraph = @{ rich_text = @(@{ type = "text"; text = @{ content = "old" } }) } }
+                }
             }
             function Get-Text($Children)
             {
