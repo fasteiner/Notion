@@ -19,17 +19,21 @@ function Update-NotionView
     .PARAMETER Filter
         The new filter: created with New-NotionFilter, or a hashtable in the format of the Notion API.
         $null removes the filter, the view then shows all entries. An empty filter such as @{} is refused.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
+        The filter of a view that was not found is $null as well, without a further error.
 
     .PARAMETER Sort
         The new sort orders: created with New-NotionSort, the name of a property (ascending), or a hashtable in the
         format of the Notion API. They replace the existing ones. $null removes them. A view cannot be sorted by a
         timestamp, only by a property of the type created_time or last_edited_time.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER QuickFilter
         The filters shown above the view as a hashtable: the name of the property and a filter for it, created with
         New-NotionFilter or a condition in the format of the Notion API. Quick filters that are not named stay as they
         are, a name with the value $null is removed. $null instead of the hashtable removes all,
         an empty hashtable is refused.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER Configuration
         The new layout as a hashtable in the format of the Notion API. It needs the key "type" with the type of the view.

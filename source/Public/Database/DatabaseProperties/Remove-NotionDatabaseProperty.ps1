@@ -84,7 +84,7 @@ function Remove-NotionDatabaseProperty
     process
     {
         # A piped data source has an id like a database
-        $isDataSource = $DataSourceId -or $_ -is [notion_data_source]
+        $isDataSource = $DataSourceId -or ($MyInvocation.ExpectingInput -and $_ -is [notion_data_source])
         $id = $DataSourceId ? $DataSourceId : $DatabaseId
         $kind = $isDataSource ? 'data source' : 'database'
         $target = ($isDataSource ? '/data_sources/' : '/databases/') + $id
@@ -128,7 +128,8 @@ function Remove-NotionDatabaseProperty
             $response = Invoke-NotionApiCall -Method PATCH -Uri $uri -Body @{ properties = $removals[$uri] } @version
             if ($response)
             {
-                $isDataSource ? [notion_data_source]::ConvertFromObject($response) : [notion_database]::ConvertFromObject($response)
+                $result = $isDataSource ? [notion_data_source]::ConvertFromObject($response) : [notion_database]::ConvertFromObject($response)
+                $result | Register-NotionReadRelation
             }
         }
     }

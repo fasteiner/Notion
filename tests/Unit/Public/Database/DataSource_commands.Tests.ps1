@@ -160,15 +160,43 @@ Describe 'Data sources' {
     Describe 'A relation column' {
         BeforeAll {
             $relation = '{"id":"a","name":"Rel","type":"relation","relation":{"database_id":"db1","data_source_id":"ds2","type":"single_property","single_property":{}}}'
-            function Read-Relation ($Type)
+            function Get-RawAnswer ($Type)
             {
-                $answer = "{`"object`":`"$Type`",`"id`":`"x`",`"properties`":{`"Rel`":$relation}}" | ConvertFrom-Json
-                (ConvertTo-NotionObject -InputObject $answer).properties['Rel']
+                "{`"object`":`"$Type`",`"id`":`"x`",`"properties`":{`"Rel`":$relation}}" | ConvertFrom-Json
+            }
+            # As a command reads it
+            function Read-Relation ($Type, $Command = "Get-$($Type -eq 'database' ? 'NotionDatabase' : 'NotionDataSource')")
+            {
+                $script:rawAnswer = Get-RawAnswer $Type
+                Mock Invoke-NotionApiCall -ModuleName Notion { $script:rawAnswer }
+                $result = switch ($Command)
+                {
+                    'Get-NotionDatabaseEntry' { Get-NotionDatabaseEntry -DatabaseId 'x' }
+                    'Search-Notion' { Search-Notion }
+                    'New-NotionDatabase' { New-NotionDatabase -Parent (New-NotionParent -Type page_id -Id 'p') }
+                    'Add-NotionDatabaseProperty' { Add-NotionDatabaseProperty -DatabaseId 'x' -PropertyName 'New' -Property (New-NotionCheckboxDatabaseProperty) }
+                    'Remove-NotionDatabaseProperty' { Remove-NotionDatabaseProperty -DatabaseId 'x' -Property 'Rel' -Confirm:$false }
+                    'New-NotionDataSource' { New-NotionDataSource 'x' -Confirm:$false }
+                    { $_ -like 'Update-*' } { & $Command 'x' -Title 'New' }
+                    { $_ -like 'Remove-*e' -or $_ -like 'Restore-*' } { & $Command 'x' -Confirm:$false }
+                    default { & $Command 'x' }
+                }
+                $result.properties['Rel']
             }
         }
 
-        It 'keeps its data source and sends it instead of the database: <_>' -ForEach 'database', 'data_source' {
-            $property = Read-Relation $_
+        It 'keeps its data source and sends it instead of the database: <Command>' -ForEach @(
+            'Get', 'New', 'Update', 'Remove', 'Restore' | ForEach-Object {
+                @{ Type = 'database'; Command = "$_-NotionDatabase" }
+                @{ Type = 'data_source'; Command = "$_-NotionDataSource" }
+            }
+            'Add-NotionDatabaseProperty', 'Remove-NotionDatabaseProperty' | ForEach-Object { @{ Type = 'database'; Command = $_ } }
+            'Get-NotionDatabaseEntry', 'Search-Notion' | ForEach-Object {
+                @{ Type = 'database'; Command = $_ }
+                @{ Type = 'data_source'; Command = $_ }
+            }
+        ) {
+            $property = Read-Relation $Type $Command
             $property.relation.data_source_id | Should -Be 'ds2'
             $property.relation.database_id | Should -Be 'db1'
             $request = $property.ToRequest().relation
@@ -201,6 +229,16 @@ Describe 'Data sources' {
             }
         ) {
             $request = [notion_databaseproperties]::ConvertFromObject(@{ Rel = & $Edit }).ToRequest()['Rel'].relation
+            $request.database_id | Should -Be 'db9'
+            $request.ContainsKey('data_source_id') | Should -BeFalse
+        }
+
+        It 'sends the database when a whole <_> was changed before the conversion' -ForEach 'database', 'data_source' {
+            $raw = Get-RawAnswer $_
+            $raw.properties.Rel.relation.database_id = 'db9'
+
+            $request = ($raw | ConvertTo-NotionObject).properties.ToRequest()['Rel'].relation
+
             $request.database_id | Should -Be 'db9'
             $request.ContainsKey('data_source_id') | Should -BeFalse
         }

@@ -116,7 +116,7 @@ function Get-NotionDatabaseEntry
         $response = Invoke-NotionApiCall -method POST -uri $uri -body $body @paging
         if ($response)
         {
-            $response | ConvertTo-NotionObject
+            $response | ConvertTo-NotionObject | Register-NotionReadRelation
         }
     }
 }

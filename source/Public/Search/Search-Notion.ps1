@@ -84,7 +84,7 @@ function Search-Notion
         $response = Invoke-NotionApiCall -method POST -uri "/search" -body $body @paging
         if ($response)
         {
-            $response | ConvertTo-NotionObject
+            $response | ConvertTo-NotionObject | Register-NotionReadRelation
         }
     }
 }

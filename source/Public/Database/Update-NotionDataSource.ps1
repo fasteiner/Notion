@@ -20,7 +20,8 @@ function Update-NotionDataSource
         Remove-NotionDatabaseProperty -DataSourceId.
 
     .PARAMETER Icon
-        The new icon: an emoji, a URL or an icon object. $null removes it.
+        The new icon: an emoji, a URL or an icon object. $null removes the icon.
+        A command that fails or finds nothing also gives $null: read the value first with -ErrorAction Stop and check it.
 
     .PARAMETER InTrash
         $true moves the data source to the trash after a confirmation, $false brings it back.
@@ -116,7 +117,7 @@ function Update-NotionDataSource
         $response = Invoke-NotionApiCall -Uri "/data_sources/$DataSourceId" -Method PATCH -Body $body -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {
-            $result = [notion_data_source]::ConvertFromObject($response)
+            $result = [notion_data_source]::ConvertFromObject($response) | Register-NotionReadRelation
             Write-NotionGroupWarning -Property $converted -Database $result
             $result
         }

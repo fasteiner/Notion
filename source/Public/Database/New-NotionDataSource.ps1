@@ -106,7 +106,7 @@ function New-NotionDataSource
         $response = Invoke-NotionApiCall -Uri "/data_sources" -Method POST -Body $body -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {
-            $result = [notion_data_source]::ConvertFromObject($response)
+            $result = [notion_data_source]::ConvertFromObject($response) | Register-NotionReadRelation
             Write-NotionGroupWarning -Property $columns -Database $result
             $result
         }

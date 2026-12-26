@@ -48,7 +48,7 @@ function Restore-NotionDataSource
         $response = Invoke-NotionApiCall -Uri "/data_sources/$DataSourceId" -Method PATCH -Body @{ in_trash = $false } -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {
-            [notion_data_source]::ConvertFromObject($response)
+            [notion_data_source]::ConvertFromObject($response) | Register-NotionReadRelation
         }
     }
 }

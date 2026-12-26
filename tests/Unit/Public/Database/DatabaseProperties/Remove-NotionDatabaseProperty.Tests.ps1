@@ -112,6 +112,28 @@ Describe 'Remove-NotionDatabaseProperty' {
         $request.Text | ConvertFrom-Json | ConvertTo-Json -Compress | Should -BeExactly '{"properties":{"Score":null}}'
     }
 
+    It 'Should not mistake a data source of the caller for its input' {
+        Add-NotionTestResponse -Body (New-DatabaseResponse)
+
+        $global:_ = [notion_data_source]::ConvertFromObject(@{ object = 'data_source'; id = 'ds9'; title = @(); properties = @{} })
+        try { $null = Remove-NotionDatabaseProperty -DatabaseId $databaseId -Property 'Score' -Confirm:$false }
+        finally { $global:_ = $null }
+
+        (Get-NotionTestRequest).Path | Should -Be "/v1/databases/$databaseId"
+    }
+
+    It 'Should send a relation back with the data source it was read with, <Name>' -ForEach @(
+        @{ Name = 'database'; Object = 'database'; Arguments = @{ DatabaseId = 'x1' } }
+        @{ Name = 'data source'; Object = 'data_source'; Arguments = @{ DataSourceId = 'x1' } }
+    ) {
+        Mock -ModuleName Notion Register-NotionReadRelation { $InputObject }
+        Add-NotionTestResponse -Body @{ object = $Object; id = 'x1'; title = @(); properties = @{} }
+
+        (Remove-NotionDatabaseProperty @Arguments -Property 'Score' -Confirm:$false).id | Should -Be 'x1'
+
+        Should -Invoke -ModuleName Notion Register-NotionReadRelation -Times 1 -Exactly
+    }
+
     It 'Should refuse what is no property and send nothing' {
         { Get-Date | Remove-NotionDatabaseProperty -DatabaseId $databaseId -Confirm:$false -ErrorAction Stop } |
             Should -Throw -ErrorId 'NotADatabaseProperty,Remove-NotionDatabaseProperty'

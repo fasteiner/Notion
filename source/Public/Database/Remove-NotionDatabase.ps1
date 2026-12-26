@@ -50,7 +50,7 @@ function Remove-NotionDatabase
         $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body @{ in_trash = $true }
         if ($null -ne $response)
         {
-            [notion_database]::ConvertFromObject($response)
+            [notion_database]::ConvertFromObject($response) | Register-NotionReadRelation
         }
     }
 }

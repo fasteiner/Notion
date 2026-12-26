@@ -71,7 +71,7 @@ function Get-NotionDataSource
             $response = Invoke-NotionApiCall -Uri "/data_sources/$id" -Method GET -APIVersion $script:NotionDataSourceVersion
             if ($null -ne $response)
             {
-                [notion_data_source]::ConvertFromObject($response)
+                [notion_data_source]::ConvertFromObject($response) | Register-NotionReadRelation
             }
         }
     }
