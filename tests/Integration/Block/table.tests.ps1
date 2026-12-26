@@ -7,10 +7,10 @@ Describe 'Table blocks on a Notion page' -Tag 'Integration' -Skip:(-not (Test-No
     BeforeAll {
         $livePage = New-NotionTestPage
         $tableData = @(
-            [pscustomobject]@{ Name = 'Person'; Methods = 'Greet()' },
-            [pscustomobject]@{ Name = 'Car'; Methods = 'Start(), Stop()' }
+            [ordered]@{ Name = 'Person'; Methods = 'Greet()' },
+            [ordered]@{ Name = 'Car'; Methods = 'Start(), Stop()' }
         )
-        $table = New-NotionTableBlock -TableData $tableData -has_column_header -NoPivot
+        $table = New-NotionTableBlock -TableData $tableData -has_column_header
         $page = New-NotionPage -parent_obj (New-NotionParent -Type 'page_id' -Id $livePage.id) -Title 'Table' -children @($table)
         $blocks = @(Get-NotionPageChildren -PageId $page.id)
     }
