@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
+  instead of an unsupported object (#81)
+
 ### Changed
 
 - The release notes in the PowerShell Gallery begin with a link to the complete ones on GitHub, and end after a whole line. (#164)
@@ -338,7 +343,6 @@ script may have to change.
 
 - **source/Classes/Block/27.2_TableRow.ps1**  
   Corrected debug output to reference actual dynamic cell count instead of fixed index.
-
 
 - **tests/Unit/Classes/Block/05_Bookmark.tests.ps1**  
   Removed redundant assertion and corrected expected structure for caption verification.
