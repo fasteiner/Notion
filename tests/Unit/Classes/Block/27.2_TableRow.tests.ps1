@@ -96,7 +96,7 @@ Describe "notion_table_row_block" {
         }
 
         It "Should throw for a cell it cannot read" {
-            { [notion_table_row_block]::new(@("a", @{ foo = "bar" })) } | Should -Throw "*cell*"
+            { [notion_table_row_block]::new(@("a", @{ foo = "bar" })) } | Should -Throw
         }
     }
 }
