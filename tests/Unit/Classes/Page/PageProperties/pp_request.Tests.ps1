@@ -116,6 +116,11 @@ Describe 'Changed values' {
         $property.ToRequest().date.start | Should -BeExactly '2026-09-15T09:00:00.000Z'
     }
 
+    It 'takes a [DateTimeOffset] as the whole date' {
+        $value = @{ date = [System.DateTimeOffset]::new(2026, 9, 15, 9, 0, 0, [timespan]::FromHours(2)) }
+        [PagePropertiesBase]::ConvertFromObject($value).date.start | Should -BeExactly '2026-09-15T09:00:00.000+02:00'
+    }
+
     It 'sends a new verification' {
         $property = [notion_verification_page_property]::new('verified', $null, @{ start = '2026-09-01T09:00:00Z'; end = '2026-10-01T09:00:00Z' })
         $request = $property.ToRequest().verification
