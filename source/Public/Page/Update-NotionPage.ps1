@@ -38,6 +38,10 @@ function Update-NotionPage
     .PARAMETER Cover
         The new cover: the URL of an image or a file object. $null removes the cover.
 
+    .PARAMETER Silent
+        Nobody gets a notification about the change, not even people who are mentioned or added to a people property.
+        Automations and reminders still run.
+
     .INPUTS
         [notion_page], [string]
 
@@ -59,6 +63,11 @@ function Update-NotionPage
         Update-NotionPage -PageId $pageId -EraseContent -Confirm:$false
 
         Deletes the content of the page without asking.
+
+    .EXAMPLE
+        Update-NotionPage -PageId $pageId -Title "New title" -Silent
+
+        Changes the title, and nobody is notified.
 
     .LINK
         https://developers.notion.com/reference/patch-page
@@ -97,7 +106,10 @@ function Update-NotionPage
 
         [Parameter(HelpMessage = "The new cover, null removes the cover")]
         [AllowNull()]
-        [object]$Cover
+        [object]$Cover,
+
+        [Parameter(HelpMessage = "Nobody gets a notification about the change")]
+        [switch]$Silent
     )
 
     begin
@@ -161,6 +173,10 @@ function Update-NotionPage
         if ($changes -and -not $PSCmdlet.ShouldProcess($target, "Change $changes"))
         {
             return
+        }
+        if ($Silent)
+        {
+            $body.notifications = @{ mode = 'silent' }
         }
         $response = Invoke-NotionApiCall -method PATCH -uri "/pages/$PageId" -body $body
         if ($null -ne $response)

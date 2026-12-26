@@ -32,6 +32,10 @@ function New-NotionPage
         The title of the page: a text or rich text objects. Other plain values, such as a number, become a text.
         It replaces a title given in the properties.
 
+    .PARAMETER Silent
+        Nobody gets a notification about the new page, not even people who are mentioned or added to a people property.
+        Automations and reminders still run.
+
     .INPUTS
         [notion_page], [notion_database], [notion_parent]
 
@@ -81,7 +85,10 @@ function New-NotionPage
 
         [Parameter(HelpMessage = "The title of the page. (Replaces the title property if there is one)")]
         [AllowEmptyString()]
-        [object[]]$Title
+        [object[]]$Title,
+
+        [Parameter(HelpMessage = "Nobody gets a notification about the new page")]
+        [switch]$Silent
     )
 
     process
@@ -106,6 +113,10 @@ function New-NotionPage
             $isDataSource = $parentObject -is [notion_data_source_parent]
             $body.parent = $parentObject.ToRequest()
             $body.properties ??= @{}
+            if ($Silent)
+            {
+                $body.notifications = @{ mode = 'silent' }
+            }
 
             [notion_block[]]$blocks = foreach ($child in $Children)
             {
@@ -144,7 +155,7 @@ function New-NotionPage
         [notion_page]::ConvertFromObject($response)
         if ($blocks.Count -gt 100)
         {
-            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100)
+            $null = Add-NotionBlock -PageId $response.id -Block ($blocks | Select-Object -Skip 100) -Silent:$Silent
         }
     }
 }

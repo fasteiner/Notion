@@ -159,6 +159,26 @@ Describe 'Update-NotionPage' {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
+    It 'Should ask for no notifications with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -IsLocked $true -Silent
+        $body = (Get-NotionTestRequest).Body
+        $body.PSObject.Properties.Name | Sort-Object | Should -Be 'is_locked', 'notifications'
+        $body.notifications.mode | Should -Be 'silent'
+    }
+
+    It 'Should ask for no notifications when the content is erased with -Silent' {
+        $null = Update-NotionPage -PageId 'p1' -EraseContent -Silent -Confirm:$false
+        $body = (Get-NotionTestRequest).Body
+        $body.PSObject.Properties.Name | Sort-Object | Should -Be 'erase_content', 'notifications'
+        $body.notifications.mode | Should -Be 'silent'
+    }
+
+    It 'Should send nothing if only -Silent is given' {
+        Update-NotionPage -PageId 'p1' -Silent -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+        "$problem" | Should -BeLike '*nothing to change*'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It 'Should say so when there is nothing to change' {
         { Update-NotionPage -PageId 'p1' -ErrorAction Stop } | Should -Throw -ErrorId 'NothingToChange,Update-NotionPage'
 
