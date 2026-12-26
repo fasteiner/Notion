@@ -27,6 +27,7 @@ function New-NotionTabBlock
     .LINK
         https://developers.notion.com/reference/block#tab
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object, changes nothing in Notion')]
     [CmdletBinding()]
     [OutputType([notion_tab_block])]
     param (
