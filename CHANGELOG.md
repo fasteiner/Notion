@@ -61,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
-- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
+- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children, 500 KB) and sends more in several requests. If one fails, an error says what was added.
 - Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.
