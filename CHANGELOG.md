@@ -5,7 +5,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
+
 ### Changed
+
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
 
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the

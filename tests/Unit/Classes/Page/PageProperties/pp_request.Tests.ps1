@@ -127,6 +127,12 @@ Describe 'Changed values' {
         $null -eq [notion_url_page_property]::new('').ToRequest().url | Should -BeTrue
     }
 
+    It 'sends a column named <_>' -ForEach 'Count', 'Keys' {
+        $properties = Read-Properties "{`"$_`":{`"id`":`"a`",`"type`":`"number`",`"number`":5}}"
+        $body = @{ properties = $properties.ToRequest() } | ConvertTo-Json -Depth 20 | ConvertFrom-Json -AsHashtable
+        $body['properties'][$_]['number'] | Should -Be 5
+    }
+
     It 'takes a value without a class' {
         $properties = [notion_pageproperties]::new()
         $properties['Amount'] = @{ type = 'number'; number = 5 }
