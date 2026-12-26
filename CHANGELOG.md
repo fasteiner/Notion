@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ask any more.
 - The page commands take pages and IDs from the pipeline.
 - **Breaking:** in `Update-NotionPage`, only `-PageId` can be given without its name, and `$null` for the
-  title, the icon or the cover clears it. Check variables that can be empty.
+  icon or the cover removes it. An empty text clears the title.
 - `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
   cover (`$null`). `notion_page` has `is_locked`.
 - `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and

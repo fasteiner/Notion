@@ -53,7 +53,6 @@ Describe 'Update-NotionPage' {
         @{ Name = '-Cover $null'; Arguments = @{ Cover = $null }; Json = '{"cover":null}' }
         @{ Name = 'an emoji'; Arguments = @{ Icon = 'x' }; Json = '{"icon":{"type":"emoji","emoji":"x"}}' }
         @{ Name = 'an empty title'; Arguments = @{ Title = '' }; Json = '{"properties":{"title":{"title":[]}}}' }
-        @{ Name = '-Title $null'; Arguments = @{ Title = $null }; Json = '{"properties":{"title":{"title":[]}}}' }
         @{ Name = 'an empty number'; Arguments = @{ Properties = @{ Price = @{ type = 'number'; number = $null } } }; Json = '{"properties":{"Price":{"number":null}}}' }
     ) {
         $null = Update-NotionPage -PageId 'p1' @Arguments -Confirm:$false -ErrorAction Stop
@@ -98,6 +97,12 @@ Describe 'Update-NotionPage' {
         Should -Invoke -ModuleName Notion Confirm-NotionHighImpact -Times 0 -Exactly
         Get-SentJson | Should -Match '"in_trash":false'
         Get-SentJson | Should -Not -Match 'erase_content'
+    }
+
+    It 'Should not clear the title with a variable that is null' {
+        $null = Update-NotionPage -PageId 'p1' -Title $null -IsLocked $true
+
+        Get-SentJson | Should -Be '{"is_locked":true}'
     }
 
     It 'Should send the cover from a URL' {

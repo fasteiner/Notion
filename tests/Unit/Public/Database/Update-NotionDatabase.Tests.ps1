@@ -113,6 +113,29 @@ Describe 'Update-NotionDatabase' {
         (Get-NotionTestRequest).Body.title[0].text.content | Should -Be "$_"
     }
 
+    It 'Should not clear the title or the description with a variable that is null' {
+        Add-NotionTestResponse -Body $response
+
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -Description $null
+        (Get-NotionTestRequest).Body.PSObject.Properties.Name | Should -Be 'title'
+
+        Clear-NotionTestServer
+        { Update-NotionDatabase -DatabaseId $databaseId -Title $null -Description $null -ErrorAction Stop } | Should -Throw -ErrorId 'NothingToChange,Update-NotionDatabase'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should pass one answer on for all properties, so that "No to All" counts' {
+        Mock -ModuleName Notion Confirm-NotionHighImpact { $Answer.Asked = 1 + $Answer.Asked; $Answer.Asked -gt 2 }
+
+        Update-NotionDatabase -DatabaseId $databaseId -Properties @{ A = $null; B = $null } | Should -BeNullOrEmpty
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+
+        # The third question is the first yes, so the count went on from one property to the next
+        Add-NotionTestResponse -Body $response
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Properties @{ A = $null; B = $null; C = $null }
+        @((Get-NotionTestRequest).Body.properties.PSObject.Properties.Name) | Should -HaveCount 1
+    }
+
     It 'Should keep the property when the answer is no, and send the other changes' {
         Add-NotionTestResponse -Body $response
         Mock -ModuleName Notion Confirm-NotionHighImpact { $false }
