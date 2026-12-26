@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
 - Number formats `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
 - Properties of the types `location` and `last_visited_time` can be read.
+- Numbered list items tell the start and the format of their list (read only).
 - Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
   `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
   Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
@@ -93,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Build:** GitHub Actions and build modules are pinned to fixed versions. The project page is built
   by `.build/New-ProjectPage.ps1` instead of two foreign actions.
 - **Version:** the next release is 1.0.0.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
 - **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
@@ -137,6 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The copy of a synced block is sent without the content of the original, and without a warning.
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
@@ -184,6 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
 - Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
 - `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text. The text does not depend on the language of the computer: `1.5`, `2026-12-26`, `2026-12-26 17:05`.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ## [0.13.0] - 2025-09-25
 

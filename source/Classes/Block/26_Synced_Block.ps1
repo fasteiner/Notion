@@ -105,6 +105,16 @@ class notion_synced_block : notion_block
         }
     }
 
+    # A copy has no children of its own, Notion shows those of the original
+    [notion_block[]] GetChildren()
+    {
+        if ($this.synced_block.synced_from)
+        {
+            return @()
+        }
+        return ([notion_block]$this).GetChildren()
+    }
+
     [PSCustomObject] ToRequest()
     {
         $request = ([notion_block]$this).ToRequest()
