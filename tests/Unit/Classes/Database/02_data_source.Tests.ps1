@@ -119,6 +119,10 @@ Describe 'notion_data_source_parent' {
         $parent.database_id | Should -Be $Database
     }
 
+    It 'does not change the values of the other types of a parent' {
+        [int[]][notion_parent_type[]]('database_id', 'page_id', 'workspace', 'block_id') | Should -Be 0, 1, 2, 3
+    }
+
     It 'is created by its type' {
         [notion_parent]::Create('data_source_id', 'd1').data_source_id | Should -Be 'd1'
     }
