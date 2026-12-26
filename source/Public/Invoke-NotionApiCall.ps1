@@ -176,6 +176,8 @@ function Invoke-NotionApiCall
         $items = [System.Collections.Generic.List[object]]::new()
         $cursor = $null
         $incomplete = $null
+        # The field with the items. The first answer decides: the last one can look different.
+        $field = $null
         while ($true)
         {
             # https://developers.notion.com/reference/intro#pagination
@@ -237,20 +239,22 @@ function Invoke-NotionApiCall
 
             $content = $response.Content
             $names = @($content.PSObject.Properties.Name)
-            $field = "results"
-            if ("object" -notin $names -and "has_more" -in $names -and "next_cursor" -in $names)
-            {
-                # A list without "object" names its items, for example "templates"
-                $lists = @($content.PSObject.Properties.Where({ $_.Value -is [array] }).Name)
-                $field = $lists.Count -eq 1 ? $lists[0] : $null
-            }
-            elseif ($content.object -ne "list" -or "results" -notin $names)
-            {
-                $field = $null
-            }
             if (-not $field)
             {
-                return $content
+                if ($content.object -eq "list" -and "results" -in $names)
+                {
+                    $field = "results"
+                }
+                elseif ("object" -notin $names -and "results" -notin $names -and "has_more" -in $names -and "next_cursor" -in $names)
+                {
+                    # A list without "object" names its items, for example "templates"
+                    $lists = @($content.PSObject.Properties.Where({ $_.Value -is [array] }).Name)
+                    $field = $lists.Count -eq 1 ? $lists[0] : $null
+                }
+                if (-not $field)
+                {
+                    return $content
+                }
             }
             if ($content.request_status.type -eq "incomplete")
             {
@@ -261,11 +265,12 @@ function Invoke-NotionApiCall
                 $items.Add($item)
             }
             # Only reading goes on: a request that changes something must not be sent again.
-            if ($Method -notin "GET", "POST" -or -not $content.has_more -or ($First -and $items.Count -ge $First))
+            $isList = $field -in $names
+            if ($isList -and ($Method -notin "GET", "POST" -or -not $content.has_more -or ($First -and $items.Count -ge $First)))
             {
                 break
             }
-            if (-not $content.next_cursor -or $content.next_cursor -eq $cursor)
+            if (-not $isList -or -not $content.next_cursor -or $content.next_cursor -eq $cursor)
             {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                         [System.InvalidOperationException]::new("Notion announced more items but no way to get them. The list would be incomplete."),

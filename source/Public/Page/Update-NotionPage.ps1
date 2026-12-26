@@ -40,7 +40,7 @@ function Update-NotionPage
 
     .PARAMETER Template
         Applies a template: "default" for the default template of the database, the id of a template, or a template
-        from Get-NotionTemplate. Its content is added to the page. With -EraseContent it replaces the content.
+        from Get-NotionTemplate. Its content and its properties are added to the page. With -EraseContent it replaces the content.
         Notion fills in the page in the background: the returned page does not have the content of the template yet.
         Notion does not report when this fails. If the content is missing, look with Get-NotionBlockChildren before you apply
         the template again: content that was already copied would be there twice.

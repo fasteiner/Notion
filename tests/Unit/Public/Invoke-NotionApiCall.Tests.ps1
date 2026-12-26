@@ -255,7 +255,20 @@ Describe "Invoke-NotionApiCall" {
             $answer.PSObject.Properties.Name | Should -Not -Contain "results"
         }
 
+        It "Does not lose items when the last answer has no next_cursor" {
+            Set-Answer (New-Answer ([pscustomobject]@{ templates = New-Item100 1; has_more = $true; next_cursor = "c1" })),
+            (New-Answer ([pscustomobject]@{ templates = New-Item100 101 20; has_more = $false }))
+            @(Invoke-NotionApiCall "/data_sources/1/templates").Count | Should -Be 120
+        }
+
+        It "Writes an error when a further answer is no list" {
+            Set-Answer (New-ListAnswer (New-Item100 1) "c1"), (New-Answer ([pscustomobject]@{ object = "page"; id = 1 }))
+            Invoke-NotionApiCall "/users" -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+            $problem[0].FullyQualifiedErrorId | Should -BeLike "Notion.IncompleteList*"
+        }
+
         It "Returns <Case> as it is" -ForEach @(
+            @{ Case = "a list with results, but without object"; Answer = [pscustomobject]@{ results = @(1, 2); has_more = $true; next_cursor = "c1" } }
             @{ Case = "an object with has_more"; Answer = [pscustomobject]@{ object = "page"; items = @(1, 2); has_more = $false; next_cursor = $null } }
             @{ Case = "an answer with two lists"; Answer = [pscustomobject]@{ a = @(1); b = @(2); has_more = $false; next_cursor = $null } }
             @{ Case = "an answer with a list, but without pages"; Answer = [pscustomobject]@{ a = @(1, 2) } }

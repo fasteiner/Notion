@@ -155,7 +155,7 @@ function Remove-NotionPage
 | Promise | Meaning |
 |---|---|
 | All pages | Without `-First` all entries, with `-First n` exactly the first n. |
-| Lists are recognised by `object = list` | A new endpoint needs no change in this file. An answer without `object`, but with `has_more`, `next_cursor` and exactly one array, is a list as well, for example `templates`. |
+| Lists are recognised by `object = list` | A new endpoint needs no change in this file. An answer without `object` and `results`, but with `has_more`, `next_cursor` and exactly one array, is a list as well, for example `templates`. |
 | Empty list | Returns nothing. |
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
