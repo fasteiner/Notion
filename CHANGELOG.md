@@ -36,6 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `Update-NotionPageProperty` is now `Update-NotionPage`, `Move-NotionPageToArchive` is now
+  `Remove-NotionPage`; the old names are aliases. `in_trash` and `archived` are aliases of `-InTrash`.
+- **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
+  ask any more.
+- The page commands take pages and IDs from the pipeline.
+- **Breaking:** in `Update-NotionPage`, only `-PageId` can be given without its name, and `$null` for the
+  title, the icon or the cover clears it. Check variables that can be empty.
+- `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
+  cover (`$null`). `notion_page` has `is_locked`.
 - `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
   has `-WhatIf` and `-Confirm`. The old parameter names `parent_obj` and `parent_database` still work.
 - **Breaking:** `Add-NotionPageToDatabase` is an alias of `New-NotionPage` now and needs a parent.
@@ -64,6 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `-Title` takes numbers and other plain values as text.
+- `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
+- A partial page no longer gets the current time as `created_time` and `last_edited_time`.
 - `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be
   used, it creates nothing. More than 100 blocks are added in several requests.
 - Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.

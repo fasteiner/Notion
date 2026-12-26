@@ -9,20 +9,14 @@
         'Add-NotionDatabaseToParent'
         'Get-NotionBlockChildren'
         'Get-NotionDatabase'
-        'Get-NotionPage'
-        'Get-NotionPageChildren'
         'Get-NotionPageProperty'
         'Move-NotionDatabaseToArchive'
-        'Move-NotionPageToArchive'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
         'New-NotionParent'
         'Remove-NotionDatabase'
-        'Remove-NotionPage'
         'Remove-NullValuesFromObject'
         'Restore-NotionDatabase'
-        'Restore-NotionPage'
-        'Update-NotionPageProperty'
     )
     Synopsis = @(
         'Get-NotionBlockChildren'
@@ -118,15 +112,12 @@
         'Add-NotionDatabaseProperty #3'
         'Connect-Notion #1'
         'Get-NotionBlock #2'
-        'Get-NotionPageChildren #3'
         'Get-NotionPageProperty #1'
         'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
         'Move-NotionDatabaseToArchive #1'
-        'Move-NotionPageToArchive #1'
         'New-NotionFile #4'
         'New-NotionParent #1'
-        'Remove-NotionPage #1'
     )
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
@@ -141,21 +132,15 @@
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
             'Get-NotionDatabase'
-            'Get-NotionPage'
-            'Get-NotionPageChildren'
             'Get-NotionPageProperty'
             'Get-NotionUser'
             'Move-NotionDatabaseToArchive'
-            'Move-NotionPageToArchive'
             'New-NotionDatabase'
             'New-NotionEmoji'
             'New-NotionFile'
             'Remove-NotionDatabase'
-            'Remove-NotionPage'
             'Remove-NullValuesFromObject'
             'Restore-NotionDatabase'
-            'Restore-NotionPage'
-            'Update-NotionPageProperty'
         )
         PSAvoidUsingWriteHost = @(
             'Remove-NullValuesFromObject'
@@ -165,7 +150,6 @@
         )
         PSUseOutputTypeCorrectly = @(
             'New-NotionEmoji'
-            'Restore-NotionPage'
         )
         PSUseSingularNouns = @(
             'Get-NotionBlockChildren'
