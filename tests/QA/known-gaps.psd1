@@ -9,9 +9,7 @@
         'Add-NotionDatabaseProperty'
         'Add-NotionDatabaseToParent'
         'Add-NotionHeaderToBlock'
-        'Add-NotionLogToFile'
         'Add-NotionPageToDatabase'
-        'Disconnect-Notion'
         'Edit-NotionDatabase'
         'Get-NotionBlock'
         'Get-NotionBlockChildren'
@@ -19,7 +17,6 @@
         'Get-NotionPage'
         'Get-NotionPageChildren'
         'Get-NotionPageProperty'
-        'Invoke-NotionApiCall'
         'Move-NotionDatabaseToArchive'
         'Move-NotionPageToArchive'
         'New-NotionDatabasePropertyObject'
@@ -34,7 +31,6 @@
         'Remove-NullValuesFromObject'
         'Restore-NotionDatabase'
         'Restore-NotionPage'
-        'Test-NotionApiSettings'
         'Update-NotionBlock'
         'Update-NotionPageProperty'
     )
@@ -46,7 +42,6 @@
         'New-NotionLinkPreviewBlock'
     )
     Description = @(
-        'Add-NotionLogToFile'
         'Get-NotionBlockChildren'
         'New-NotionBlock'
         'New-NotionDatabasePropertyObject'
@@ -64,7 +59,6 @@
     Parameters = @(
         'Copy-NotionVariable'
         'Get-NotionBlockChildren'
-        'Invoke-NotionApiCall'
         'New-NotionBlock'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
@@ -131,10 +125,8 @@
             'Add-NotionDatabaseToParent'
             'Add-NotionHeaderToBlock'
             'Add-NotionPageToDatabase'
-            'Connect-Notion'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
-            'Disconnect-Notion'
             'Edit-NotionDatabase'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
@@ -143,7 +135,6 @@
             'Get-NotionPageChildren'
             'Get-NotionPageProperty'
             'Get-NotionUser'
-            'Invoke-NotionApiCall'
             'Move-NotionDatabaseToArchive'
             'Move-NotionPageToArchive'
             'New-NotionBlock'
@@ -174,15 +165,9 @@
             'Update-NotionPageProperty'
         )
         PSAvoidUsingWriteHost = @(
-            'Add-NotionLogToFile'
-            'Connect-Notion'
-            'Disconnect-Notion'
             'New-NotionBlock'
             'New-NotionPage'
             'Remove-NullValuesFromObject'
-        )
-        PSPossibleIncorrectComparisonWithNull = @(
-            'Connect-Notion'
         )
         PSShouldProcess = @(
             'Remove-NotionDatabaseProperty'
