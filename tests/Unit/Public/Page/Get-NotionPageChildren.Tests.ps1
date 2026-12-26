@@ -28,4 +28,20 @@ Describe 'Get-NotionPageChildren' {
         (Get-NotionTestRequest).Path | Should -Be '/v1/blocks/p1/children', '/v1/blocks/p2/children'
         $blocks.id | Should -Be 'b1', 'b2'
     }
+
+    It 'Should read nested blocks with <Name>' -ForEach @(
+        @{ Name = '-Recurse'; Arguments = @{ Recurse = $true }; Requests = 3 }
+        @{ Name = '-MaxDepth 2'; Arguments = @{ MaxDepth = 2 }; Requests = 2 }
+    ) {
+        Clear-NotionTestServer
+        $empty = @{ rich_text = @(); color = 'default' }
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 't1'; type = 'toggle'; has_children = $true; toggle = $empty })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 't2'; type = 'toggle'; has_children = $true; toggle = $empty })
+        Add-NotionTestList -Results @(@{ object = 'block'; id = 't3'; type = 'paragraph'; paragraph = $empty })
+
+        $blocks = Get-NotionPageChildren -PageId 'p1' @Arguments
+
+        @(Get-NotionTestRequest) | Should -HaveCount $Requests
+        $blocks[0].children.id | Should -Be 't2'
+    }
 }

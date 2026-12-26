@@ -20,6 +20,13 @@ function ConvertTo-NotionOption
     .PARAMETER Id
         The ID for an option that has none of its own.
 
+    .PARAMETER Description
+        The description for an option that has none of its own. An empty text is a description, too: it removes
+        the one in Notion. $null is the same as not given.
+
+    .PARAMETER Group
+        The group for a status option that has none of its own.
+
     .EXAMPLE
         ConvertTo-NotionOption -InputObject @{ name = 'Low'; color = 'green' }
 
@@ -38,7 +45,14 @@ function ConvertTo-NotionOption
         [string]$Color,
 
         [Parameter()]
-        [string]$Id
+        [string]$Id,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$Description,
+
+        [Parameter()]
+        [string]$Group
     )
 
     $given = $InputObject -is [string] -or $InputObject -is [System.ValueType] ? @{ name = $InputObject } : $InputObject
@@ -56,12 +70,21 @@ function ConvertTo-NotionOption
         $option.id = $given.id ? "$($given.id)" : $Id
     }
     # Left out if not given: Notion keeps the description and the group it has
-    foreach ($field in 'description', 'group')
+    if ($null -ne $given.description)
     {
-        if ($null -ne $given.$field)
-        {
-            $option.$field = $given.$field
-        }
+        $option.description = $given.description
+    }
+    elseif ($null -ne $Description)
+    {
+        $option.description = "$Description"
+    }
+    if ($null -ne $given.group)
+    {
+        $option.group = $given.group
+    }
+    elseif ($Group)
+    {
+        $option.group = $Group
     }
     if ($InputObject -is [notion_status_option])
     {
