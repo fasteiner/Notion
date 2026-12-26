@@ -189,7 +189,16 @@ function New-NotionDatabaseProperty
                 [System.ArgumentException]::new("A property of the type '$Type' needs $($missing -join ' or ')."),
                 'ParameterMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
     }
-    $property = & $command @PSBoundParameters
+    try
+    {
+        $property = & $command @PSBoundParameters
+    }
+    catch
+    {
+        # Ends the statement of the caller, too. Else @{ Total = New-NotionDatabaseProperty ... } would go on with $null,
+        # and Update-NotionDatabase removes a property that is $null.
+        $PSCmdlet.ThrowTerminatingError($_)
+    }
     if ($null -ne $PropertyDescription)
     {
         $property.description = "$PropertyDescription"

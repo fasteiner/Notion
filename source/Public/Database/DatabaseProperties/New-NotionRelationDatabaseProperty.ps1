@@ -72,8 +72,13 @@ function New-NotionRelationDatabaseProperty
         [string]$SyncedPropertyName
     )
 
+    begin
+    {
+        $found = $false
+    }
     process
     {
+        $found = $true
         # Only a relation that both databases show has a matching property
         $synced = $SyncedPropertyId -or $SyncedPropertyName
         $type = $PSBoundParameters.ContainsKey('RelationType') ? $RelationType : ($synced ? 'dual_property' : 'single_property')
@@ -91,5 +96,16 @@ function New-NotionRelationDatabaseProperty
             $property.relation.data_source_id = $sourceId
         }
         $property
+    }
+    end
+    {
+        if (-not $found)
+        {
+            # Nothing was piped in, for example because the database could not be read. Without an error the definition
+            # would be $null, and Update-NotionDatabase removes a property that is $null.
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("A relation needs the other database, but nothing was piped in."),
+                    'DatabaseMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $null))
+        }
     }
 }

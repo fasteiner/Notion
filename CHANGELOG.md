@@ -220,6 +220,9 @@ script may have to change.
 
 ### Fixed
 
+- A property definition that fails, such as `New-NotionDatabaseProperty -Type formula` with an empty formula, ends the whole
+  statement. In a script without `try`, `Update-NotionDatabase -Confirm:$false` went on with `$null` and removed the property
+  with its values. The same for an option without a name and for a relation to a database that could not be read.
 - **Adding blocks:** `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock` failed, because read-only fields were sent.
   Blocks that Notion does not accept are left out with a warning. `Add-NotionBlock` keeps to the limits of a request and
   sends more in several requests; if one fails, an error says what was added.
