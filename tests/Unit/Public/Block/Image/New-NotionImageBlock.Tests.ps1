@@ -27,5 +27,10 @@ Describe "New-NotionImageBlock" {
             $result.type | Should -Be ([notion_blocktype]::image)
             $result.image.external.url | Should -Be "https://example.com/image.png"
         }
+
+        It "Should create the block from a file description" {
+            $result = New-NotionImageBlock -File @{ type = "external"; external = @{ url = "https://example.com/i.png" } }
+            $result.image.external.url | Should -Be "https://example.com/i.png"
+        }
     }
 }

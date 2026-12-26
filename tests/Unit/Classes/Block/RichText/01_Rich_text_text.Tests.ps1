@@ -43,7 +43,7 @@ Describe "rich_text_text class" {
                 $result = [rich_text_text_structure]::new($content, $link)
                 
                 $result.content | Should -Be $content
-                $result.link | Should -Be $link
+                $result.link.url | Should -Be $link
             }
 
             It "Should convert from string" {
@@ -62,7 +62,7 @@ Describe "rich_text_text class" {
                 $result = [rich_text_text_structure]::ConvertFromObject($obj)
                 
                 $result.content | Should -Be $obj.content
-                $result.link | Should -Be $obj.link
+                $result.link.url | Should -Be $obj.link
             }
         }
 
