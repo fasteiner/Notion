@@ -131,21 +131,11 @@ function Update-NotionPage
 
             if ($PSBoundParameters.ContainsKey('Icon'))
             {
-                $iconObject = [notion_icon]::ConvertFromObject($Icon)
-                if ($null -ne $Icon -and $null -eq $iconObject)
-                {
-                    throw "The icon cannot be used."
-                }
-                $body.icon = $iconObject ? ($iconObject | Remove-NullValuesFromObject) : $null
+                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
             }
             if ($PSBoundParameters.ContainsKey('Cover'))
             {
-                $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
-                if ($null -ne $Cover -and $null -eq $coverObject)
-                {
-                    throw "The cover cannot be used."
-                }
-                $body.cover = $coverObject ? ($coverObject | Remove-NullValuesFromObject) : $null
+                $body.cover = ConvertTo-NotionImageRequest -Value $Cover -Cover
             }
         }
         catch

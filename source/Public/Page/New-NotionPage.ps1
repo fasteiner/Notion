@@ -124,21 +124,11 @@ function New-NotionPage
 
             if ($Icon)
             {
-                $iconObject = [notion_icon]::ConvertFromObject($Icon)
-                if (-not $iconObject)
-                {
-                    throw "The icon cannot be used."
-                }
-                $body.icon = $iconObject | Remove-NullValuesFromObject
+                $body.icon = ConvertTo-NotionImageRequest -Value $Icon
             }
             if ($Cover)
             {
-                $coverObject = $Cover -is [string] ? [notion_external_file]::new($Cover) : [notion_file]::ConvertFromObject($Cover)
-                if (-not $coverObject)
-                {
-                    throw "The cover cannot be used."
-                }
-                $body.cover = $coverObject | Remove-NullValuesFromObject
+                $body.cover = ConvertTo-NotionImageRequest -Value $Cover -Cover
             }
 
             [notion_block[]]$blocks = foreach ($child in $Children)

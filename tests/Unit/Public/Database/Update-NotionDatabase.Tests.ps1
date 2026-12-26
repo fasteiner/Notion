@@ -3,7 +3,7 @@ BeforeDiscovery {
     Import-NotionTestModule
 }
 
-Describe 'Edit-NotionDatabase' {
+Describe 'Update-NotionDatabase' {
     BeforeAll {
         Start-NotionTestServer
         $databaseId = '668d797c-76fa-4934-9b05-ad288df2d136'
@@ -25,7 +25,7 @@ Describe 'Edit-NotionDatabase' {
     It 'Should send only the title when only the title is given' {
         Add-NotionTestResponse -Body $response
 
-        $database = Edit-NotionDatabase -DatabaseId $databaseId -Title 'Grocery List'
+        $database = Update-NotionDatabase -DatabaseId $databaseId -Title 'Grocery List'
 
         $request = Get-NotionTestRequest
         $request.Method | Should -Be 'PATCH'
@@ -39,7 +39,7 @@ Describe 'Edit-NotionDatabase' {
     It 'Should send the description' {
         Add-NotionTestResponse -Body $response
 
-        $null = Edit-NotionDatabase -DatabaseId $databaseId -Description 'What to buy'
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Description 'What to buy'
 
         (Get-NotionTestRequest).Body.PSObject.Properties.Name | Should -Be 'description'
         (Get-NotionTestRequest).Body.description[0].text.content | Should -Be 'What to buy'
@@ -48,7 +48,7 @@ Describe 'Edit-NotionDatabase' {
     It 'Should add a property and remove the one set to null' {
         Add-NotionTestResponse -Body $response
 
-        $null = Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -Properties @{
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Confirm:$false -Properties @{
             Price = @{ type = 'number'; number = @{ format = 'dollar' } }
             Old   = $null
         }
@@ -66,43 +66,55 @@ Describe 'Edit-NotionDatabase' {
         Clear-NotionTestServer
         Add-NotionTestResponse -Body $response
 
-        $null = Edit-NotionDatabase -DatabaseId $databaseId -Properties $database.properties -Confirm:$false
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Properties $database.properties -Confirm:$false
 
         $sent = (Get-NotionTestRequest).Body.properties
         $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'Name', 'Price'
         $sent.Price | Should -BeNullOrEmpty
     }
 
-    It 'Should never remove a property it cannot convert' {
-        Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -WarningVariable warnings -Properties @{
+    It 'Should never remove a property it does not know, and warn' {
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Title 'A' -Confirm:$false -WarningVariable warning -WarningAction SilentlyContinue -Properties @{
             Place = @{ id = 'xyz'; type = 'not_known_yet'; not_known_yet = @{} }
-        } 3>$null | Should -BeNullOrEmpty
+        }
 
-        Get-NotionTestRequest | Should -BeNullOrEmpty
-        $warnings | Should -Match 'Place'
+        "$warning" | Should -Match 'Place'
+        (Get-NotionTestRequest).Text | Should -Not -Match 'Place'
     }
 
-    It 'Should send the other properties and name the one it cannot' {
+    It 'Should send nothing when a value cannot be used' {
+        { Update-NotionDatabase -DatabaseId $databaseId -Title 'A' -Properties @{ X = 5 } -ErrorAction Stop } | Should -Throw -ErrorId 'InvalidDatabase,Update-NotionDatabase'
+        { Update-NotionDatabase -DatabaseId $databaseId -Title 'A' -Icon @{ type = 'not_known_yet' } -ErrorAction Stop } | Should -Throw -ErrorId 'InvalidDatabase,Update-NotionDatabase'
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should send <Json> for <Name>' -ForEach @(
+        @{ Name = '-Icon $null'; Arguments = @{ Icon = $null }; Json = '{"icon":null}' }
+        @{ Name = '-Cover $null'; Arguments = @{ Cover = $null }; Json = '{"cover":null}' }
+        @{ Name = 'an emoji'; Arguments = @{ Icon = 'x' }; Json = '{"icon":{"type":"emoji","emoji":"x"}}' }
+        @{ Name = '-IsInline $false'; Arguments = @{ IsInline = $false }; Json = '{"is_inline":false}' }
+        @{ Name = '-InTrash $false'; Arguments = @{ InTrash = $false }; Json = '{"in_trash":false}' }
+        @{ Name = '-InTrash $true'; Arguments = @{ InTrash = $true }; Json = '{"in_trash":true}' }
+        @{ Name = 'an empty description'; Arguments = @{ Description = '' }; Json = '{"description":[]}' }
+    ) {
         Add-NotionTestResponse -Body $response
 
-        $null = Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -Properties @{
-            Place = @{ id = 'xyz'; type = 'not_known_yet'; not_known_yet = @{} }
-            Price = @{ type = 'number'; number = @{ format = 'euro' } }
-        } 3>$null
+        $null = Update-NotionDatabase -DatabaseId $databaseId @Arguments -Confirm:$false -ErrorAction Stop
 
-        (Get-NotionTestRequest).Text | ConvertFrom-Json | ConvertTo-Json -Depth 5 -Compress |
-            Should -BeExactly '{"properties":{"Price":{"number":{"format":"euro"}}}}'
+        (Get-NotionTestRequest).Text | ConvertFrom-Json | ConvertTo-Json -Depth 9 -Compress | Should -Be $Json
     }
 
-    It 'Should change nothing when a property is wrong' {
-        { Edit-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop -Properties @{ Price = @{ type = 'number' } } } |
-            Should -Throw -ErrorId 'InvalidDatabaseProperty,Edit-NotionDatabase'
+    It 'Should still know the old command name' {
+        Add-NotionTestResponse -Body $response
 
-        Get-NotionTestRequest | Should -BeNullOrEmpty
+        $null = Edit-NotionDatabase -DatabaseId $databaseId -title 'A'
+
+        (Get-NotionTestRequest).Method | Should -Be 'PATCH'
     }
 
     It 'Should send nothing with -WhatIf' {
-        Edit-NotionDatabase -DatabaseId $databaseId -Title 'New' -Properties @{ Old = $null } -WhatIf | Should -BeNullOrEmpty
+        Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -Properties @{ Old = $null } -WhatIf | Should -BeNullOrEmpty
 
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
@@ -111,7 +123,7 @@ Describe 'Edit-NotionDatabase' {
         Add-NotionTestResponse -Body $response
         Add-NotionTestResponse -Body $response
 
-        $null = Get-NotionDatabase -DatabaseId $databaseId | Edit-NotionDatabase -Title 'New'
+        $null = Get-NotionDatabase -DatabaseId $databaseId | Update-NotionDatabase -Title 'New'
 
         $request = Get-NotionTestRequest | Select-Object -Last 1
         $request.Method | Should -Be 'PATCH'
@@ -120,7 +132,7 @@ Describe 'Edit-NotionDatabase' {
     }
 
     It 'Should say so when there is nothing to change' {
-        { Edit-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop } | Should -Throw -ErrorId 'NothingToChange,Edit-NotionDatabase'
+        { Update-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop } | Should -Throw -ErrorId 'NothingToChange,Update-NotionDatabase'
 
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
@@ -128,6 +140,6 @@ Describe 'Edit-NotionDatabase' {
     It 'Should return nothing when Notion answers with an error' {
         Add-NotionTestError -Status 404 -Code 'object_not_found' -Message 'Could not find database'
 
-        Edit-NotionDatabase -DatabaseId $databaseId -Title 'New' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        Update-NotionDatabase -DatabaseId $databaseId -Title 'New' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }

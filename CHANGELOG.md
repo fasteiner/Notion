@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `New-NotionDatabase` creates the database in Notion; before, it only returned an object.
+  `Add-NotionDatabaseToParent` is an alias of it. New: `-Description`, `-Icon`, `-Cover`, `-IsInline`.
+- **Breaking:** `Edit-NotionDatabase` is now `Update-NotionDatabase`, `Move-NotionDatabaseToArchive` is now
+  `Remove-NotionDatabase`; the old names are aliases. New in `Update-NotionDatabase`: `-Icon`, `-Cover`
+  (`$null` removes them), `-IsInline` and `-InTrash`.
+- The database commands take databases and IDs from the pipeline.
 - **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
 - **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
 - **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
@@ -52,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
+- `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
 - A partial page no longer gets the current time as `created_time` and `last_edited_time`.
 - `New-NotionPage` works below a page again; before, it created an empty page there. If a value cannot be

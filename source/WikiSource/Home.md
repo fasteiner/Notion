@@ -114,13 +114,11 @@ Each of the objects have got individual CmdLets to deal with.
 
   <table>
   <tr><th>Object: Database</th></tr>
-  <tr><td>Add-NotionPageToDatabase</td></tr>
-  <tr><td>Edit-NotionDatabase</td></tr>
   <tr><td>Get-NotionDatabase</td></tr>
-  <tr><td>Move-NotionDatabaseToArchive</td></tr>
   <tr><td>New-NotionDatabase</td></tr>
   <tr><td>Remove-NotionDatabase</td></tr>
   <tr><td>Restore-NotionDatabase</td></tr>
+  <tr><td>Update-NotionDatabase</td></tr>
   </table>
 
   <table>

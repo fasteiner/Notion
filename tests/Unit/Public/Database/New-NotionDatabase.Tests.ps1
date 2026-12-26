@@ -1,172 +1,114 @@
-# FILE: New-NotionDatabase.Tests.ps1
-Import-Module Pester -DisableNameChecking
-
 BeforeDiscovery {
-    # Resolve project path relative to this test file
-    $script:projectPath = "$($PSScriptRoot)/../../../.." | Convert-Path
-
-    # Resolve project name if not already set (Sampler helper)
-    if (-not $ProjectName)
-    {
-        $ProjectName = Get-SamplerProjectName -BuildRoot $script:projectPath
-    }
-    Write-Debug "ProjectName: $ProjectName"
-    $global:moduleName = $ProjectName
-
-    # Ensure gitversion alias is available
-    Set-Alias -Name gitversion -Value dotnet-gitversion
-    $script:version = (gitversion /showvariable MajorMinorPatch)
-
-    # Ensure fresh import of module under test
-    Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-
-    # Import module version from output folder
-    $mut = Import-Module -Name "$script:projectPath/output/module/$ProjectName/$script:version/$ProjectName.psd1" -Force -ErrorAction Stop -PassThru
+    Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
 }
 
-Describe "New-NotionDatabase" {
-    InModuleScope $moduleName {
+Describe 'New-NotionDatabase' {
+    BeforeAll {
+        Start-NotionTestServer
+        # https://developers.notion.com/reference/create-a-database, shortened
+        $response = @{
+            object      = 'database'
+            id          = 'bc1211ca-e3f1-4939-ae34-5260b16f627c'
+            title       = @(@{ type = 'text'; text = @{ content = 'Grocery List' }; plain_text = 'Grocery List' })
+            description = @()
+            is_inline   = $false
+            parent      = @{ type = 'page_id'; page_id = 'p1' }
+            properties  = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } }
+        }
+        $parent = @{ type = 'page_id'; page_id = 'p1' }
+        $properties = @{
+            Name  = @{ type = 'title'; title = @{} }
+            Price = @{ type = 'number'; number = @{ format = 'dollar' } }
+        }
+    }
+    AfterAll { Stop-NotionTestServer }
+    BeforeEach {
+        Clear-NotionTestServer
+        Add-NotionTestResponse -Body $response
+    }
 
-        Context "Validation & error handling" {
-            It "Should throw when -parent_obj is missing" {
-                # Define minimal properties
-                $props = @{
-                    Name = @{
-                        type  = "title"
-                        title = @{}
-                    }
-                }
-                # Expect error because parent_obj is mandatory
-                { New-NotionDatabase -properties $props } | Should -Throw -ErrorId * -Because "Parent object is required"
-            }
+    It 'Should create the database in Notion' {
+        $database = New-NotionDatabase -Parent $parent -Title 'Grocery List' -Properties $properties
+
+        $request = @(Get-NotionTestRequest)
+        $request | Should -HaveCount 1
+        $request[0].Method | Should -Be 'POST'
+        $request[0].Path | Should -Be '/v1/databases'
+        $request[0].Body.PSObject.Properties.Name | Sort-Object | Should -Be 'parent', 'properties', 'title'
+        $request[0].Body.parent.page_id | Should -Be 'p1'
+        $request[0].Body.title[0].text.content | Should -Be 'Grocery List'
+        $request[0].Body.properties.Price.number.format | Should -Be 'dollar'
+        $database | Should -BeOfType 'notion_database'
+        $database.id | Should -Be 'bc1211ca-e3f1-4939-ae34-5260b16f627c'
+    }
+
+    It 'Should send description, icon, cover and is_inline' {
+        $null = New-NotionDatabase -Parent $parent -Title 'A' -Properties $properties -Description 'What to buy' -Icon 'x' -Cover 'https://example.com/cover.jpg' -IsInline
+
+        $sent = (Get-NotionTestRequest).Body
+        $sent.description[0].text.content | Should -Be 'What to buy'
+        $sent.icon | ConvertTo-Json -Compress | Should -Be '{"type":"emoji","emoji":"x"}'
+        $sent.cover.external.url | Should -Be 'https://example.com/cover.jpg'
+        $sent.is_inline | Should -BeTrue
+    }
+
+    It 'Should make a title property when no properties are given' {
+        $null = New-NotionDatabase -Parent $parent -Title 'A'
+
+        (Get-NotionTestRequest).Body.properties | ConvertTo-Json -Compress | Should -Be '{"Name":{"title":{}}}'
+    }
+
+    It 'Should take a page as the parent, also from the pipeline' {
+        $page = InModuleScope Notion { $page = [notion_page]::new(); $page.id = 'p7'; $page }
+        Add-NotionTestResponse -Body $response
+
+        $null = New-NotionDatabase -Parent $page -Title 'A'
+        $null = $page | New-NotionDatabase -Title 'A'
+
+        (Get-NotionTestRequest).Body.parent.page_id | Should -Be 'p7', 'p7'
+    }
+
+    It 'Should still know the old names' {
+        $null = Add-NotionDatabaseToParent -parent_obj $parent -title 'A' -properties $properties
+
+        (Get-NotionTestRequest).Path | Should -Be '/v1/databases'
+    }
+
+    It 'Should send nothing when <Name> cannot be used' -ForEach @(
+        @{ Name = 'the parent'; Arguments = @{ Parent = 'some-id' } }
+        @{ Name = 'a property'; Arguments = @{ Properties = @{ X = 5 } } }
+        @{ Name = 'a removed property'; Arguments = @{ Properties = @{ X = $null } } }
+        @{ Name = 'the icon'; Arguments = @{ Icon = @{ type = 'not_known_yet' } } }
+        @{ Name = 'the cover'; Arguments = @{ Cover = @{ type = 'not_known_yet' } } }
+    ) {
+        $given = @{ Parent = $parent; Title = 'A' }
+        foreach ($key in $Arguments.Keys) { $given[$key] = $Arguments[$key] }
+
+        { New-NotionDatabase @given -ErrorAction Stop } | Should -Throw -ErrorId 'InvalidDatabase,New-NotionDatabase'
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
+    It 'Should warn about a property it cannot send' {
+        $null = New-NotionDatabase -Parent $parent -WarningVariable warning -WarningAction SilentlyContinue -Properties @{
+            Name = @{ type = 'title'; title = @{} }; Place = @{ id = 'x'; type = 'not_known_yet'; not_known_yet = @{} }
         }
 
-        Context "Creation with simple string title" {
-            It "Should create a Notion database from hashtable parent, string title, and hashtable properties" {
-                # Simulate parent hashtable
-                $parent = @{
-                    type    = "page_id"
-                    page_id = "12345678-1234-1234-1234-1234567890ab"
-                }
-                # Simulate properties hashtable
-                $props = @{
-                    Name = @{
-                        type  = "title"
-                        title = @{}
-                    }
-                }
+        "$warning" | Should -Match 'Place'
+        (Get-NotionTestRequest).Body.properties.PSObject.Properties.Name | Should -Be 'Name'
+    }
 
-                # Act
-                $db = New-NotionDatabase -parent_obj $parent -title "My New Database" -properties $props
+    It 'Should send nothing with -WhatIf' {
+        New-NotionDatabase -Parent $parent -Title 'A' -WhatIf | Should -BeNullOrEmpty
 
-                # Assert base object type
-                $db | Should -Not -BeNullOrEmpty
-                $db | Should -BeOfType "notion_database"
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
 
-                # Parent conversion assertions
-                $db.parent | Should -Not -BeNullOrEmpty
-                $db.parent.type | Should -Be "page_id"
-                $db.parent.page_id | Should -Be "12345678-1234-1234-1234-1234567890ab"
+    It 'Should return nothing when Notion answers with an error' {
+        Clear-NotionTestServer
+        Add-NotionTestError -Status 400 -Message 'Title is not provided'
 
-                # Title conversion assertions (rich_text[])
-                $db.title | Should -Not -BeNullOrEmpty
-                $db.title[0].plain_text | Should -Be "My New Database"
-
-                # Properties conversion assertions
-                $db.properties | Should -BeOfType "notion_databaseproperties"
-                ($db.properties.ContainsKey("Name")) | Should -BeTrue
-                $db.properties["Name"].type | Should -Be "title"
-
-                # Basic object metadata
-                $db.object | Should -Be "database"
-                $db.created_time | Should -Match "^\d{4}-\d{2}-\d{2}T"
-            }
-        }
-
-        Context "Creation with rich_text style title object" {
-            It "Should accept a rich_text-like title object and convert it" {
-                # Simulate parent hashtable
-                $parent = @{
-                    type    = "page_id"
-                    page_id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
-                }
-                # Minimal rich_text hashtable input (converted via [rich_text]::ConvertFromObjects)
-                $titleObjects = @(
-                    @{
-                        type = "text"
-                        text = @{ content = "Rich Title" }
-                    }
-                )
-                # Properties hashtable
-                $props = @{
-                    Name = @{
-                        type  = "title"
-                        title = @{}
-                    }
-                }
-
-                # Act
-                $db = New-NotionDatabase -parent_obj $parent -title $titleObjects -properties $props
-
-                # Assert
-                $db | Should -Not -BeNullOrEmpty
-                $db | Should -BeOfType "notion_database"
-                $db.title | Should -Not -BeNullOrEmpty
-                $db.title[0].plain_text | Should -Be "Rich Title"
-            }
-        }
-
-        Context "Creation with pre-converted notion_databaseproperties" {
-            It "Should keep the already-typed notion_databaseproperties instance" {
-                # Parent as hashtable
-                $parent = @{
-                    type    = "page_id"
-                    page_id = "00000000-1111-2222-3333-444444444444"
-                }
-                # Raw hashtable properties
-                $rawProps = @{
-                    Name = @{
-                        type  = "title"
-                        title = @{}
-                    }
-                }
-                # Convert to notion_databaseproperties type
-                $typedProps = [notion_databaseproperties]::ConvertFromObject($rawProps)
-
-                # Act
-                $db = New-NotionDatabase -parent_obj $parent -title "Typed Props DB" -properties $typedProps
-
-                # Assert
-                $db | Should -Not -BeNullOrEmpty
-                $db.properties | Should -BeOfType "notion_databaseproperties"
-                ($db.properties.ContainsKey("Name")) | Should -BeTrue
-                $db.title[0].plain_text | Should -Be "Typed Props DB"
-            }
-        }
-
-        Context "Data integrity" {
-            It "Should not archive or trash a newly created database by default" {
-                # Parent as hashtable
-                $parent = @{
-                    type    = "page_id"
-                    page_id = "feedface-dead-beef-cafe-babecafebabe"
-                }
-                # Properties hashtable
-                $props = @{
-                    Name = @{
-                        type  = "title"
-                        title = @{}
-                    }
-                }
-
-                # Act
-                $db = New-NotionDatabase -parent_obj $parent -title "Defaults Check" -properties $props
-
-                # Assert that default values are false
-                $db.archived | Should -Be $false
-                $db.in_trash | Should -Be $false
-                $db.is_inline | Should -Be $false
-            }
-        }
+        New-NotionDatabase -Parent $parent -Title 'A' -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }

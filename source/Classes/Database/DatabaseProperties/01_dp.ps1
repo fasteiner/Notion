@@ -51,7 +51,7 @@ class notion_databaseproperties : hashtable
         # An object from JSON has only the names of the database, so none of them may be filtered:
         # a property can be called "Count" or "Keys".
         $isDictionary = $Value -is [System.Collections.IDictionary]
-        $propertynames = $isDictionary ? @($Value.get_Keys()) : @($Value.PSObject.Properties.Name)
+        $propertynames = $isDictionary ? @($Value.get_Keys()) : @($Value.PSObject.Properties.ForEach({ $_.Name }))
         foreach ($key in $propertynames)
         {
             $item = $isDictionary ? $Value[$key] : $Value.PSObject.Properties[$key].Value
