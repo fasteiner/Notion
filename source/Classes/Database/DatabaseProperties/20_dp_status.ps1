@@ -137,6 +137,12 @@ class notion_status_database_property : DatabasePropertiesBase
         $this.status.add($color, $id, $name)
     }
 
+    # Without the groups: the API ignores them in this version and keeps those in Notion.
+    [hashtable] ToRequest()
+    {
+        return @{ status = [DatabasePropertiesBase]::GetOptionsRequest($this.status.options) }
+    }
+
     static [notion_status_database_property] ConvertFromObject($Value)
     {
         if (-not $Value) {

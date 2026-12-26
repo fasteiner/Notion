@@ -32,7 +32,7 @@ InModuleScope -ModuleName $global:moduleName {
             It "Should create default instance successfully" {
                 $instance = [notion_rollup_database_property]::new()
                 $instance | Should -BeOfType [DatabasePropertiesBase]
-                $instance.type | Should -BeOfType [notion_database_property_type]
+                $instance.type | Should -BeOfType [string]
                 $instance.type | Should -Be "rollup"
                 $instance.rollup | Should -BeOfType [notion_rollup_database_property_structure]
                 $instance.rollup.function | Should -BeNullOrEmpty

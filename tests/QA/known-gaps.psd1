@@ -25,7 +25,6 @@
         'New-NotionFile'
         'New-NotionPage'
         'New-NotionParent'
-        'Remove-DefaultPropertyNames'
         'Remove-NotionBlock'
         'Remove-NotionDatabase'
         'Remove-NotionPage'
@@ -116,7 +115,6 @@
             'New-NotionRichTextEquation'
             'New-NotionTableBlock'
             'New-NotionVideoBlock'
-            'Remove-DefaultPropertyNames'
             'Remove-NotionBlock'
             'Remove-NotionDatabase'
             'Remove-NotionPage'
@@ -204,13 +202,11 @@
             'New-NotionToDoBlock'
             'New-NotionToggleBlock'
             'New-NotionVideoBlock'
-            'Remove-DefaultPropertyNames'
             'Remove-NullValuesFromObject'
         )
         PSUseSingularNouns = @(
             'Get-NotionBlockChildren'
             'Get-NotionPageChildren'
-            'Remove-DefaultPropertyNames'
             'Test-NotionApiSettings'
         )
     }

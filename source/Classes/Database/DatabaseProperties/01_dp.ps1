@@ -10,14 +10,9 @@ class notion_databaseproperties : hashtable
     
     [void] Add([object] $Key, [object] $Value)
     {
-        if (!$value)
+        if ($Value -isnot [DatabasePropertiesBase])
         {
-            Write-Error "Value cannot be null" -Category InvalidData -TargetObject $Value -RecommendedAction "Provide a valid DatabasePropertiesBase object or null"
-            return
-        }
-        if (($value) -and (-not ($Value -is [DatabasePropertiesBase])))
-        {
-            Write-Error "Value must be of type DatabasePropertiesBase" -Category InvalidType -TargetObject $Value -RecommendedAction "Use a class that inherits from DatabasePropertiesBase"
+            throw [System.ArgumentException]::new("The value of the database property '$Key' must be a database property, such as [notion_number_database_property]. To remove a property, use MarkForRemoval().")
         }
         # Call the base Add method
         ([hashtable] $this).Add($Key, $Value)
@@ -65,13 +60,46 @@ class notion_databaseproperties : hashtable
                 $dbproperties.MarkForRemoval($key)
                 continue
             }
-            $property = [DatabasePropertiesBase]::ConvertFromObject($item)
-            # The conversion has written an error for a type it does not know
-            if ($null -ne $property)
-            {
-                $dbproperties.Add($key, $property)
-            }
+            $dbproperties.Add($key, [DatabasePropertiesBase]::ConvertFromObject($item))
         }
         return $dbproperties
+    }
+
+    # The properties as Create database and Update database take them. Null removes a property and
+    # stands only for those of GetRemovals(). Without those of GetSkipped().
+    [hashtable] ToRequest()
+    {
+        $request = @{}
+        foreach ($entry in ([hashtable]$this).GetEnumerator())
+        {
+            if ($null -eq $entry.Value)
+            {
+                $request[$entry.Key] = $null
+                continue
+            }
+            $property = [DatabasePropertiesBase]::ConvertFromObject($entry.Value)
+            if ($property.CanWrite())
+            {
+                $request[$entry.Key] = $property.ToRequest()
+                if ($property.name -and $property.name -cne $entry.Key)
+                {
+                    # The new name of the property
+                    $request[$entry.Key].name = $property.name
+                }
+            }
+        }
+        return $request
+    }
+
+    # The names of the properties that cannot be sent: unknown types, buttons and verifications
+    [string[]] GetSkipped()
+    {
+        return @(foreach ($entry in ([hashtable]$this).GetEnumerator())
+            {
+                if ($null -ne $entry.Value -and -not [DatabasePropertiesBase]::ConvertFromObject($entry.Value).CanWrite())
+                {
+                    $entry.Key
+                }
+            })
     }
 }

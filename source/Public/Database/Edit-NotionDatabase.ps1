@@ -88,13 +88,21 @@ function Edit-NotionDatabase
         {
             # A copy, so that a column the user keeps does not change the given object
             $changes = [notion_databaseproperties]::new()
-            $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
-            if ($converted.get_Count() -ne $Properties.get_Count())
+            try
+            {
+                $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
+            }
+            catch
             {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                        [System.ArgumentException]::new("Not every property could be converted. The database $DatabaseId was not changed."),
+                        [System.ArgumentException]::new("The database $DatabaseId was not changed. $($_.Exception.GetBaseException().Message)", $_.Exception),
                         'InvalidDatabaseProperty', [System.Management.Automation.ErrorCategory]::InvalidData, $Properties))
                 return
+            }
+            $skipped = $converted.GetSkipped()
+            if ($skipped)
+            {
+                Write-Warning "These properties cannot be changed with the API and are left as they are: $($skipped -join ', ')"
             }
             foreach ($entry in $converted.GetEnumerator())
             {
@@ -109,7 +117,11 @@ function Edit-NotionDatabase
             }
             if ($changes.get_Count() -gt 0)
             {
-                $body.properties = $changes
+                $request = $changes.ToRequest()
+                if ($request.get_Count() -gt 0)
+                {
+                    $body.properties = $request
+                }
             }
         }
         elseif ($body.Count -eq 0)

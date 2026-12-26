@@ -74,11 +74,31 @@ Describe 'Edit-NotionDatabase' {
     }
 
     It 'Should never remove a property it cannot convert' {
-        Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -ErrorAction SilentlyContinue -Properties @{
+        Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -WarningVariable warnings -Properties @{
             Place = @{ id = 'xyz'; type = 'not_known_yet'; not_known_yet = @{} }
-        } 2>$null | Should -BeNullOrEmpty
+        } 3>$null | Should -BeNullOrEmpty
 
-        (Get-NotionTestRequest).Text | Should -Not -Match 'null'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+        $warnings | Should -Match 'Place'
+    }
+
+    It 'Should send the other properties and name the one it cannot' {
+        Add-NotionTestResponse -Body $response
+
+        $null = Edit-NotionDatabase -DatabaseId $databaseId -Confirm:$false -Properties @{
+            Place = @{ id = 'xyz'; type = 'not_known_yet'; not_known_yet = @{} }
+            Price = @{ type = 'number'; number = @{ format = 'euro' } }
+        } 3>$null
+
+        (Get-NotionTestRequest).Text | ConvertFrom-Json | ConvertTo-Json -Depth 5 -Compress |
+            Should -BeExactly '{"properties":{"Price":{"number":{"format":"euro"}}}}'
+    }
+
+    It 'Should change nothing when a property is wrong' {
+        { Edit-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop -Properties @{ Price = @{ type = 'number' } } } |
+            Should -Throw -ErrorId 'InvalidDatabaseProperty,Edit-NotionDatabase'
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
     It 'Should send nothing with -WhatIf' {
