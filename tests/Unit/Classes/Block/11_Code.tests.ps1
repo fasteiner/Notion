@@ -68,15 +68,46 @@ Describe "notion_code_block Tests" {
             $block.code.getLanguage() | Should -Be "python"
         }
 
-        It "Should throw on invalid language in ConvertFromObject" {
-            $mock = [PSCustomObject]@{
-                code = [PSCustomObject]@{
-                    caption   = @()
-                    rich_text = @()
-                    language  = "invalidLang"
-                }
-            }
-            { [notion_code_block]::ConvertFromObject($mock) } | Should -Throw
+        It "Should keep a language the module does not know when reading" {
+            $value = '{"type":"code","code":{"caption":[],"rich_text":[{"type":"text","text":{"content":"x"},"plain_text":"x"}],"language":"brand new"}}' | ConvertFrom-Json
+
+            $block = [notion_code_block]::ConvertFromObject($value)
+
+            $block.code.getLanguage() | Should -Be "brand new"
+            $block.code.rich_text[0].plain_text | Should -Be "x"
+        }
+
+        It "Should survive the round trip from JSON to class to JSON" {
+            $value = '{"type":"code","code":{"caption":[{"type":"text","text":{"content":"Greeting"},"plain_text":"Greeting"}],"rich_text":[{"type":"text","text":{"content":"const a = 3"},"plain_text":"const a = 3"}],"language":"toml"}}' | ConvertFrom-Json
+
+            $result = [notion_code_block]::ConvertFromObject($value) | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json
+
+            $result.type | Should -Be "code"
+            $result.code.language | Should -BeExactly "toml"
+            $result.code.rich_text[0].text.content | Should -Be "const a = 3"
+            $result.code.caption[0].text.content | Should -Be "Greeting"
+        }
+    }
+
+    Context "Languages" {
+        It "Should accept <_>" -ForEach @(
+            "abc", "agda", "ascii art", "assembly", "bnf", "coq", "dhall", "ebnf", "hcl", "idris", "llvm ir",
+            "mathematica", "notion formula", "purescript", "racket", "smalltalk", "solidity", "toml"
+        ) {
+            [notion_code_block]::new("x", $_).code.getLanguage() | Should -BeExactly $_
+        }
+
+        It "Should send the language in lower case, as the API requires it" {
+            [notion_code_block]::new("x", "PowerShell").code.getLanguage() | Should -BeExactly "powershell"
+            [notion_code_block]::new("x", "caption", "JSON").code.getLanguage() | Should -BeExactly "json"
+
+            $block = [notion_code_block]::new("x", "json")
+            $block.setLanguage("YAML")
+            $block.getLanguage() | Should -BeExactly "yaml"
+        }
+
+        It "Should throw on an invalid language in setLanguage" {
+            { [notion_code_block]::new("x", "json").setLanguage("invalidLang") } | Should -Throw "*invalidLang*"
         }
     }
 }
