@@ -64,6 +64,12 @@ Describe "Invoke-NotionApiCall" {
             $sent[0].Headers."Notion-Version" | Should -Be "2022-06-28"
         }
 
+        It "Sends the body without indentation, because Notion limits the size of a request" {
+            Set-Answer (New-Answer ([pscustomobject]@{ object = "page" }))
+            $null = Invoke-NotionApiCall "/pages/1" -Method PATCH -Body @{ a = @{ b = 1, 2 } }
+            $sent[0].Body | Should -BeExactly '{"a":{"b":[1,2]}}'
+        }
+
         It "Sends a boolean as Notion writes it" {
             Set-Answer (New-Answer ([pscustomobject]@{ object = "user" }))
             $null = Invoke-NotionApiCall "/users/me" -QueryParameter @{ a = $true; }

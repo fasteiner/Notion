@@ -214,7 +214,7 @@ function Invoke-NotionApiCall
             {
                 $request.Body = Invoke-NotionQuietly -ArgumentList $payload -ScriptBlock {
                     param ($payload)
-                    ConvertTo-Json -InputObject $payload -EnumsAsStrings -Depth 100
+                    ConvertTo-Json -InputObject $payload -EnumsAsStrings -Depth 100 -Compress
                 }
                 if ($request.Body -isnot [string])
                 {
