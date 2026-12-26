@@ -12,7 +12,7 @@ This page describes how the module is built and what every change has to follow.
 
 ## Classes
 
-- **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. Exceptions (`synced_block`, `heading_1` to `heading_4`) are listed in a small table next to the lookup. A test makes sure that the lookup also works after a fresh `Import-Module`.
+- **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. A type that already ends in `_block`, such as `synced_block`, gets no second ending: `notion_synced_block`. A test makes sure that the lookup also works after a fresh `Import-Module`.
 - **Unknown types are kept.** `notion_unsupported_block`, `notion_unsupported_page_property` and `notion_unsupported_database_property` have `type` (`unsupported`), `original_type` (the name Notion uses), `id` and `raw` (the unchanged answer). Known types with content that cannot be read end up there as well. This is for answers of Notion only: a value with an `id` comes from Notion, a value without one is the input of the caller, and wrong input throws.
 - **Keep it when reading, refuse it when sending.** An icon or a cover of an unknown type stays in the object. A command that would have to send it writes an error.
 - `ConvertFromObject()` may return the object it was given. Do not change it, it belongs to the caller. Work on a new one.
