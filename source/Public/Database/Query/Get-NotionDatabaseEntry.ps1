@@ -100,12 +100,11 @@ function Get-NotionDatabaseEntry
         # A data source from the pipeline has an id like a database
         $sourceId = $MyInvocation.ExpectingInput -and $_ -is [notion_data_source] ? $_.id : $DataSourceId
         $uri = $sourceId ? "/data_sources/$sourceId/query" : "/databases/$DatabaseId/query"
+        $paging = @{}
         if ($Property)
         {
-            $uri += "?" + ($Property.ForEach({ "filter_properties=" + [uri]::EscapeDataString($_) }) -join "&")
+            $paging["QueryParameter"] = @{ filter_properties = $Property }
         }
-
-        $paging = @{}
         if ($First)
         {
             $paging["first"] = $First
