@@ -183,6 +183,14 @@ Describe "Descriptions and groups in a request" {
         $properties.ToRequest().Column.$_.Count | Should -Be 0
     }
 
+    It "keeps the description and the new name of a definition without a type" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Price = @{ number = @{ format = "euro" }; description = "Net"; name = "Net price" } })
+        $request = $properties.ToRequest().Price
+        $request.number.format | Should -Be "euro"
+        $request.description | Should -Be "Net"
+        $request.name | Should -Be "Net price"
+    }
+
     It "does not send <_>, the API refuses it" -ForEach "location", "last_visited_time" {
         $column = '{"Column":{"id":"a","name":"Column","type":"' + $_ + '","' + $_ + '":{}}}'
         $properties = [notion_databaseproperties]::ConvertFromObject(($column | ConvertFrom-Json))

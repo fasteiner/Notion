@@ -64,7 +64,7 @@ class DatabasePropertiesBase
         if (-not $Value.type)
         {
             $kind = [DatabasePropertiesBase]::GetTypeFromKey($Value)
-            $Value = @{ id = $Value.id; name = $Value.name; type = $kind; $kind = $Value.$kind }
+            $Value = @{ id = $Value.id; name = $Value.name; description = $Value.description; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
         $class = [DatabasePropertiesBase]::GetPropertyClass($Value.type)
