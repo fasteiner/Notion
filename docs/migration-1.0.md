@@ -48,7 +48,7 @@ Remove-NotionPage -PageId $oldPageId
 | Removed | Use instead |
 |---|---|
 | `New-NotionBlock` | The command of the block type, for example `New-NotionParagraphBlock` |
-| `Add-NotionHeaderToBlock` and its aliases `Add-NotionHeaderToPage`, `Add-NotionHeadingToBlock`, `Add-NotionHeadingToPage` | `New-NotionHeadingBlock` and `Add-NotionBlock` |
+| `Add-NotionHeaderToBlock`, `Add-NotionHeaderToPage`, `Add-NotionHeadingToBlock`, `Add-NotionHeadingToPage`, which never worked | `New-NotionHeadingBlock` and `Add-NotionBlock` |
 | `New-NotionChildPageBlock` | `New-NotionPage` |
 | `New-NotionChildDatabaseBlock` | `New-NotionDatabase` |
 | `New-NotionLinkPreviewBlock` | Nothing, Notion only returns this block |
@@ -63,7 +63,7 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 
 | Before | Now |
 |---|---|
-| Several values could be given without the names of the parameters, for example `New-NotionParagraphBlock 'Text' 'red'`. | Write the names: `New-NotionParagraphBlock 'Text' -Color red`. Only the main value has a position: the text of a block (for a heading also the level), the parent of `New-NotionPage`, the page id of `Update-NotionPage`. |
+| Several values could be given without the names of the parameters, for example `New-NotionHeadingBlock 'Text' 'red' 1`. | Write the names: `New-NotionHeadingBlock 'Text' -Color red -Level 1`. Without a name, only rely on the main value: the text of a block, the parent of `New-NotionPage`, the page id of `Update-NotionPage`. |
 | `Get-NotionBlock` returned only the block. | It also reads the blocks inside, with one request for each block that has some. `-MaxDepth 0` returns only the block. |
 | Lists ended after 100 entries. | All entries are returned. Use `-First` to limit them. |
 | A failed request returned `$null`, sometimes without an error. | It writes an error. With `-ErrorAction Stop` the command stops. |
