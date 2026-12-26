@@ -21,7 +21,7 @@ function Move-NotionPage
         Shows which page would be moved, without a change.
 
     .EXAMPLE
-        Get-NotionPage -PageId $id | Move-NotionPage -ParentPageId $newParentId
+        Get-NotionPage -PageId $pageId | Move-NotionPage -ParentPageId "5c6a2821-6bb1-4a7e-b6e1-c50111515c3d"
 
         Moves a page from the pipeline.
 
