@@ -34,11 +34,11 @@ function New-NotionFileBlock
     .LINK
         https://developers.notion.com/reference/block#file
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding(DefaultParameterSetName = 'Url')]
     [OutputType([notion_file_block])]
     param (
-        [Parameter(Mandatory, Position = 0, ParameterSetName = 'Url')]
-        [ValidateNotNullOrEmpty()]
+        [Parameter(Position = 0, ParameterSetName = 'Url')]
+        [ValidatePattern('^https?://', ErrorMessage = "'{0}' is neither a file nor a URL. A URL starts with http:// or https://, a file goes to -File.")]
         [string]$Url,
 
         [Parameter(ParameterSetName = 'Url')]
@@ -50,22 +50,26 @@ function New-NotionFileBlock
         [Parameter(ParameterSetName = 'Url')]
         [object]$ExpiryTime,
 
-        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'File')]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'File')]
         [ValidateNotNull()]
         [object]$File
     )
 
     process
     {
-        if ($PSCmdlet.ParameterSetName -eq 'Url')
+        if ($PSCmdlet.ParameterSetName -eq 'File')
+        {
+            return [notion_file_block]::new((ConvertTo-NotionBlockFile -Value $File -Type file))
+        }
+        if ($Url)
         {
             $type = $ExpiryTime ? 'file' : 'external'
-            $File = [notion_file]::Create($type, $Name, $Caption, $Url, $ExpiryTime)
+            return [notion_file_block]::new([notion_file]::Create($type, $Name, $Caption, $Url, $ExpiryTime))
         }
-        if ($null -eq $File)
+        if ($Name -or $Caption -or $ExpiryTime)
         {
-            return [notion_file_block]::new()
+            throw [System.ArgumentException]::new('A file block needs -Url or -File.')
         }
-        [notion_file_block]::new($File)
+        [notion_file_block]::new()
     }
 }

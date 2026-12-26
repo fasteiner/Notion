@@ -34,6 +34,7 @@ function New-NotionParagraphBlock
     .LINK
         https://developers.notion.com/reference/block#paragraph
     #>
+    [Alias('New-NotionTextBlock')]
     [CmdletBinding()]
     [OutputType([notion_paragraph_block])]
     param (
@@ -41,7 +42,7 @@ function New-NotionParagraphBlock
         [Alias('Text', 'Content')]
         [object[]]$RichText,
 
-        [Parameter()]
+        [Parameter(Position = 1)]
         [notion_color]$Color = [notion_color]::default,
 
         [Parameter()]

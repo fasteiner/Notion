@@ -42,8 +42,8 @@ script may have to change.
 - `New-NotionTableRowBlock`: an array inside `-CellData` is one cell with several texts, not several cells. `$null` and an
   empty text are an empty cell. Content that is no text throws instead of being dropped.
 - `New-NotionTableBlock` refuses rows with different numbers of cells, because Notion refuses such a table.
-- `New-NotionRichText`: the first parameter without a name is the text, not the annotations. In the block commands only the
-  text or the address can be given without a name.
+- `New-NotionRichText`: the first parameter without a name is the text, not the annotations. In the block commands only
+  the text, the address or the file can be given without a name, for paragraphs and to-dos also the color.
 - `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream, not to the console.
 
 **Breaking, values and classes:**
