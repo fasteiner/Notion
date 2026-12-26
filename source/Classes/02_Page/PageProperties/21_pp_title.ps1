@@ -18,10 +18,14 @@ class notion_title_page_property : PagePropertiesBase
         $this.title += [rich_text_text]::new($value)
     }
 
-    # $false when a piece could not be read, such as an unknown kind of mention
     [bool] CanWrite()
     {
-        return -not ($this.title | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.title)
+    }
+
+    hidden [int] CountLimited()
+    {
+        return [PagePropertiesBase]::CountMentions($this.title)
     }
 
     [hashtable] ToRequest()

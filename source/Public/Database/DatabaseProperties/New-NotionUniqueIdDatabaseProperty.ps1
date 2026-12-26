@@ -33,12 +33,7 @@ function New-NotionUniqueIdDatabaseProperty
         [string]$Prefix
     )
 
-    if ($PSBoundParameters.ContainsKey('Prefix'))
-    {
-        return [notion_unique_id_database_property]::new($Prefix)
-    }
-    # Without the structure no prefix is sent: an empty one would remove the prefix of an existing property
-    $property = [notion_unique_id_database_property]::new()
-    $property.unique_id = $null
-    return $property
+    # A prefix that was not given is not sent: an empty one would remove the prefix of an existing property
+    $configuration = $PSBoundParameters.ContainsKey('Prefix') ? @{ prefix = $Prefix } : @{}
+    return [notion_unique_id_database_property]::ConvertFromObject(@{ unique_id = $configuration })
 }

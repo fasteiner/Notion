@@ -21,6 +21,23 @@ class notion_rollup_database_property_structure
         $this.function = [Enum]::Parse([notion_rollup_function_type], $function)
     }
 
+    # Throws when a part of the definition is missing.
+    hidden [void] Check()
+    {
+        if (-not $this.function)
+        {
+            throw [System.ArgumentException]::new("The 'function' of the rollup is missing.")
+        }
+        if (-not $this.relation_property_name -and -not $this.relation_property_id)
+        {
+            throw [System.ArgumentException]::new("The relation of the rollup is missing: 'relation_property_name' or 'relation_property_id'.")
+        }
+        if (-not $this.rollup_property_name -and -not $this.rollup_property_id)
+        {
+            throw [System.ArgumentException]::new("The property of the rollup is missing: 'rollup_property_name' or 'rollup_property_id'.")
+        }
+    }
+
     static [notion_rollup_database_property_structure] ConvertFromObject($Value)
     {
         if ($Value -is [notion_rollup_database_property_structure])
@@ -57,6 +74,7 @@ class notion_rollup_database_property : DatabasePropertiesBase
     # The name of the relation and of the property, or the id where there is no name
     [hashtable] ToRequest()
     {
+        $this.rollup.Check()
         $request = @{ function = $this.rollup.function }
         foreach ($field in "relation_property", "rollup_property")
         {
@@ -70,6 +88,12 @@ class notion_rollup_database_property : DatabasePropertiesBase
     {
         $rollup_obj = [notion_rollup_database_property]::new()
         $rollup_obj.rollup = [notion_rollup_database_property_structure]::ConvertFromObject($Value.rollup)
+        $rollup_obj.rollup.Check()
+        # A function that Notion returned is kept, also one that is new.
+        if (-not $Value.id -and $rollup_obj.rollup.function -notin [Enum]::GetNames([notion_rollup_function_type]))
+        {
+            throw [System.ArgumentException]::new("Unknown function of a rollup: '$($rollup_obj.rollup.function)'")
+        }
         return $rollup_obj
     }
 }

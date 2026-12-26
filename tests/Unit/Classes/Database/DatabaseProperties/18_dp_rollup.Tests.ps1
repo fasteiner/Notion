@@ -71,7 +71,7 @@ InModuleScope -ModuleName $global:moduleName {
             }
 
             It "Should keep a function the module does not know yet" {
-                $value = @{ type = "rollup"; rollup = @{ function = "new_function"; relation_property_name = "Tasks"; rollup_property_name = "Estimate" } }
+                $value = @{ id = "a"; type = "rollup"; rollup = @{ function = "new_function"; relation_property_name = "Tasks"; rollup_property_name = "Estimate" } }
                 [notion_rollup_database_property]::ConvertFromObject($value).rollup.function | Should -Be "new_function"
             }
         }
