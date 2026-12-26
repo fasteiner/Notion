@@ -169,7 +169,7 @@ function Remove-NotionPage
 
 ## API version
 
-The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, views, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. Only the data source endpoints need `2025-09-03` or newer.
+The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. The data source endpoints need `2025-09-03` or newer. Views answer to the old version as well, but the documentation asks for `2025-09-03`, so their commands send that one.
 
 - Moving a page: the target is a `page_id`. Notion rejects a `database_id`.
 - Markdown: always send `markdown_version = 'v2'`. Do not use `after`, `replace_content_range` or `v1`, they are deprecated.

@@ -68,6 +68,18 @@ Also checked, with a database made for it with two data sources:
 
 `New-NotionDatabase` stays on the old version, so `initial_data_source` is not needed yet. Moving a data source to another database (`parent.database_id`) changes existing views; leave it out until somebody needs it.
 
+## Views
+
+Built for [#90](https://github.com/fasteiner/Notion/issues/90): `Get-`, `New-`, `Update-`, `Remove-NotionView` and `Get-NotionViewEntry`. A view shows one data source, so the commands send the same version as those for data sources. What the API does, checked with an own database:
+
+- The list of views has only ids, each view needs a request of its own.
+- A new view needs `data_source_id`. `New-NotionView` finds it if there is exactly one.
+- The entries of a view come from a query that Notion keeps for 15 minutes. The first answer is no list (`object = view_query`), and there are only ids: one request for each page. The command deletes the query at the end.
+- These are accepted without an error and lost, so the commands refuse them: a sort by a timestamp, and an empty `and` or `or`, which clears the filter. `type` cannot be changed, it is not offered.
+- `this_month` and `this_year` from the guide are refused as a filter.
+
+Left out until somebody needs it: widgets of a dashboard (`view_id`) and a linked database on another page (`create_database`).
+
 ## Stage 3: change the default version
 
 Only then the existing commands change, and with them the objects that scripts use:
