@@ -2,8 +2,7 @@
     A definition that fails must never reach Update-NotionDatabase or Update-NotionDataSource as $null: that removes the
     property with all of its values.
 
-    Pester runs a test within try, and there every error ends the whole statement. A script without try goes on after
-    some errors, so each case runs in a pipeline of its own, as in a script.
+    Pester hides this error, so each case runs with Invoke-NotionTestScript.
 #>
 BeforeDiscovery {
     Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
@@ -43,15 +42,6 @@ Describe 'Changing properties with a definition that failed' {
     BeforeAll {
         Start-NotionTestServer
         $response = @{ object = 'database'; id = 'd1'; parent = @{ type = 'page_id'; page_id = 'p1' }; properties = @{ Name = @{ id = 'title'; name = 'Name'; type = 'title'; title = @{} } } }
-
-        function Invoke-AsScript
-        {
-            param ([string]$Code)
-
-            $shell = [powershell]::Create('CurrentRunspace')
-            $null = $shell.AddScript($Code)
-            try { $null = $shell.Invoke() } catch { $null = $_ } finally { $shell.Dispose() }
-        }
     }
     AfterAll { Stop-NotionTestServer }
     BeforeEach { Clear-NotionTestServer }
@@ -60,7 +50,7 @@ Describe 'Changing properties with a definition that failed' {
         if ($NotFound) { Add-NotionTestError -Status 404 -Code 'object_not_found' -Message 'Could not find database' }
         Add-NotionTestResponse -Body $response
 
-        Invoke-AsScript "`$ErrorActionPreference = '$Preference'; $Command -Properties @{ Total = $Code } -Confirm:`$false"
+        $null = Invoke-NotionTestScript "`$ErrorActionPreference = '$Preference'; $Command -Properties @{ Total = $Code } -Confirm:`$false"
 
         (Get-NotionTestRequest).Where({ $_.Method -eq 'PATCH' }).Text | Should -BeNullOrEmpty
     }
@@ -68,7 +58,7 @@ Describe 'Changing properties with a definition that failed' {
     It 'Should still send a definition that is right' {
         Add-NotionTestResponse -Body $response
 
-        Invoke-AsScript 'Update-NotionDatabase -DatabaseId d1 -Properties @{ Total = New-NotionDatabaseProperty -Type formula -Expression "1" } -Confirm:$false'
+        $null = Invoke-NotionTestScript 'Update-NotionDatabase -DatabaseId d1 -Properties @{ Total = New-NotionDatabaseProperty -Type formula -Expression "1" } -Confirm:$false'
 
         (Get-NotionTestRequest).Body.properties.Total.formula.expression | Should -Be '1'
     }

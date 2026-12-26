@@ -97,30 +97,38 @@ function New-NotionRichTextMention
                 return
             }
         }
-        $target = switch ($kind)
+        try
         {
-            "User"
+            $target = switch ($kind)
             {
-                [rich_text_mention_user]::new($UserId ? $UserId : $PageId)
+                "User"
+                {
+                    [rich_text_mention_user]::new($UserId ? $UserId : $PageId)
+                }
+                "Page"
+                {
+                    [rich_text_mention_page]::new($PageId)
+                }
+                "Database"
+                {
+                    [rich_text_mention_database]::new($DatabaseId ? $DatabaseId : $PageId)
+                }
+                "Date"
+                {
+                    [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
+                }
             }
-            "Page"
+            $mention = [rich_text_mention]::new($target)
+            if ($Annotations)
             {
-                [rich_text_mention_page]::new($PageId)
+                $mention.annotations = $Annotations
             }
-            "Database"
-            {
-                [rich_text_mention_database]::new($DatabaseId ? $DatabaseId : $PageId)
-            }
-            "Date"
-            {
-                [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
-            }
+            return $mention
         }
-        $mention = [rich_text_mention]::new($target)
-        if ($Annotations)
+        catch
         {
-            $mention.annotations = $Annotations
+            # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
+            $PSCmdlet.ThrowTerminatingError($_)
         }
-        return $mention
     }
 }

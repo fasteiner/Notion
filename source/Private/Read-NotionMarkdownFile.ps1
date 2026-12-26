@@ -38,7 +38,7 @@ function Read-NotionMarkdownFile
     if (-not $content)
     {
         $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                [System.ArgumentException]::new("The file '$Path' is empty, no page was changed."),
+                [System.ArgumentException]::new("The file '$Path' is empty, no page was changed. To empty a page, use Set-NotionPageMarkdown -Clear."),
                 "MarkdownFileEmpty",
                 [System.Management.Automation.ErrorCategory]::InvalidData,
                 $Path

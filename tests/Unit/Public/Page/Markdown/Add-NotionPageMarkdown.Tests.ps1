@@ -62,7 +62,7 @@ Describe 'Add-NotionPageMarkdown' {
         $file = Join-Path $TestDrive 'empty.md'
         [System.IO.File]::WriteAllText($file, '')
 
-        { Add-NotionPageMarkdown -PageId 'p1' -Path $file } | Should -Throw -ErrorId 'MarkdownFileEmpty,Read-NotionMarkdownFile'
+        { Add-NotionPageMarkdown -PageId 'p1' -Path $file } | Should -Throw -ErrorId 'MarkdownFileEmpty,Add-NotionPageMarkdown'
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
     }
 

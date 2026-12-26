@@ -41,5 +41,13 @@ function New-NotionRichTextEquation
         annotations = $Annotations
     }
 
-    return [rich_text_equation][rich_text]::ConvertFromObject($payload)
+    try
+    {
+        return [rich_text_equation][rich_text]::ConvertFromObject($payload)
+    }
+    catch
+    {
+        # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
+        $PSCmdlet.ThrowTerminatingError($_)
+    }
 }
