@@ -3,6 +3,10 @@ class PagePropertiesBase
 {
     [string] $id = [NullString]::Value
     [string] $type
+    # Notion can have cut off the value: a page answer has at most 25 people, and as many mentions.
+    # Sending it would remove the others. It stays so when the value is changed; a new property can be sent.
+    # A table next to the objects, because ConvertTo-Json also writes hidden fields.
+    hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $cutOff = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
 
     PagePropertiesBase([string]$type)
     {
@@ -82,6 +86,10 @@ class PagePropertiesBase
             $property = [notion_unsupported_page_property]::ConvertFromObject($Value)
         }
         $property.id = $Value.id ?? [NullString]::Value
+        if ($property.id -and $property.CountLimited() -ge 25)
+        {
+            [PagePropertiesBase]::cutOff.Add($property, $true)
+        }
         return $property
     }
 
@@ -97,10 +105,41 @@ class PagePropertiesBase
         return -not $this.IsReadOnly()
     }
 
+    hidden [bool] IsCutOff()
+    {
+        $found = $null
+        return [PagePropertiesBase]::cutOff.TryGetValue($this, [ref]$found)
+    }
+
+    # The number of entries of which a page answer has at most 25
+    hidden [int] CountLimited()
+    {
+        return 0
+    }
+
     # The property as the API takes it: only the field of the type. $null clears the value.
     [hashtable] ToRequest()
     {
         return @{ $this.type = $this.($this.type) }
+    }
+
+    # $false when a piece could not be read, such as a mention without its target
+    hidden static [bool] IsReadable([rich_text[]] $texts)
+    {
+        foreach ($text in $texts)
+        {
+            $content = $null -eq $text ? $null : $text.([string]$text.type)
+            if ($null -eq $content -or ($text.type -eq "mention" -and $null -eq $content.([string]$content.type)))
+            {
+                return $false
+            }
+        }
+        return $true
+    }
+
+    hidden static [int] CountMentions([rich_text[]] $texts)
+    {
+        return @($texts | Where-Object { $_.type -eq "mention" }).Count
     }
 
     hidden static [object[]] GetTextRequest([rich_text[]] $texts)
@@ -127,6 +166,10 @@ class PagePropertiesBase
         if ($option.id)
         {
             return @{ id = $option.id }
+        }
+        if ($null -ne $option)
+        {
+            throw [System.ArgumentException]::new("An option needs a name or an id. To clear the value, set it to null.")
         }
         return $null
     }

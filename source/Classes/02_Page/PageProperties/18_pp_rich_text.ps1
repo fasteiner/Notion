@@ -13,10 +13,14 @@ class notion_rich_text_page_property : PagePropertiesBase
         $this.rich_text += [rich_text_text]::new($text)
     }
 
-    # $false when a piece could not be read, such as an unknown kind of mention
     [bool] CanWrite()
     {
-        return -not ($this.rich_text | Where-Object { $null -eq $_ -or $null -eq $_.([string]$_.type) })
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.rich_text)
+    }
+
+    hidden [int] CountLimited()
+    {
+        return [PagePropertiesBase]::CountMentions($this.rich_text)
     }
 
     [hashtable] ToRequest()
