@@ -160,10 +160,15 @@ Describe 'Data sources' {
     Describe 'A relation column' {
         BeforeAll {
             $relation = '{"id":"a","name":"Rel","type":"relation","relation":{"database_id":"db1","data_source_id":"ds2","type":"single_property","single_property":{}}}'
+            function Read-Relation ($Type)
+            {
+                $answer = "{`"object`":`"$Type`",`"id`":`"x`",`"properties`":{`"Rel`":$relation}}" | ConvertFrom-Json
+                (ConvertTo-NotionObject -InputObject $answer).properties['Rel']
+            }
         }
 
-        It 'keeps its data source and sends it instead of the database' {
-            $property = [DatabasePropertiesBase]::ConvertFromObject(($relation | ConvertFrom-Json))
+        It 'keeps its data source and sends it instead of the database: <_>' -ForEach 'database', 'data_source' {
+            $property = Read-Relation $_
             $property.relation.data_source_id | Should -Be 'ds2'
             $property.relation.database_id | Should -Be 'db1'
             $request = $property.ToRequest().relation
@@ -179,13 +184,31 @@ Describe 'Data sources' {
             @{ Case = 'no database'; Database = $null; Source = 'ds2'; Sent = @{ data_source_id = 'ds2' } }
             @{ Case = 'no data source'; Database = 'db1'; Source = $null; Sent = @{ database_id = 'db1' } }
         ) {
-            $property = [DatabasePropertiesBase]::ConvertFromObject(($relation | ConvertFrom-Json))
+            $property = Read-Relation 'database'
             $property.relation.database_id = $Database
             $property.relation.data_source_id = $Source
             $request = $property.ToRequest().relation
             $request.Remove('type')
             $request.Remove('single_property')
             $request | ConvertTo-Json -Compress | Should -BeExactly ($Sent | ConvertTo-Json -Compress)
+        }
+
+        It 'sends the database, as 1.0 did, when the definition is <Case>' -ForEach @(
+            @{ Case = 'a raw answer'; Edit = { $raw = $relation | ConvertFrom-Json; $raw.relation.database_id = 'db9'; $raw } }
+            @{ Case = 'a hashtable'; Edit = { $raw = $relation | ConvertFrom-Json -AsHashtable; $raw.relation.database_id = 'db9'; $raw } }
+            @{ Case = 'saved from an object of the module'; Edit = {
+                    $raw = Read-Relation 'database' | ConvertTo-Json -Depth 9 -EnumsAsStrings | ConvertFrom-Json; $raw.relation.database_id = 'db9'; $raw }
+            }
+        ) {
+            $request = [notion_databaseproperties]::ConvertFromObject(@{ Rel = & $Edit }).ToRequest()['Rel'].relation
+            $request.database_id | Should -Be 'db9'
+            $request.ContainsKey('data_source_id') | Should -BeFalse
+        }
+
+        It 'sends the data source that was set after converting a raw answer' {
+            $property = [DatabasePropertiesBase]::ConvertFromObject(($relation | ConvertFrom-Json))
+            $property.relation.data_source_id = 'ds9'
+            $property.ToRequest().relation.data_source_id | Should -Be 'ds9'
         }
 
         It 'can be made with a data source only' {

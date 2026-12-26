@@ -31,7 +31,8 @@ class notion_database_relation_base
     # The table of the database that the relation leads to. $null: not given, or not returned by Notion
     [string] $data_source_id = [NullString]::Value
     [notion_database_relation_type] $type
-    # Both ids as they were read. If the caller then sets another database only, the data source is outdated.
+    # Both ids as they were converted, to see which one the caller changes afterwards. FromNotion: the module itself has
+    # read them, so they belong together. In a raw answer or in saved JSON, a script may have changed the database before.
     # A table next to the objects, because ConvertTo-Json also writes hidden fields.
     hidden static [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]] $readIds = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new()
 
@@ -52,8 +53,9 @@ class notion_database_relation_base
     {
         $read = $null
         $isRead = [notion_database_relation_base]::readIds.TryGetValue($this, [ref]$read)
-        $isOutdated = $isRead -and $this.database_id -and $this.database_id -ne $read.database -and $this.data_source_id -eq $read.source
-        if ($this.data_source_id -and -not $isOutdated)
+        $isSetByCaller = -not $isRead -or $this.data_source_id -ne $read.source
+        $isKnown = $isRead -and $read.fromNotion -and $this.database_id -eq $read.database
+        if ($this.data_source_id -and (-not $this.database_id -or $isSetByCaller -or $isKnown))
         {
             return @{ data_source_id = $this.data_source_id }
         }
@@ -97,10 +99,24 @@ class notion_database_relation_base
         $relation_obj.data_source_id = $Value.data_source_id ?? [NullString]::Value
         if ($Value.data_source_id -and $Value.database_id)
         {
-            [notion_database_relation_base]::readIds.Add($relation_obj, @{ database = $relation_obj.database_id; source = $relation_obj.data_source_id })
+            [notion_database_relation_base]::readIds.Add($relation_obj, @{ database = $relation_obj.database_id; source = $relation_obj.data_source_id; fromNotion = $false })
         }
         $relation_obj.type = $Value.type
         return $relation_obj
+    }
+
+    # For the classes that hold an answer of Notion: the two ids of its relations belong together
+    hidden static [void] SetFromNotion([hashtable]$Properties)
+    {
+        foreach ($property in $Properties.get_Values())
+        {
+            $read = $null
+            if ($property.relation -is [notion_database_relation_base] -and
+                [notion_database_relation_base]::readIds.TryGetValue($property.relation, [ref]$read))
+            {
+                $read.fromNotion = $true
+            }
+        }
     }
 
 }

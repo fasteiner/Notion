@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionDatabaseEntry -DataSourceId` queries a data source. `Move-NotionPage` moves pages into a database
   (`-DatabaseId`) or a data source (`-DataSourceId`) (#81)
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
-  source they lead to (#81)
+  source they lead to. A raw answer or saved JSON with both ids sends the `database_id`, as before (#81)
 - **Templates:** `Get-NotionTemplate` lists the templates of a data source or database. `New-NotionPage -Template` creates a
   page from one, `Update-NotionPage -Template` applies one to a page. Notion fills in the content in the background (#85)
 - `Invoke-NotionApiCall -ItemField` reads all pages of a list whose items are not in `results`, such as `templates`.
