@@ -5,8 +5,8 @@ SHORT DESCRIPTION
     Read and write Notion pages, blocks and databases from PowerShell.
 
 LONG DESCRIPTION
-    The module talks to the Notion API and returns typed objects instead of raw JSON. Everything
-    Notion knows has a class, for example [notion_page] or [notion_paragraph_block].
+    The module talks to the Notion API and returns typed objects instead of raw JSON. Pages, blocks
+    and databases are classes, for example [notion_page] or [notion_paragraph_block].
 
     You need a token. How to get one:
     https://github.com/fasteiner/Notion/wiki/SetupOfIntegration

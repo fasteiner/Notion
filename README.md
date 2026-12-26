@@ -82,7 +82,8 @@ Add-NotionPageMarkdown -PageId $pageId -Markdown "## Notes`n- written by a scrip
 **A new page below another one**
 
 ```powershell
-New-NotionPage -Parent (Get-NotionPage -PageId $pageId) -Title 'Server inventory' -Icon (New-NotionEmoji -Emoji '📄')
+$parent = Get-NotionPage -PageId $pageId
+New-NotionPage -Parent $parent -Title 'Server inventory' -Icon (New-NotionEmoji -Emoji '📄')
 ```
 
 **Try it first**
@@ -95,7 +96,7 @@ Remove-NotionPage -PageId $pageId -WhatIf
 
 ## Built on classes
 
-Everything the Notion API knows has a PowerShell class: `[notion_page]`, `[notion_paragraph_block]`, `[notion_database]` and many more. The commands return these objects, so tab completion shows what is in them, and a typo in a block type is an error in your console and not in Notion.
+Pages, blocks, databases and their properties are PowerShell classes: `[notion_page]`, `[notion_paragraph_block]`, `[notion_database]` and many more. The commands return these objects, so tab completion shows what is in them.
 
 You can also build objects directly:
 
