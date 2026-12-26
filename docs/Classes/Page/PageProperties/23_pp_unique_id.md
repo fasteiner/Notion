@@ -5,8 +5,8 @@
 ```mermaid
 classDiagram
     class notion_unique_id {
-        [int] $number
-        [string] $prefix = $null
+        [Nullable[int]] $number
+        [string] $prefix
         ConvertFromObject()
     }
 

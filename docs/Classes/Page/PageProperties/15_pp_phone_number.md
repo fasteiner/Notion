@@ -5,7 +5,7 @@
 ```mermaid
 classDiagram
     class notion_phone_number_page_property {
-        [string] $phone_number
+        $phone_number
         ConvertFromObject()
     }
     `PagePropertiesBase` --|> `notion_phone_number_page_property`:inherits

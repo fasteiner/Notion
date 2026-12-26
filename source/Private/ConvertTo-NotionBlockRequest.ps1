@@ -57,7 +57,8 @@ function ConvertTo-NotionBlockRequest
             $icons++
         }
         $children = $item.GetChildren()
-        if ($item.has_children -and $children.Count -eq 0)
+        # The content of a synced copy belongs to the original, nothing is missing
+        if ($item.has_children -and $children.Count -eq 0 -and -not $item.synced_block.synced_from)
         {
             $notLoaded.Add([string]$item.type)
         }

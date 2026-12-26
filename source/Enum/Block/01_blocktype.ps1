@@ -1,6 +1,7 @@
 enum notion_blocktype
 # https://developers.notion.com/reference/block#keys
 {
+    audio
     bookmark
     breadcrumb
     bulleted_list_item
@@ -10,6 +11,7 @@ enum notion_blocktype
     code
     column
     column_list
+    custom_block
     divider
     embed
     equation
@@ -17,20 +19,24 @@ enum notion_blocktype
     heading_1
     heading_2
     heading_3
+    heading_4
     image
     link_preview
     link_to_page
+    meeting_notes
     numbered_list_item
     paragraph
     pdf
     quote
     synced_block
+    tab
     table
     table_of_contents
     table_row
     template
     to_do
     toggle
+    transcription
     unsupported
     video
 }

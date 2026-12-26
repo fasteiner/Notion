@@ -28,8 +28,6 @@ classDiagram
     }
 
     class notion_relation_database_property_structure{
-
-        [string] $database_id
         [string] $synced_property_id
         [string] $synced_property_name
     }

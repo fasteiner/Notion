@@ -28,8 +28,14 @@ Describe "New-NotionHeadingBlock" {
     InModuleScope $moduleName {
         # Test for level validation
         It "Should throw an error when Level is out of range" {
-            { New-NotionHeadingBlock -Text "Test Header" -Level 4 } | Should -Throw
+            { New-NotionHeadingBlock -Text "Test Header" -Level 5 } | Should -Throw
             { New-NotionHeadingBlock -Text "Test Header" -Level 0 } | Should -Throw
+        }
+
+        It "Should create a heading of level 4" {
+            $result = New-NotionHeadingBlock -Text "Test Header" -Level 4
+            $result | Should -BeOfType "notion_heading_4_block"
+            $result.heading_4.rich_text[0].plain_text | Should -Be "Test Header"
         }
 
         # Test for default parameters

@@ -13,6 +13,7 @@ classDiagram
         [notion_user]       $last_edited_by
         [bool]       $archived
         [bool]       $in_trash
+        [bool]       $is_locked
         [notion_icon]      $icon
         [notion_file]    $cover
         [notion_pageproperties] $properties

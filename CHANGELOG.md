@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Database properties have a `description`, and so do the options of select, multi-select and status properties.
+- Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
+- Number formats `bitcoin`, `nigerian_naira`, `pakistani_rupee` and `vietnamese_dong`.
+- Properties of the types `location` and `last_visited_time` can be read.
+- Numbered list items tell the start and the format of their list (read only).
+- Block types `audio`, `heading_4`, `tab` and `link_to_page` with the commands `New-NotionAudioBlock`,
+  `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
+  Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
+- Database properties `button`, `place` and `verification`, page properties `button` and `place`.
 - `Send-NotionFile` uploads a local file, large ones in parts, and returns a file object for a block, a file property, an
   icon or a cover. `Get-NotionFileUpload` shows the uploads (#86, #60)
 - **`Get-NotionCustomEmoji`** lists the custom emojis of the workspace, or finds one by its exact name.
@@ -59,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the options in the definition of a database are `notion_select_option`, `notion_multi_select_option` and
+  `notion_status_option`, derived from the old classes. An option without an id and a name throws.
+- Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
 ### Changed
 
 - **Breaking:** a file of an unknown type throws an error instead of returning nothing with an error message
@@ -122,8 +134,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A list inside the list of blocks (`-Block $heading, $items`) is an error. Before, its blocks were missing on the page without a message.
 - `[notion_block]::ConvertFromObject()` keeps the children of headings, synced blocks and tables.
-- Files hosted by Notion, for example an uploaded image that was read from a page, are left out with a warning when blocks are added. Before, up to 100 blocks were rejected because of them. A callout is sent without such an icon, and a column that would be empty gets an empty paragraph.
+- Files hosted by Notion, for example an uploaded image that was read from a page, are left out with a warning when blocks are added. Before, up to 100 blocks were rejected because of them. A block is sent without such an icon, and a column that would be empty gets an empty paragraph. Tab blocks without tabs are left out, too.
+- Tab blocks inside a column are added with their tabs.
 - **Breaking:** `[notion_block]::new()` no longer accepts a list of children. Use `addChildren()` of the block.
+- The copy of a synced block is sent without the content of the original, and without a warning.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.

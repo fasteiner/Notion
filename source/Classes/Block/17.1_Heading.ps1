@@ -89,9 +89,13 @@ class notion_heading_block : notion_block
             {
                 $heading = [notion_heading_3_block]::new($text, $color, $is_toggleable) 
             }
+            4
+            {
+                $heading = [notion_heading_4_block]::new($text, $color, $is_toggleable) 
+            }
             default
             {
-                Write-Error "Invalid heading level: $level. Supported levels are 1, 2, or 3." -Category InvalidData -TargetObject $level 
+                throw [System.ArgumentOutOfRangeException]::new("level", $level, "Supported heading levels are 1 to 4.")
             }
         }
         return $heading
@@ -114,6 +118,10 @@ class notion_heading_block : notion_block
             "heading_3"
             {
                 $heading = [notion_heading_3_block]::ConvertFromObject($Value) 
+            }
+            "heading_4"
+            {
+                $heading = [notion_heading_4_block]::ConvertFromObject($Value) 
             }
         }
         return $heading
