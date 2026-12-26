@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the options in the definition of a database are `notion_select_option`, `notion_multi_select_option` and
   `notion_status_option`, derived from the old classes. An option without an id and a name throws.
 - Select, multi-select and status properties take up to 1000 options, as Notion does (before: 100).
+- Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
+- `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
+- `ToRequest()` of all rich text classes returns what the API accepts in a request. Mentions the API only returns (`link_preview`, `link_mention`, unknown types) are sent as text with their link.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
@@ -67,7 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with `original_type` and `raw`.
 - The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
   `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
-- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
 - **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
 - **Breaking:** the `color` of an option is `$null`, not `default`, when it was not given. Notion then keeps the color it has.
@@ -80,6 +83,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
 - **Breaking:** `$null` and an empty string create an empty cell.
 - **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
+- **Breaking:** The date of a mention is a `notion_date_page_property_structure`, the same class as in a date property: `start` and `end` are text, a day stays a day (`2022-12-16`), and there is a `time_zone`. `rich_text_mention_date_structure` is removed.
+- **Breaking:** `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
+- **Breaking:** Template mentions are created from `today`, `now` or `me`. Every other value throws.
+- `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -110,9 +117,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
 - `New-NotionRichText`: the first positional parameter is the text, not the annotations.
 - Code blocks store the language in lower case, as the API requires it.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Removed
 
+- **Breaking:** `[rich_text]::ConvertFromMarkdown()`, which created text the API rejects and lost characters.
+- `ToJson()` of `rich_text_mention` and `rich_text_mention_database`, which always failed.
 - `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
 - `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
@@ -170,6 +182,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
+- Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text. The text does not depend on the language of the computer: `1.5`, `2026-12-26`, `2026-12-26 17:05`.
 
 ## [0.13.0] - 2025-09-25
 

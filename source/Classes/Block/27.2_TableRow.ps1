@@ -35,7 +35,7 @@ class TableRow_structure
                 }
                 if ($item -is [string] -or $item -is [valuetype])
                 {
-                    [rich_text_text]::new($item.ToString())
+                    [rich_text_text]::new([rich_text]::FormatValue($item))
                     continue
                 }
                 $richText = $item -is [rich_text] ? $item : [rich_text]::ConvertFromObject($item)
@@ -91,13 +91,13 @@ class notion_table_row_block : notion_block
             $texts = @($cell).Where({ $null -ne $_ -and -not ($_ -is [rich_text_text] -and [string]::IsNullOrEmpty($_.text.content)) })
             $requests = foreach ($text in $texts)
             {
+                # A text that was created directly can be longer than the API allows
                 foreach ($part in ($text -is [rich_text_text] ? [rich_text]::SplitText($text.text.content) : @($null)))
                 {
-                    $request = $text | Remove-NullValuesFromObject
+                    $request = $text.ToRequest()
                     if ($null -ne $part)
                     {
                         $request.text.content = $part
-                        $request.PSObject.Properties.Remove("plain_text")
                     }
                     $request
                 }

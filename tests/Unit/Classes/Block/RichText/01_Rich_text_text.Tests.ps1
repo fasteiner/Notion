@@ -100,8 +100,8 @@ Describe "rich_text_text class" {
                 $result = [rich_text_text]::new($content)
                 
                 $result.type | Should -Be "text"
-                $result.text.content | Should -Be $content.ToString()
-                $result.plain_text | Should -Be $content.ToString()
+                $result.text.content | Should -Be $content.ToString("yyyy-MM-dd HH:mm")
+                $result.plain_text | Should -Be $content.ToString("yyyy-MM-dd HH:mm")
             }
 
             It "Should create rich_text_text with content and annotations" {
