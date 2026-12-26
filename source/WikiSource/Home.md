@@ -107,7 +107,7 @@ Each of the objects have got individual CmdLets to deal with.
 
   <table>
   <tr><th>Object: Block</th></tr>
-  <tr><td>Add-NotionBlockToPage</td></tr>
+  <tr><td>Add-NotionBlock</td></tr>
   <tr><td>Get-NotionBlock</td></tr>
   <tr><td>Get-NotionBlockChildren</td></tr>
   </table>

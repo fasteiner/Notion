@@ -283,5 +283,36 @@ Describe "New-NotionTableBlock" {
             $result.table.children[0].table_row.cells[0].plain_text | Should -Be "A"
             $result.table.children[1].table_row.cells[0].plain_text | Should -Be "B"
         }
+
+        It "Should create a table from objects of the pipeline" {
+            $objects = [pscustomobject]@{ Name = "Milk"; Amount = 2 }, [pscustomobject]@{ Name = "Bread"; Amount = 1.5 }
+            $table = ($objects | New-NotionTableBlock).table
+
+            $table.has_column_header | Should -BeTrue
+            $table.table_width | Should -Be 2
+            $table.children[0].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Name", "Amount")
+            $table.children[1].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Milk", "2")
+            $table.children.Count | Should -Be 3
+        }
+
+        It "Should create a table from objects given as a parameter, also from one" {
+            (New-NotionTableBlock -TableData ([pscustomobject]@{ A = 1 })).table.children.Count | Should -Be 2
+            (New-NotionTableBlock -TableData @([pscustomobject]@{ A = 1 }, [pscustomobject]@{ A = 2 })).table.children.Count | Should -Be 3
+        }
+
+        It "Should keep every value in its column if some are missing" {
+            $request = (New-NotionTableBlock -TableData @(@{ A = "a1"; B = "b1" }, @{ B = "b2"; C = $null }, @{ A = [timespan]::FromMinutes(5); C = @("x", "y") })).ToRequest()
+            $rows = ($request | ConvertTo-Json -Depth 20 -EnumsAsStrings | ConvertFrom-Json).table.children.ForEach({ , @($_.table_row.cells.ForEach({ "$($_.text.content)" })) })
+            $rows[0] | Should -Be @("A", "B", "C")
+            $rows[1] | Should -Be @("a1", "b1", "")
+            $rows[2] | Should -Be @("", "b2", "")
+            $rows[3] | Should -Be @("00:05:00", "", "x, y")
+        }
+
+        It "Should turn the table for a row header" {
+            $table = ([pscustomobject]@{ Name = "Milk"; Amount = 2 } | New-NotionTableBlock -HasRowHeader).table
+            $table.has_row_header | Should -BeTrue
+            $table.children[0].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Name", "Milk")
+        }
     }
 }

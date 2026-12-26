@@ -7,24 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
+- `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
+- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+- `Add-NotionBlock` inserts blocks at the start (`-Position Start`) or after a block (`-After`), into a page or a block (`-BlockId`), and without notifications (`-Silent`).
+- The commands that create blocks accept input from the pipeline, and `-Children` where a block can have children.
+- `New-NotionTableBlock` creates a table from any objects, for example `Get-Process | Select-Object Name, Id | New-NotionTableBlock`.
+- `New-NotionSyncedBlock` creates an original with `-Children` or a copy with `-SyncedFrom`.
+- `New-NotionColumnBlock` has the parameter `-WidthRatio`, `New-NotionNumberedListItemBlock` the parameter `-Color`. The icon of a callout can be the URL of an image.
 - Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
 - `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
 - `ToRequest()` of all rich text classes returns what the API accepts in a request. Mentions the API only returns (`link_preview`, `link_mention`, unknown types) are sent as text with their link.
 
 ### Changed
 
-- Date mentions keep a day as a day (`2022-12-16`), and have a `time_zone`.
-- `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
+- The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
+- `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
+- **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
+- **Breaking:** `[notion_block]::ConvertFromObject()` throws for input that is not a block, and for input without an ID that has an unknown type.
+- **Breaking:** `created_by`, `last_edited_by`, `created_time` and `last_edited_time` stay empty when Notion did not send them.
+- **Breaking:** `addChild()` stores a `notion_block` instead of a hashtable.
+- **Breaking:** New quotes, to-dos, toggles and list items have an empty content object instead of `$null`.
+- `Add-NotionBlockToPage` is now `Add-NotionBlock`. The old name is an alias.
+- Parameters of the block commands are written in PascalCase and the text is always `-RichText`. The old names are aliases.
+- The properties `column_list` and `column` are objects with a list `children`, as in the API.
+- `text.link` of a rich text is an object with the property `url`, as in the API, not a string.
+- `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations.
+- `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+- **Breaking:** The date of a mention is a `notion_date_page_property_structure`, the same class as in a date property: `start` and `end` are text, a day stays a day (`2022-12-16`), and there is a `time_zone`. `rich_text_mention_date_structure` is removed.
+- **Breaking:** `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
+- **Breaking:** Template mentions are created from `today`, `now` or `me`. Every other value throws.
+- `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
 
 ### Removed
 
+- **Breaking:** `[rich_text]::ConvertFromMarkdown()`, which created text the API rejects and lost characters.
 - `ToJson()` of `rich_text_mention` and `rich_text_mention_database`, which always failed.
+- `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
+- `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
+- `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
+- `New-NotionRichText -MarkdownText`, which was never implemented.
 
 ### Fixed
 
+- Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
+- Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
+- `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- Table cells with several texts and empty table cells are sent correctly.
+- `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters are split, as the API requires.
+- Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
+- Bulleted list items without a color, columns with children, and links in a text did not work.
+- PDF, video and image blocks lost a file passed directly with `-File`.
+- `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
+- Annotations without a color, for example `@{ bold = $true }`, failed.
+- `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
 - Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
 - `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text.
-- `[rich_text]::ConvertFromMarkdown()` creates text the API accepts, and no longer loses characters or fails on `@`.
 
 ## [0.13.0] - 2025-09-25
 

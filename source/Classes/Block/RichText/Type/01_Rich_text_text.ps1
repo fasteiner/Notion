@@ -1,8 +1,40 @@
 #https://developers.notion.com/reference/rich-text#text
+class rich_text_link_structure
+{
+    # The API expects the link of a text as an object: { "url": "https://..." }
+    [string] $url
+
+    rich_text_link_structure([string] $url)
+    {
+        $this.url = $url
+    }
+
+    [string] ToString()
+    {
+        return $this.url
+    }
+
+    # Accepts a URL (string or uri) or an object with a url property; $null if there is no URL
+    static [rich_text_link_structure] ConvertFromObject($Value)
+    {
+        if ($Value -is [rich_text_link_structure])
+        {
+            return $Value
+        }
+        # OriginalString keeps the escaping of a uri object
+        $target = $Value -is [uri] ? $Value.OriginalString : ($Value -is [string] ? $Value : [string]$Value.url)
+        if ([string]::IsNullOrEmpty($target))
+        {
+            return $null
+        }
+        return [rich_text_link_structure]::new($target)
+    }
+}
+
 class rich_text_text_structure
 {
     [string] $content = ""
-    $link
+    [rich_text_link_structure] $link
 
     rich_text_text_structure()
     {
@@ -17,10 +49,10 @@ class rich_text_text_structure
     }
 
     
-    rich_text_text_structure([string]$content, [string]$link)
+    rich_text_text_structure([string]$content, $link)
     {
         $this.content = $content
-        $this.link = $link
+        $this.link = [rich_text_link_structure]::ConvertFromObject($link)
     }
 
     static [rich_text_text_structure] ConvertFromObject($Value)
@@ -37,7 +69,7 @@ class rich_text_text_structure
             return $rich_text_text_structure
         }
         $rich_text_text_structure.content = $Value.content
-        $rich_text_text_structure.link = $Value.link
+        $rich_text_text_structure.link = [rich_text_link_structure]::ConvertFromObject($Value.link)
         return $rich_text_text_structure
     }
 }
@@ -93,7 +125,8 @@ class rich_text_text : rich_text
     # Constructor with content string, annotations, and link
     rich_text_text([string] $content, $annotations, $href) : base("text", $annotations)
     {
-        $this.text = [rich_text_text_structure]::new($content)
+        # href is read-only in the API, the link has to be part of the text
+        $this.text = [rich_text_text_structure]::new($content, $href)
         $this.plain_text = $content
         $this.href = $href
     }

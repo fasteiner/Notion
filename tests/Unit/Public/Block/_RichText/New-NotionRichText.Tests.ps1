@@ -33,7 +33,6 @@ Describe "New-NotionRichText" {
             It "Should have correct parameter sets" {
                 (Get-Command New-NotionRichText).ParameterSets.Name | Should -Contain 'Text'
                 (Get-Command New-NotionRichText).ParameterSets.Name | Should -Contain 'Equation'
-                (Get-Command New-NotionRichText).ParameterSets.Name | Should -Contain 'ConvertFromMarkdown'
             }
         }
         
@@ -58,10 +57,11 @@ Describe "New-NotionRichText" {
                 $result | Should -Be "Mocked-RichTextEquation"
             }
         }
-        
-        Context "ConvertFromMarkdown parameter set" {
-            It "Should throw when trying to convert markdown text" {
-                { New-NotionRichText -MarkdownText "**Bold**" } | Should -Throw -ExpectedMessage "Markdown conversion is not yet implemented."
+
+        Context "Positional parameters" {
+            It "Should take the first one as text" {
+                $null = New-NotionRichText "Hello"
+                Should -Invoke New-NotionRichTextText -Times 1 -Exactly -ParameterFilter { $Text -eq "Hello" }
             }
         }
     }
