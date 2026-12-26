@@ -70,16 +70,12 @@ Describe 'Get-NotionCustomEmoji' {
         { Get-NotionCustomEmoji -Name 'bufoo' -ErrorAction Stop } | Should -Throw -ErrorId 'CustomEmojiNotFound*'
     }
 
-    It 'Should not remove an icon for a name that does not exist (<_>)' -ForEach 'Continue', 'SilentlyContinue' {
+    It 'Should be usable as a test for a name' {
         Add-NotionTestList
-        Add-NotionTestResponse -Body @{ object = 'page'; id = 'p1' }
 
-        # In a pipeline of its own, as in a script: within the try of Pester, every error ends the whole statement
-        $shell = [powershell]::Create('CurrentRunspace')
-        $null = $shell.AddScript("`$ErrorActionPreference = '$_'; Update-NotionPage -PageId p1 -Icon (Get-NotionCustomEmoji -Name 'bufoo')")
-        try { $null = $shell.Invoke() } catch { $null = $_ } finally { $shell.Dispose() }
+        $found = [bool](Get-NotionCustomEmoji -Name 'bufoo' -ErrorAction SilentlyContinue)
 
-        (Get-NotionTestRequest).Where({ $_.Method -eq 'PATCH' }) | Should -BeNullOrEmpty
+        $found | Should -BeFalse
     }
 
     It 'Should write only the error of Notion when a name cannot be looked up' {

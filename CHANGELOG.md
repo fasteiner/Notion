@@ -38,8 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `Get-NotionCustomEmoji -Name` writes an error for a name that does not exist. Before, it returned nothing, and
-  `Update-NotionPage -Icon (Get-NotionCustomEmoji -Name 'wrong')` removed the icon. Now the page stays as it is.
+- `Get-NotionCustomEmoji -Name` writes an error for a name that does not exist. Before, it returned nothing.
+  Use `-ErrorAction SilentlyContinue` to test for a name.
 - The help says where an empty value clears something: icon, cover, page properties, the text of a block, and the filter, the
   sort orders and the quick filters of a view. It also says how to check a value that comes from another command.
 - An error in the properties of a page or a database names the property, and shows how to write a value without a type.

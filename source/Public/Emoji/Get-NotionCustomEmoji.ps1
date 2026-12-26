@@ -10,7 +10,7 @@ function Get-NotionCustomEmoji
 
     .PARAMETER Name
         The exact name of the custom emoji. Returns all custom emojis if omitted. A name that does not exist is
-        an error. Names from the pipeline that do exist are still returned.
+        an error; -ErrorAction SilentlyContinue hides it, for example to test for a name.
 
     .EXAMPLE
         Get-NotionCustomEmoji
@@ -50,17 +50,9 @@ function Get-NotionCustomEmoji
         }
         if ($Name -and -not $answer.results)
         {
-            $problem = [System.Management.Automation.ErrorRecord]::new(
-                [System.Management.Automation.ItemNotFoundException]::new("There is no custom emoji with the name '$Name' in this workspace. Get-NotionCustomEmoji without a name lists all."),
-                'CustomEmojiNotFound', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $Name)
-            if (-not $MyInvocation.ExpectingInput)
-            {
-                # Ends the statement of the caller, too. Else -Icon (Get-NotionCustomEmoji ...) would go on with $null,
-                # and that removes the icon.
-                $PSCmdlet.ThrowTerminatingError($problem)
-            }
-            # The other names from the pipeline are still looked up
-            $PSCmdlet.WriteError($problem)
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.Management.Automation.ItemNotFoundException]::new("There is no custom emoji with the name '$Name' in this workspace. Get-NotionCustomEmoji without a name lists all."),
+                    'CustomEmojiNotFound', [System.Management.Automation.ErrorCategory]::ObjectNotFound, $Name))
             return
         }
         foreach ($emoji in $answer.results)
