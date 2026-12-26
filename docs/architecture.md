@@ -52,7 +52,7 @@ There is one class for the start, end and time zone of a date: `notion_date_page
 
 ### Example
 
-```powershell
+```pwsh
 class Quote_structure : notion_text_block_structure
 {
     Quote_structure() : base() { }
@@ -82,7 +82,7 @@ class notion_quote_block : notion_block
 
 ## Commands
 
-```powershell
+```pwsh
 function Remove-NotionPage
 {
     <#
@@ -132,7 +132,7 @@ function Remove-NotionPage
 - Every parameter has an effect. If a value is missing, content is never dropped silently.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
-- Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself.
+- Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.
 
 ## What commands can rely on: `Invoke-NotionApiCall`
 
@@ -165,7 +165,7 @@ The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown
 - **Class:** read JSON, call `ToRequest()`, compare with the expected result. Once filled, once empty. Take the JSON from the Notion documentation.
 - Unit tests need no token and no network.
 
-```powershell
+```pwsh
 It 'sends in_trash and returns the page' {
     InModuleScope Notion {
         Mock Invoke-NotionApiCall { $pageFromFixture }
