@@ -30,6 +30,34 @@ Describe 'ConvertTo-NotionOption' {
         InModuleScope Notion { (ConvertTo-NotionOption -InputObject 'Low').Keys | Should -Be 'name' }
     }
 
+    It 'Should use description and group for an option that has none of its own' {
+        InModuleScope Notion {
+            $option = ConvertTo-NotionOption -InputObject 'Low' -Description 'Can wait' -Group 'To-do'
+            $option.description | Should -Be 'Can wait'
+            $option.group | Should -Be 'To-do'
+
+            $option = ConvertTo-NotionOption -InputObject @{ name = 'Low'; description = 'Own'; group = 'Complete' } -Description 'Can wait' -Group 'To-do'
+            $option.description | Should -Be 'Own'
+            $option.group | Should -Be 'Complete'
+        }
+    }
+
+    It 'Should keep an empty description, and treat null as not given' {
+        InModuleScope Notion {
+            (ConvertTo-NotionOption -InputObject 'Low' -Description '').description | Should -BeExactly ''
+            (ConvertTo-NotionOption -InputObject @{ name = 'Low'; description = '' } -Description 'Can wait').description | Should -BeExactly ''
+            (ConvertTo-NotionOption -InputObject 'Low' -Description $null).Keys | Should -Be 'name'
+        }
+    }
+
+    It 'Should not change the given object' {
+        InModuleScope Notion {
+            $given = @{ name = 'Low' }
+            $null = ConvertTo-NotionOption -InputObject $given -Description 'Can wait' -Group 'To-do' -Color red
+            $given.Keys | Should -Be 'name'
+        }
+    }
+
     It 'Should throw for an option without a name' {
         InModuleScope Notion {
             { ConvertTo-NotionOption -InputObject @{ color = 'red' } } | Should -Throw

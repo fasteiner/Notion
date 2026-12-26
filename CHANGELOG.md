@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of an unsupported object (#81)
 - `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
   pages in a data source, `New-NotionParent` takes the type `data_source_id` (#81)
+- `New-NotionPlaceDatabaseProperty`, and the type `place` in `New-NotionDatabaseProperty`.
+- `-PropertyDescription` in `New-NotionDatabaseProperty` and `Add-NotionDatabaseProperty`: the description that Notion
+  shows at a column.
+- Options of select, multi-select and status properties: `-Description` and, for a status, `-Group` in
+  `New-NotionSelectDatabaseProperty`, `New-NotionMultiSelectDatabaseProperty`, `New-NotionStatusDatabaseProperty` and
+  `New-NotionDatabaseProperty`. More than 1000 options, which Notion refuses, are an error right away.
+- **Nested blocks:** `Get-NotionPageChildren` and `Get-NotionBlockChildren` read what is inside the blocks as well: all of it
+  with `-Recurse`, or as many levels as `-MaxDepth` says. `Get-NotionBlock` takes blocks, pages and IDs from the pipeline (#17)
+- **Without notifications:** `New-NotionPage` and `Update-NotionPage` have `-Silent`, as `Add-NotionBlock` does (#93)
 
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what
