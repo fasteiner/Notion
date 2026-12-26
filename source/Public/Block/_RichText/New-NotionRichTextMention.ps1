@@ -12,7 +12,7 @@ function New-NotionRichTextMention
         The id of the person to mention, see Get-NotionUser.
 
     .PARAMETER PageId
-        The id of the page to mention.
+        The id of the page to mention. Databases and users from the pipeline are mentioned as what they are.
 
     .PARAMETER DatabaseId
         The id of the database to mention.
@@ -86,11 +86,17 @@ function New-NotionRichTextMention
 
     process
     {
-        $target = switch ($PSCmdlet.ParameterSetName)
+        $kind = $PSCmdlet.ParameterSetName
+        # Pages, databases and users from the pipeline all have an id
+        if ($MyInvocation.ExpectingInput -and $PSItem.object -in "database", "user")
+        {
+            $kind = $PSItem.object
+        }
+        $target = switch ($kind)
         {
             "User"
             {
-                [rich_text_mention_user]::new($UserId)
+                [rich_text_mention_user]::new($UserId ? $UserId : $PageId)
             }
             "Page"
             {
@@ -98,7 +104,7 @@ function New-NotionRichTextMention
             }
             "Database"
             {
-                [rich_text_mention_database]::new($DatabaseId)
+                [rich_text_mention_database]::new($DatabaseId ? $DatabaseId : $PageId)
             }
             "Date"
             {

@@ -73,6 +73,16 @@ Describe "New-NotionRichTextMention" {
         $mentions.mention.page.id | Should -Be @("1", "2")
     }
 
+    It "mentions a <Object> from the pipeline as a <Object>" -ForEach @(
+        @{ Object = "page" }
+        @{ Object = "database" }
+        @{ Object = "user" }
+    ) {
+        $mention = [PSCustomObject]@{ object = $Object; id = "1" } | New-NotionRichTextMention
+        $mention.mention.type | Should -Be $Object
+        $mention.mention.$Object.id | Should -Be "1"
+    }
+
     It "refuses two targets at once" {
         { New-NotionRichTextMention -PageId "1" -UserId "2" } | Should -Throw
     }
