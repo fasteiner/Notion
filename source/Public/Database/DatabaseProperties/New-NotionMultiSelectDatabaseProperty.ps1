@@ -9,7 +9,7 @@ function New-NotionMultiSelectDatabaseProperty
         with its options. Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER Name
-        The options: names, or objects with name, color and id. All of them, also from the pipeline, become the
+        The options: names, or objects with name, color, description and id. All of them, also from the pipeline, become the
         options of one property. The options of a property that was read can be given as they are.
 
     .PARAMETER Color
@@ -19,8 +19,12 @@ function New-NotionMultiSelectDatabaseProperty
     .PARAMETER Id
         The ID of an option that already exists in Notion. Only with a single name.
 
+    .PARAMETER Description
+        The description of the options. An object with a description keeps its own.
+        An empty text removes the description of an option that already exists, $null changes nothing.
+
     .INPUTS
-        [string], or objects with name, color and id
+        [string], or objects with name, color, description and id
 
     .OUTPUTS
         [notion_multi_select_database_property]
@@ -35,10 +39,16 @@ function New-NotionMultiSelectDatabaseProperty
 
         Makes a property with two options in different colors.
 
+    .EXAMPLE
+        New-NotionMultiSelectDatabaseProperty -Name "Low" -Color green -Description "Can wait"
+
+        Makes a property with an option that has a description.
+
     .LINK
         https://developers.notion.com/reference/property-object
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Passed on with PSBoundParameters.')]
     [CmdletBinding()]
     [OutputType([notion_multi_select_database_property])]
     param (
@@ -50,41 +60,28 @@ function New-NotionMultiSelectDatabaseProperty
         [string]$Color,
 
         [Parameter()]
-        [string]$Id
+        [string]$Id,
+
+        [Parameter()]
+        [AllowNull()]
+        [object]$Description
     )
 
     begin
     {
-        $property = [notion_multi_select_database_property]::new()
         $options = [System.Collections.Generic.List[object]]::new()
-        $given = @{}
-        foreach ($parameter in 'Color', 'Id')
-        {
-            if ($PSBoundParameters.ContainsKey($parameter))
-            {
-                $given[$parameter] = $PSBoundParameters[$parameter]
-            }
-        }
     }
     process
     {
         foreach ($item in $Name)
         {
-            $options.Add([notion_multi_select_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            $options.Add($item)
         }
     }
     end
     {
-        if ($Id -and $options.Count -ne 1)
-        {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
-                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
-        }
-        if ($options.Count -gt 0)
-        {
-            $property.multi_select.options = $options.ToArray()
-        }
+        $property = [notion_multi_select_database_property]::new()
+        Add-NotionPropertyOption -Property $property -Option $options -Parameter $PSBoundParameters -Cmdlet $PSCmdlet
         $property
     }
 }
