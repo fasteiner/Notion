@@ -10,6 +10,8 @@ classDiagram
     }
     `notion_icon` --|> `notion_file`:inherits
     `notion_icon` --|> `notion_emoji`:inherits
+    `notion_icon` --|> `notion_custom_emoji`:inherits
+    `notion_icon` --|> `notion_native_icon`:inherits
 ```
 
 ## Related Classes

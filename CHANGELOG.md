@@ -49,6 +49,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
 - `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
 - `ToRequest()` of all rich text classes returns what the API accepts in a request. Mentions the API only returns (`link_preview`, `link_mention`, unknown types) are sent as text with their link.
+
+- **`Get-NotionCustomEmoji`** lists the custom emojis of the workspace, or finds one by its exact name.
+  The result can be used as an icon.
+- **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
+- Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
+  type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
@@ -90,6 +96,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
 - **Breaking:** Template mentions are created from `today`, `now` or `me`. Every other value throws.
 - `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
+
+- **Breaking:** the `type` of an emoji is a string now, the enum `notion_icon_type` is gone.
+- **Breaking:** `[notion_icon]::Create()` throws when neither a URL nor an expiry time is given.
+  Before, it wrote an error and returned `$null`.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -142,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
 - `New-NotionRichText -MarkdownText`, which was never implemented.
 
+
 ### Fixed
 
 - **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
@@ -184,6 +195,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ### Removed

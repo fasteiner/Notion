@@ -183,7 +183,7 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[notion_parent_type]`
 - `[bot_owner_type]`
 - `[notion_color]`
-- `[notion_icon_type]`
+- `[notion_icon_color]`
 - `[rich_text_mention_type]`
 - `[template_mention_date]`
 
@@ -232,6 +232,8 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[notion_numbered_list_item_block]`
 - `[notion_page]`
 - `[notion_icon]`
+- `[notion_native_icon]`
+- `[notion_unsupported_icon]`
 - `[notion_page_parent]`
 - `[notion_pageproperties]`
 - `[notion_paragraph_block]`
