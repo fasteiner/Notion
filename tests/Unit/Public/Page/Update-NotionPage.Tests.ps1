@@ -41,6 +41,17 @@ Describe 'Update-NotionPage' {
         $page.is_locked | Should -BeTrue
     }
 
+    It 'Should keep the content with -EraseContent:$false' {
+        $null = Update-NotionPage -PageId 'p1' -Title 'Avocado' -EraseContent:$false -Confirm:$false
+        (Get-NotionTestRequest | Select-Object -Last 1).Body.PSObject.Properties.Name | Should -Be 'properties'
+    }
+
+    It 'Should send nothing if only -EraseContent:$false is given' {
+        Update-NotionPage -PageId 'p1' -EraseContent:$false -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+        "$problem" | Should -BeLike '*nothing to change*'
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It 'Should send <Json> for <Name>' -ForEach @(
         @{ Name = '-InTrash $false'; Arguments = @{ InTrash = $false }; Json = '{"in_trash":false}' }
         @{ Name = '-InTrash $true'; Arguments = @{ InTrash = $true }; Json = '{"in_trash":true}' }

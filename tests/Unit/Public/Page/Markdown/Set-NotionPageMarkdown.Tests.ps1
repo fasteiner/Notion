@@ -46,6 +46,11 @@ Describe 'Set-NotionPageMarkdown' {
         }
     }
 
+    It 'Should not empty a page with -Clear:$false, also if errors are ignored: <_>' -ForEach @('Stop', 'SilentlyContinue') {
+        { Set-NotionPageMarkdown -PageId 'p1' -Clear:$false -Confirm:$false -ErrorAction $_ } | Should -Throw '*Clear*'
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
     It 'Should copy a page: the given id wins over the one from the pipeline' {
         InModuleScope Notion { [notion_page_markdown]::new('source', 'text') } |
             Set-NotionPageMarkdown -PageId 'target' -Confirm:$false

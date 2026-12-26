@@ -57,6 +57,7 @@ function Set-NotionPageMarkdown
         [string] $Path,
 
         [Parameter(Mandatory = $true, ParameterSetName = "Clear", HelpMessage = "Delete the whole content")]
+        [ValidateScript({ [bool] $_ }, ErrorMessage = "-Clear deletes the whole content, -Clear:`$false does nothing. Use -Markdown or -Path to replace the content.")]
         [switch] $Clear,
 
         [Parameter(HelpMessage = "Allow the change to delete child pages or databases")]
