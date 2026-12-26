@@ -14,6 +14,7 @@ This page describes how the module is built and what every change has to follow.
 
 - **Lookup by name instead of `switch`.** The type `x_y` belongs to `notion_x_y_block`, `notion_x_y_page_property` or `notion_x_y_database_property`. Exceptions (`synced_block`, `heading_1` to `heading_4`) are listed in a small table next to the lookup. A test makes sure that the lookup also works after a fresh `Import-Module`.
 - **Unknown types are kept.** `notion_unsupported_block`, `notion_unsupported_page_property` and `notion_unsupported_database_property` have `type` (`unsupported`), `original_type` (the name Notion uses), `id` and `raw` (the unchanged answer). Known types with content that cannot be read end up there as well. This is for answers of Notion only: a value with an `id` comes from Notion, a value without one is the input of the caller, and wrong input throws.
+- **Keep it when reading, refuse it when sending.** An icon or a cover of an unknown type stays in the object. A command that would have to send it writes an error.
 - `ConvertFromObject()` may return the object it was given. Do not change it, it belongs to the caller. Work on a new one.
 - Reading one value never makes a whole page unreadable, and never returns `$null` for something that exists.
 - **Writing leaves unknown parts out**, and the command writes a warning. An unknown database column must never become `null` in a request: `null` deletes the column and its data.
@@ -39,6 +40,9 @@ Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top lev
 - **Not given is not empty.** `null` or an empty list clears something in Notion: a description, or all options of a select column. A field that the caller did not give is left out of the request.
 - Everything is converted before the first request. If one value is wrong, nothing is sent.
 - Names of columns are case-sensitive. Use `[hashtable]::new([StringComparer]::Ordinal)`, because `@{}` treats `Title` and `title` as the same.
+- Two names that differ only by case do not fit into one PowerShell object. `Invoke-NotionApiCall` then returns the columns as a hashtable, and `.PSObject.Properties` does not show them. Read them through `[notion_databaseproperties]::ConvertFromObject()` or `[notion_pageproperties]::ConvertFromObject()`, never directly.
+- Go through a dictionary with `GetEnumerator()` or `get_Keys()`. `.Keys` returns the value of a column with the name `Keys`.
+- **A list that Notion has cut off is not sent.** A page answer has at most 25 people, mentions or related pages. Sending them back would remove the others. `CanWrite()` is `$false` then, and `Get-NotionPageProperty` reads all of them.
 - Notion's own form without a type is accepted from the caller: `@{ Price = @{ number = 5 } }`.
 
 ### Dates
@@ -49,6 +53,10 @@ There is one class for the start, end and time zone of a date: `notion_date_page
 - A `[datetime]` without a kind is local time. A moment is sent with its offset.
 - With `time_zone` there is a time and no offset.
 - Text that is no date throws.
+
+### Numbers and dates as text
+
+`[rich_text]::FormatValue()` turns them into text, the same on every computer: `1.5`, `2026-12-26`, `2026-12-26 09:30`. Do not use `ToString()` alone, it depends on the language of the computer.
 
 ### Example
 
@@ -132,6 +140,9 @@ function Remove-NotionPage
 - Every parameter has an effect. If a value is missing, content is never dropped silently.
 - `Write-Verbose` instead of `Write-Host`. PSScriptAnalyzer reports nothing.
 - If one command needs several requests, return each result right away. After an error in the middle the caller has to know what already exists.
+- Blocks are sent through the private `Send-NotionBlockRequest`. It keeps to the limits of a request: 100 blocks in a list, 1,000 blocks, two levels of children and 500 KB.
+- A command that changes something and can also delete asks before the deletion with `Confirm-NotionHighImpact`. "Yes to All" counts for the whole pipeline.
+- Only `GET` and `POST` read a list to its end. A request that changes something is sent once.
 - Complete help. An example has to run: `tests/QA/examples.tests.ps1` runs each one with made-up answers. The code ends at the first empty line, what follows describes it. `$pageId`, `$databaseId` and `$blockId` are set, everything else the example brings itself. Code that only shows a pattern, as in this file, is marked with `pwsh` instead of `powershell` and is not run.
 
 ## What commands can rely on: `Invoke-NotionApiCall`
