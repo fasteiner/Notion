@@ -125,9 +125,10 @@ function Add-NotionDatabaseProperty
             {
                 continue
             }
-            # Every database has a title property. Without properties the answer could not be read, for example
-            # because two names differ only by case, and nobody knows what would be overwritten.
-            if ($null -eq $current.properties)
+            # Every database has a title property. Without properties the answer could not be read, and nobody
+            # knows what would be overwritten. The class reads them in every form in which they can arrive.
+            $existing = [notion_databaseproperties]::ConvertFromObject($current.properties)
+            if ($existing.get_Count() -eq 0)
             {
                 $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                         [System.InvalidOperationException]::new("The properties of the database $id cannot be read. Nothing was added."),
@@ -135,11 +136,11 @@ function Add-NotionDatabaseProperty
                 continue
             }
             # Notion takes an ID in place of a name, encoded or not: "title" is the ID of the title property.
-            # Names that differ only by case are possible in Notion, but PowerShell cannot read such a database.
-            $taken = foreach ($existing in $current.properties.PSObject.Properties)
+            # Names that differ only by case are possible in Notion, but easily mixed up in PowerShell.
+            $taken = foreach ($entry in $existing.GetEnumerator())
             {
-                $propertyId = [string]$existing.Value.id
-                @($request.Keys).Where({ $_ -ieq $existing.Name -or $_ -ceq $propertyId -or $_ -ceq [uri]::UnescapeDataString($propertyId) })
+                $propertyId = [string]$entry.Value.id
+                @($request.Keys).Where({ $_ -ieq $entry.Key -or $_ -ceq $propertyId -or $_ -ceq [uri]::UnescapeDataString($propertyId) })
             }
             if ($taken)
             {

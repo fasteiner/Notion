@@ -33,9 +33,26 @@ Describe 'Add-NotionDatabaseProperty' {
         Get-SentChange | Should -BeNullOrEmpty
     }
 
+    It 'Should not overwrite <_> when the columns arrive as a hashtable' -ForEach 'C1', 'c1', 'Category', 'O]lA' {
+        # That is how a database arrives whose names differ only by case
+        Mock -ModuleName Notion Invoke-NotionApiCall -ParameterFilter { $method -eq 'GET' } {
+            $columns = [hashtable]::new([System.StringComparer]::Ordinal)
+            $columns['C1'] = [pscustomobject]@{ id = 'a1'; name = 'C1'; type = 'rich_text'; rich_text = @{} }
+            $columns['c1'] = [pscustomobject]@{ id = 'a2'; name = 'c1'; type = 'rich_text'; rich_text = @{} }
+            $columns['Category'] = [pscustomobject]@{ id = 'O%5DlA'; name = 'Category'; type = 'rich_text'; rich_text = @{} }
+            [pscustomobject]@{ object = 'database'; id = 'd1'; properties = $columns }
+        }
+        Mock -ModuleName Notion Invoke-NotionApiCall -ParameterFilter { $method -eq 'PATCH' } { }
+
+        { Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName $_ -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction Stop } |
+            Should -Throw -ErrorId 'PropertyExists,Add-NotionDatabaseProperty'
+
+        Should -Invoke -ModuleName Notion Invoke-NotionApiCall -Times 0 -Exactly -ParameterFilter { $method -eq 'PATCH' }
+    }
+
     It 'Should send nothing when the properties of the database cannot be read' {
         Clear-NotionTestServer
-        Add-NotionTestResponse -Body '{"object":"database","id":"d1","properties":{"Name":{"id":"title"},"NAME":{"id":"abc"}}}'
+        Add-NotionTestResponse -Body '{"object":"database","id":"d1","properties":{"Name":{"id":"title","type":"title","title":{}},"NAME":{"id":"abc","type":"url","url":{}}}}'
 
         Add-NotionDatabaseProperty -DatabaseId 'd1' -PropertyName 'NAME' -Property (New-NotionCheckboxDatabaseProperty) -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
 
