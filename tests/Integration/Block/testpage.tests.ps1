@@ -26,7 +26,7 @@ BeforeDiscovery {
         @{ Type = 'table_of_contents'; New = { New-NotionTableOfContentsBlock } }
         @{ Type = 'bookmark'; New = { New-NotionBookmarkBlock -Url 'https://www.notion.com' } }
         @{ Type = 'embed'; New = { New-NotionEmbedBlock -Url 'https://www.notion.com' } }
-        @{ Type = 'image'; New = { New-NotionImageBlock -File $Url }; Url = $image }
+        @{ Type = 'image'; New = { New-NotionImageBlock -File (New-NotionFile -Type 'external' -Url $Url) }; Url = $image }
         @{ Type = 'video'; New = { New-NotionVideoBlock -caption 'Text' -url $Url }; Url = $video }
         @{ Type = 'pdf'; New = { New-NotionPdfBlock -caption 'Text' -url $Url }; Url = $file }
         @{ Type = 'file'; New = { New-NotionFileBlock -Name 'dummy.pdf' -Caption 'Text' -Url $Url }; Url = $file }
