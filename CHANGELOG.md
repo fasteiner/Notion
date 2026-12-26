@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -30,8 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The properties `column_list` and `column` are objects with a list `children`, as in the API.
 - `text.link` of a rich text is an object with the property `url`, as in the API, not a string.
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
-- `New-NotionRichText`: the first positional parameter is the text, not the annotations.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+- **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
+  Linux, Windows and macOS, and exactly the package that was built is published. The job with the
+  Gallery key installs nothing.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
+- Code blocks store the language in lower case, as the API requires it.
 
 ### Removed
 
@@ -46,8 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
-- `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
-- Texts with more than 2,000 characters are split, as the API requires.
+- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
 - Bulleted list items without a color, columns with children, and links in a text did not work.
 - PDF, video and image blocks lost a file passed directly with `-File`.
@@ -55,6 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+- Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
+- `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
 
 ## [0.13.0] - 2025-09-25
 

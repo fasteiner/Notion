@@ -20,7 +20,7 @@ function New-NotionSyncedBlock
         Creates an original synced block.
 
     .EXAMPLE
-        New-NotionSyncedBlock -SyncedFrom "12345678-1234-1234-1234-123456789abc"
+        New-NotionSyncedBlock -SyncedFrom $blockId
 
         Creates a copy of the synced block with this id.
 

@@ -9,7 +9,7 @@ function New-NotionRichTextText
         A text with more than 2,000 characters becomes several objects, because the API accepts no longer ones.
 
     .PARAMETER Text
-        The text.
+        The text itself, without any formatting.
 
     .PARAMETER Annotations
         The formatting (see New-NotionRichTextAnnotation). Without it, the text looks like the text around it.

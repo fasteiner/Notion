@@ -23,9 +23,9 @@ function New-NotionCodeBlock
         Creates a block with PowerShell code.
 
     .EXAMPLE
-        Get-Content -Path ./script.ps1 -Raw | New-NotionCodeBlock -Language powershell -Caption "script.ps1"
+        Get-Process | Out-String | New-NotionCodeBlock -Caption "Processes"
 
-        Creates a block with the content of a file.
+        Creates a block with the output of a command.
 
     .OUTPUTS
         notion_code_block
