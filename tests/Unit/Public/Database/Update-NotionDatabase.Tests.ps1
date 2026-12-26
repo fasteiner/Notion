@@ -48,6 +48,18 @@ Describe 'Update-NotionDatabase' {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
+    It 'Should make a relation to the database that a script put into the raw answer' {
+        Add-NotionTestResponse -Body $response
+        $raw = '{"type":"relation","relation":{"database_id":"old","data_source_id":"oldsource","type":"single_property","single_property":{}}}' | ConvertFrom-Json
+        $raw.relation.database_id = 'new'
+
+        $null = Update-NotionDatabase -DatabaseId $databaseId -Properties @{ Rel = $raw }
+
+        $sent = (Get-NotionTestRequest).Body.properties.Rel.relation
+        $sent.database_id | Should -Be 'new'
+        $sent.PSObject.Properties.Name | Should -Not -Contain 'data_source_id'
+    }
+
     It 'Should send the description' {
         Add-NotionTestResponse -Body $response
 
