@@ -24,6 +24,7 @@ function New-NotionView
 
     .PARAMETER Type
         The type of the view: table, board, list, calendar, timeline, gallery, form, chart, map or dashboard.
+        A chart and a map need -Configuration.
 
     .PARAMETER Filter
         A filter created with New-NotionFilter, or a hashtable in the format of the Notion API.

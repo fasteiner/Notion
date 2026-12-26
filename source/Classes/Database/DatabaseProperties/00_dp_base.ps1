@@ -46,7 +46,7 @@ class DatabasePropertiesBase
         $types = @($keys | Where-Object { $_ -ne "unsupported" -and [DatabasePropertiesBase]::GetPropertyClass($_) })
         if ($types.Count -ne 1)
         {
-            throw [System.ArgumentException]::new("The value is not a database property: 'type' is missing.")
+            throw [System.ArgumentException]::new("The value is not a database property: 'type' is missing. Use New-NotionDatabaseProperty or name the type, for example @{ number = @{} }.")
         }
         return $types[0].ToLowerInvariant()
     }

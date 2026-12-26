@@ -284,6 +284,7 @@ Describe "ConvertTo-NotionObject" {
     It "should return the entries of every other property list as before: <Name>" -ForEach @(
         @{ Name = "relation"; Item = @{ type = "relation"; relation = @{} }; Entry = @{ type = "relation"; relation = @{ id = "p1" } }; Class = "notion_relation_page_property" }
         @{ Name = "people"; Item = @{ type = "people"; people = @{} }; Entry = @{ type = "people"; people = @{ object = "user"; id = "u1" } }; Class = "notion_people_page_property" }
+        @{ Name = "rollup without a result yet, because it is one part of the answer"; Item = @{ type = "rollup"; rollup = @{ type = "incomplete"; incomplete = @{}; function = "sum" } }; Entry = @{ type = "relation"; relation = @{ id = "p1" } }; Class = "notion_relation_page_property" }
         @{ Name = "rollup that shows the values"; Item = @{ type = "rollup"; rollup = @{ type = "array"; array = @(); function = "show_original" } }; Entry = @{ type = "number"; number = 1 }; Class = "notion_number_page_property" }
     ) {
         $entries = 1..2 | ForEach-Object { @{ object = "property_item"; id = "a" } + $Entry }
