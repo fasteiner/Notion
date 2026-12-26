@@ -132,34 +132,37 @@ function Invoke-NotionApiCall
 
         if (-not $APIKey)
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                     [System.InvalidOperationException]::new("API key is not set. Please use Connect-Notion to set the API key."),
                     "APIKeyNotSet",
                     [System.Management.Automation.ErrorCategory]::AuthenticationError,
                     $Uri
                 ))
+            return
         }
 
         $plainKey = ($APIKey | ConvertFrom-SecureString -AsPlainText).Trim()
         if ($plainKey -notmatch "^[A-Za-z0-9._~+/=-]+$")
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("The API key is empty or has characters that no key of Notion has, for example a line break."),
                     "APIKeyNotValid",
                     [System.Management.Automation.ErrorCategory]::AuthenticationError,
                     $Uri
                 ))
+            return
         }
 
         $address = Resolve-NotionUri -Uri $Uri -AnyHost:$PSBoundParameters.ContainsKey("APIKey")
         if (-not $address)
         {
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                     [System.ArgumentException]::new("The key is not sent to $Uri. It has to be an https address of the connected API."),
                     "UriNotAllowed",
                     [System.Management.Automation.ErrorCategory]::InvalidArgument,
                     $Uri
                 ))
+            return
         }
 
         $headers = @{
@@ -172,7 +175,7 @@ function Invoke-NotionApiCall
         $payload = Copy-NotionRequestBody -Body $Body
         $items = [System.Collections.Generic.List[object]]::new()
         $cursor = $null
-        $warned = $false
+        $incomplete = $null
         while ($true)
         {
             # https://developers.notion.com/reference/intro#pagination
@@ -209,11 +212,24 @@ function Invoke-NotionApiCall
             }
             elseif ($Method -eq "POST" -or $null -ne $Body)
             {
-                $request.Body = ConvertTo-Json -InputObject $payload -EnumsAsStrings -Depth 100
+                $request.Body = Invoke-NotionQuietly -ArgumentList $payload -ScriptBlock {
+                    param ($payload)
+                    ConvertTo-Json -InputObject $payload -EnumsAsStrings -Depth 100
+                }
+                if ($request.Body -isnot [string])
+                {
+                    $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                            [System.ArgumentException]::new("The body cannot be sent as JSON: $($request.Body)"),
+                            "BodyNotValid",
+                            [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                            $request.Uri
+                        ))
+                    return
+                }
             }
 
             $response = Send-NotionRequest @request -FileName $FileName
-            if ($response.Exception -or $response.StatusCode -ge 400)
+            if ($response.Exception -or $response.StatusCode -ge 400 -or $response.Content -isnot [pscustomobject])
             {
                 $PSCmdlet.WriteError((New-NotionErrorRecord -Method $Method -Uri $request.Uri -Response $response))
                 return
@@ -224,10 +240,9 @@ function Invoke-NotionApiCall
             {
                 return $content
             }
-            if ($content.request_status.type -eq "incomplete" -and -not $warned)
+            if ($content.request_status.type -eq "incomplete")
             {
-                Write-Warning "Notion did not return the whole list ($($content.request_status.incomplete_reason)). Narrow the request down, for example with a filter."
-                $warned = $true
+                $incomplete = $content.request_status.incomplete_reason
             }
             foreach ($item in $content.results)
             {
@@ -251,6 +266,10 @@ function Invoke-NotionApiCall
             $cursor = $content.next_cursor
         }
 
+        if ($incomplete -and -not ($First -and $items.Count -ge $First))
+        {
+            Write-Warning "Notion did not return the whole list ($incomplete). Narrow the request down, for example with a filter."
+        }
         if ($First -and $items.Count -gt $First)
         {
             $items.RemoveRange($First, $items.Count - $First)

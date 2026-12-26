@@ -140,6 +140,38 @@ Describe "What the caller sees of a request" {
         @(Get-NotionTestRequest).Count | Should -Be 0
     }
 
+    It "Reports one error only, without the headers: <case>" -ForEach @(
+        @{ case = "no connection"; uri = "http://localhost:1/v1/users" }
+        @{ case = "no JSON"; uri = $null }
+    ) {
+        Add-NotionTestResponse -Status 502 -Body "<html>Bad gateway</html>"
+        $key = ConvertTo-SecureString -String "qzone" -AsPlainText -Force
+        $null = Invoke-NotionApiCall ($uri ?? "$address/users") -Method POST -APIKey $key -ErrorAction SilentlyContinue -ErrorVariable failed
+        $failed.Count | Should -Be 1
+        $failed[0].FullyQualifiedErrorId | Should -Match "Invoke-NotionApiCall$"
+        Get-Seen @($failed) "" | Should -Not -Match "qzone"
+        $failed | Format-List -Property * -Force | Out-String -Width 500 | Should -Not -Match "qzone"
+    }
+
+    It "Gives up a silent connection after the time limit" {
+        $silent = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+        $silent.Start()
+        try
+        {
+            $answer = Send-Request "http://127.0.0.1:$($silent.LocalEndpoint.Port)/v1/users" -More @{ TimeoutSeconds = 1 }
+        }
+        finally { $silent.Stop() }
+        $answer.StatusCode | Should -Be 0
+        $answer.Exception | Should -Not -BeNullOrEmpty
+    }
+
+    It "Keeps older errors of other services" {
+        try { Invoke-WebRequest -Uri "http://localhost:1/other" -ErrorAction Stop } catch { $null = $_ }
+        $before = $Error.Count
+        $null = Send-Request $nobody
+        $Error.Count | Should -Be $before
+    }
+
     It "Leaves the headers out of the reason when a request cannot be built" {
         $answer = Send-Request -More @{ Headers = @{ Authorization = "Bearer qzone`nqztwo" } }
         $answer.Exception.Message | Should -Not -BeNullOrEmpty
