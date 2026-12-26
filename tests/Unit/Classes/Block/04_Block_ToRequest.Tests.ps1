@@ -46,6 +46,24 @@ Describe "notion_block.ToRequest()" {
             $request.paragraph.rich_text.Count | Should -Be 0
         }
 
+        It "Should send an emptied caption of a <type> block as an empty list, so that Notion clears it" -ForEach @(
+            @{ type = "bookmark"; content = @{ url = "https://example.com" } }
+            @{ type = "code"; content = @{ language = "powershell"; rich_text = @() } }
+            @{ type = "file"; content = @{ type = "external"; name = "a.txt"; external = @{ url = "https://example.com/a.txt" } } }
+            @{ type = "image"; content = @{ type = "external"; external = @{ url = "https://example.com/a.png" } } }
+            @{ type = "pdf"; content = @{ type = "external"; external = @{ url = "https://example.com/a.pdf" } } }
+            @{ type = "video"; content = @{ type = "external"; external = @{ url = "https://example.com/a.mp4" } } }
+        ) {
+            $content.caption = @(@{ type = "text"; text = @{ content = "cap" }; plain_text = "cap" })
+            $block = [notion_block]::ConvertFromObject(([pscustomobject]@{ object = "block"; id = "1"; type = $type; $type = $content } | ConvertTo-Json -Depth 9 | ConvertFrom-Json))
+            $block.ToRequest().$type.caption[0].text.content | Should -Be "cap"
+
+            $block.$type.caption = @()
+            $request = $block.ToRequest().$type
+            $request.PSObject.Properties.Name | Should -Contain "caption"
+            $request.caption.Count | Should -Be 0
+        }
+
         It "Should put the children into the field of the type, on every level" {
             $inner = New-NotionToggleBlock -RichText "inner"
             $inner.children = @(New-NotionDividerBlock)
