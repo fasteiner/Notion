@@ -132,6 +132,7 @@ Pester:
   #  - FunctionalQuality
   #  - TestQuality
   Tag:
+  # The tests cover more than this. It only goes up: raise it when they cover clearly more.
   CodeCoverageThreshold: 85 # Set to 0 to bypass
   #CodeCoverageOutputFile: JaCoCo_$OsShortName.xml
   #CodeCoverageOutputFileEncoding: ascii

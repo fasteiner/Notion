@@ -13,11 +13,13 @@ function New-NotionRichTextEquation
     .PARAMETER Annotations
         Optional annotation object applied to the equation.
 
-    .PARAMETER Link
-        Optional hyperlink associated with the equation.
+    .EXAMPLE
+        New-NotionRichTextEquation -Expression "e = mc^2"
+
+        Creates an equation inside a text.
 
     .OUTPUTS
-        [rich_text_equation]
+        rich_text_equation
     #>
     [CmdletBinding()]
     [OutputType([rich_text_equation])]
@@ -33,11 +35,11 @@ function New-NotionRichTextEquation
 
     $payload = @{
         type        = 'equation'
-        equation    = @{ 
-            expression = $Expression 
+        equation    = @{
+            expression = $Expression
         }
         annotations = $Annotations
     }
 
-    return [rich_text]::ConvertFromObject($payload)
+    return [rich_text_equation][rich_text]::ConvertFromObject($payload)
 }

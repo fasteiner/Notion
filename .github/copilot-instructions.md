@@ -10,11 +10,11 @@
 
 ## Build & Test Workflows
 - **Build:** Use `./build.ps1` for all build and CI/CD tasks. It supports dependency resolution, code coverage, and module packaging.
-  - Example: `./build.ps1 -Tasks build -ResolveDependency -UseModuleFast`
+  - Example: `./build.ps1 -Tasks build -ResolveDependency`
 - **Test:** Run tests via the build script or dedicated tasks:
   - Example: `./build.ps1 -Tasks test -AutoRestore`
   - Unit, integration, and QA tests are in `tests/Unit`, `tests/Integration`, and `tests/QA`.
-- **Dependencies:** Managed via `RequiredModules.psd1` and `Resolve-Dependency.psd1`. The preferred method is PSResourceGet, but ModuleFast is supported for faster resolution.
+- **Dependencies:** Managed via `RequiredModules.psd1` and `Resolve-Dependency.psd1`. They are resolved with PSResourceGet, in the versions the file names.
 - **Manual Import:** After build, import the module from the output directory using the versioned path (see CONTRIBUTING.md for details).
 
 ## Key Conventions & Patterns
@@ -36,7 +36,7 @@
   ```
 - **Build & Import:**
   ```powershell
-  ./build.ps1 -Tasks build -ResolveDependency -UseModuleFast
+  ./build.ps1 -Tasks build -ResolveDependency
   $version = (dotnet-gitversion.exe /showvariable MajorMinorPatch)
   $ModuleFile = ".\output\module\Notion\$version\Notion.psd1"
   Import-Module $ModuleFile

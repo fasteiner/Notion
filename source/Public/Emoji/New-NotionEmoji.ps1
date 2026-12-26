@@ -1,4 +1,4 @@
-function New-NotionEmoji
+﻿function New-NotionEmoji
 {
     <#
     .SYNOPSIS
@@ -12,14 +12,6 @@ function New-NotionEmoji
         The emoji character to be used.
 
     .EXAMPLE
-        New-NotionEmoji
-
-    .EXAMPLE
-        New-NotionEmoji "😀"
-
-        Creates a new emoji object with the specified emoji character.
-        
-        .EXAMPLE
         New-NotionEmoji -Emoji "😀"
 
         Creates a new emoji object with the specified emoji character.
@@ -28,12 +20,11 @@ function New-NotionEmoji
         notion_emoji
     #>
     [CmdletBinding()]
+    [OutputType([notion_emoji])]
     param (
         [Parameter(Position = 0, HelpMessage = 'The emoji character to use.')]
         [string]$Emoji
     )
 
-    $obj = [notion_emoji]::new($Emoji)
-    
-    return $obj
+    return [notion_emoji]::new($Emoji)
 }

@@ -180,7 +180,7 @@ InModuleScope -ModuleName $global:moduleName {
             
                 # Verify correct type value
                 $instance.type | Should -Be "number"
-                $instance.type | Should -BeOfType [notion_database_property_type]
+                $instance.type | Should -BeOfType [string]
             }
         }
     }

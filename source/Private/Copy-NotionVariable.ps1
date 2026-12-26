@@ -8,10 +8,10 @@ function Copy-NotionVariable
     Copy the content of a variable to a new variable, this is useful when you want to create a new variable with the same content as the source variable, without having a reference to the source variable.
 
     .PARAMETER Variable
-    The Source variable
+    The variable or value that is copied, including everything inside it
 
     .PARAMETER asHashtable
-    If set, the variable will be converted to a hashtable
+    Returns the copy as a hashtable instead of an object
 
     .EXAMPLE
     Copy-NotionVariable -Variable $Variable

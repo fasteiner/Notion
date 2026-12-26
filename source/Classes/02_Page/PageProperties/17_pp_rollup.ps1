@@ -10,7 +10,7 @@ class notion_rollup_page_property : PagePropertiesBase
 
     notion_rollup_page_property($type_value, $function, $type) : base("rollup")
     {
-        $this.rollup = [notion_rollup]::new($type_value, $function, $type)
+        $this.rollup = [notion_rollup]::Create($type, $function, $type_value)
     }
 
     static [notion_rollup_page_property] ConvertFromObject($Value)

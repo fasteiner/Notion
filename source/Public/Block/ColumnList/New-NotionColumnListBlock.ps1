@@ -2,37 +2,50 @@ function New-NotionColumnListBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion column list block object.
+        Creates a column list block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_column_list_block class.
-        You can create an empty column list block or provide child blocks for the column list.
+        Creates the object of a column list block. Add-NotionBlock or New-NotionPage sends it to Notion.
 
     .PARAMETER Children
-        The child blocks to include in the column list.
+        The columns (see New-NotionColumnBlock). The API needs at least two.
+        All blocks from the pipeline belong to the same column list.
 
     .EXAMPLE
-        New-NotionColumnListBlock -Children $childBlocks
+        $left = New-NotionParagraphBlock -RichText "left" | New-NotionColumnBlock
+        $right = New-NotionParagraphBlock -RichText "right" | New-NotionColumnBlock
+        New-NotionColumnListBlock -Children $left, $right
 
-    .EXAMPLE
-        New-NotionColumnListBlock
+        Creates two columns side by side.
 
     .OUTPUTS
         notion_column_list_block
+
+    .LINK
+        https://developers.notion.com/reference/block#column-list-and-column
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Default')]
+    [CmdletBinding()]
+    [OutputType([notion_column_list_block])]
     param (
-        [Parameter(ParameterSetName = 'Default')]
-        [object[]]$Children
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [notion_block[]]$Children
     )
 
-    if ($PSBoundParameters.ContainsKey('Children'))
+    begin
     {
-        $obj = [notion_column_list_block]::new($Children)
+        $block = [notion_column_list_block]::new()
     }
-    else
+
+    process
     {
-        $obj = [notion_column_list_block]::new()
+        foreach ($child in $Children)
+        {
+            $block.add($child)
+        }
     }
-    return $obj
+
+    end
+    {
+        $block
+    }
 }

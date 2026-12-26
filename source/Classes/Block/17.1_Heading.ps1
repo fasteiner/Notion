@@ -4,7 +4,7 @@ class Heading_structure
     [rich_text[]] $rich_text
     [notion_color] $color = "default"
     [boolean] $is_toggleable
-
+    [notion_block[]] $children = @()
 
     Heading_structure()
     {
@@ -51,7 +51,12 @@ class Heading_structure
         $Heading_structure = [Heading_structure]::new()
         $Heading_structure.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
         $Heading_structure.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
-        $Heading_structure.is_toggleable = $Value.is_toggleable
+        $Heading_structure.children = @(foreach ($child in $Value.children)
+            {
+                [notion_block]::ConvertFromObject($child)
+            })
+        # The API accepts children only in a toggleable heading
+        $Heading_structure.is_toggleable = $Value.is_toggleable ?? ($Heading_structure.children.Count -gt 0)
         return $Heading_structure
     }
 
@@ -84,9 +89,13 @@ class notion_heading_block : notion_block
             {
                 $heading = [notion_heading_3_block]::new($text, $color, $is_toggleable) 
             }
+            4
+            {
+                $heading = [notion_heading_4_block]::new($text, $color, $is_toggleable) 
+            }
             default
             {
-                Write-Error "Invalid heading level: $level. Supported levels are 1, 2, or 3." -Category InvalidData -TargetObject $level 
+                throw [System.ArgumentOutOfRangeException]::new("level", $level, "Supported heading levels are 1 to 4.")
             }
         }
         return $heading
@@ -109,6 +118,10 @@ class notion_heading_block : notion_block
             "heading_3"
             {
                 $heading = [notion_heading_3_block]::ConvertFromObject($Value) 
+            }
+            "heading_4"
+            {
+                $heading = [notion_heading_4_block]::ConvertFromObject($Value) 
             }
         }
         return $heading

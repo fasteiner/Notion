@@ -54,13 +54,34 @@ class notion_user : System.IComparable, System.IEquatable[object]
         return $false
     }
 
+    # What every kind of user has; what the API does not tell (a partial user has only an id) stays $null.
+    hidden [void] SetUser($Value)
+    {
+        $this.object = $Value.object ?? "user"
+        $this.id = $Value.id
+        $this.type = $Value.type ?? [NullString]::Value
+        $this.name = $Value.name ?? [NullString]::Value
+        $this.avatar_url = $Value.avatar_url ?? [NullString]::Value
+    }
+
+    # A person becomes a notion_people_user, a bot a notion_bot_user; a partial user and a group stay a notion_user.
     static [notion_user] ConvertFromObject($Value)
     {
-        $user = [notion_user]::new()
-        $user.id = $Value.id
-        $user.type = $Value.type
-        $user.name = $Value.name
-        $user.avatar_url = $Value.avatar_url
+        if ($null -eq $Value -or $Value -is [notion_user])
+        {
+            return $Value
+        }
+        if ($Value -is [string])
+        {
+            return [notion_user]::new($Value)
+        }
+        $user = switch ($Value.type)
+        {
+            "person" { [notion_people_user]::ConvertFromObject($Value) }
+            "bot" { [notion_bot_user]::ConvertFromObject($Value) }
+            default { [notion_user]::new() }
+        }
+        $user.SetUser($Value)
         return $user
     }
 }

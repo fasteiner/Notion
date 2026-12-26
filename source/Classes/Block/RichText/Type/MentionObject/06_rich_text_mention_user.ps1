@@ -2,7 +2,7 @@ class rich_text_mention_user : rich_text_mention_base
 # https://developers.notion.com/reference/rich-text#mention
 {
     [notion_user] $user
-    
+
 
     rich_text_mention_user():base("user")
     {
@@ -23,5 +23,10 @@ class rich_text_mention_user : rich_text_mention_base
         $rich_text_mention_user = [rich_text_mention_user]::new()
         $rich_text_mention_user.user = [notion_user]::ConvertFromObject($value)
         return $rich_text_mention_user
+    }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        return [PSCustomObject]@{ id = $this.user.id }
     }
 }

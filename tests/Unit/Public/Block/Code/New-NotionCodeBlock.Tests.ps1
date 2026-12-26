@@ -43,5 +43,12 @@ Describe "New-NotionCodeBlock" {
             $result.code.caption[0].plain_text | Should -Be 'Example snippet'
             $result.code.rich_text[0].plain_text | Should -Be 'Write-Output "Hello"'
         }
+
+        It "Should keep the text without a language" {
+            $result = New-NotionCodeBlock -Text 'x = 1' -Caption 'Example'
+            $result.code.rich_text[0].plain_text | Should -Be 'x = 1'
+            $result.code.caption[0].plain_text | Should -Be 'Example'
+            $result.code.language | Should -Be 'plain text'
+        }
     }
 }

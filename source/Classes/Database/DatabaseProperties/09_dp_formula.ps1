@@ -21,8 +21,7 @@ class notion_formula_database_property_structure
         # Validate input - must have expression property
         if (!$Value -or !$Value.expression)
         {
-            Write-Error "Value must contain an 'expression' property" -Category InvalidData -TargetObject $Value -RecommendedAction "Provide a valid object with an 'expression' property"
-            return $null
+            throw [System.ArgumentException]::new("The 'expression' of the formula is missing.")
         }
         
         # Return existing object if already correct type (optimization)
@@ -61,6 +60,11 @@ class notion_formula_database_property : DatabasePropertiesBase
 
     # Static method to convert from object representation to strongly-typed class
     # Handles nested formula structure conversion with comprehensive error handling
+    [hashtable] ToRequest()
+    {
+        return @{ formula = @{ expression = $this.formula.expression } }
+    }
+
     static [notion_formula_database_property] ConvertFromObject($Value)
     {
         # Create default instance to return (ensures we always return valid object)
@@ -69,8 +73,7 @@ class notion_formula_database_property : DatabasePropertiesBase
         # Validate input - must have formula property
         if (!$Value -or !$Value.formula)
         {
-            Write-Error "Value must contain a 'formula' property" -Category InvalidData -TargetObject $Value -RecommendedAction "Provide a valid object with a 'formula' property"
-            return $formula_obj
+            throw [System.ArgumentException]::new("The 'formula' of the property is missing.")
         }
         
         # Return existing object if already correct type (optimization)

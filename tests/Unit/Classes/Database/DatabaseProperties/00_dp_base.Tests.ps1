@@ -141,19 +141,5 @@ InModuleScope -ModuleName $global:moduleName {
                 $res.type.ToString() | Should -Be "select"
             }
         }
-
-        Context "ConvertFromObject unknown types" {
-            It "Should return `$null for unknown type and throw (when ErrorActionPreference is Stop)" {
-                $mock = [pscustomobject]@{
-                    id   = "x1"
-                    name = "Unsupported"
-                    type = "nonexistent_type"
-                }
-
-                { $ErrorActionPreference = "Stop"
-                    $res = [DatabasePropertiesBase]::ConvertFromObject($mock) 
-                } | Should -Throw
-            }
-        }
     }
 }

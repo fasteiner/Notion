@@ -1,11 +1,11 @@
-function Get-NotionBlock() 
+function Get-NotionBlock
 {
     <#
     .SYNOPSIS
         Retrieves a Notion block and its children up to a specified depth.
 
     .DESCRIPTION
-        The Get-NotionBlock function retrieves a Notion block and its children up to a specified depth. 
+        The Get-NotionBlock function retrieves a Notion block and its children up to a specified depth.
         It can accept either a block object or a block ID as input.
 
     .PARAMETER Block
@@ -14,20 +14,24 @@ function Get-NotionBlock()
     .PARAMETER BlockId
         The block ID to get the children from. This parameter is mandatory if using the "ID" parameter set.
 
-    .PARAMETER maxDepth
+    .PARAMETER MaxDepth
         The maximum depth of children to retrieve. The default value is 5.
+        0 returns the block without its children. Every block with children costs one request.
 
     .EXAMPLE
-        
-        $block = Get-NotionBlock -BlockId "some-block-id" -maxDepth 3
-        
+        Get-NotionBlock -BlockId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" -MaxDepth 3
+
+        Reads the block and three levels of the blocks inside it.
 
     .EXAMPLE
-    
-        $block = Get-NotionBlock -Block $someBlockObject -maxDepth 2
+        Get-NotionBlockChildren -BlockId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" | ForEach-Object { Get-NotionBlock -Block $_ }
+
+        Reads every block of a page with everything inside it.
+
     .OUTPUTS
         [notion_block]
-        Returns a notion_block object representing the specified block and its children.
+        Returns a notion_block object representing the specified block, its children are in the property "children".
+        The content of child pages inside the block is not retrieved.
 
     .NOTES
         This function requires the Invoke-NotionApiCall and Get-NotionBlockChildren functions to be defined.
@@ -42,22 +46,24 @@ function Get-NotionBlock()
         [Parameter(Mandatory = $true, HelpMessage = "The block Id to get the children from", ParameterSetName = "ID")]
         [alias("Id")]
         [string] $BlockId,
-        $maxDepth = 5
+        [int] $MaxDepth = 5
     )
 
     process {
-        if ($PSCmdlet.ParameterSetName -eq "Object") 
+        if ($PSCmdlet.ParameterSetName -eq "Object")
         {
             $BlockId = $Block.id
         }
         $response = Invoke-NotionApiCall -Uri "/blocks/$BlockId" -Method GET
-        $block = [notion_block]::ConvertFromObject($response)
-        if ($block.has_children -and $maxDepth -gt 0)
+        if ($null -eq $response)
         {
-            $objects = Get-NotionBlockChildren -Block $block
-            $children = $objects | Get-NotionBlock -maxDepth ($maxDepth - 1)
-            $block.addChildren($children)
+            return
         }
-        return $block
+        $result = [notion_block]::ConvertFromObject($response)
+        if ($null -ne $result)
+        {
+            Expand-NotionBlock -Block $result -Depth $MaxDepth
+        }
+        return $result
     }
 }
