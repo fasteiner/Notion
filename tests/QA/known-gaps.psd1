@@ -6,17 +6,12 @@
 @{
     UnitTest = @(
         'Add-NotionDatabaseProperty'
-        'Add-NotionDatabaseToParent'
         'Get-NotionBlockChildren'
-        'Get-NotionDatabase'
         'Get-NotionPageProperty'
-        'Move-NotionDatabaseToArchive'
         'New-NotionDatabasePropertyObject'
         'New-NotionFile'
         'New-NotionParent'
-        'Remove-NotionDatabase'
         'Remove-NullValuesFromObject'
-        'Restore-NotionDatabase'
     )
     Synopsis = @(
         'Get-NotionBlockChildren'
@@ -115,7 +110,6 @@
         'Get-NotionPageProperty #1'
         'Get-NotionPageProperty #2'
         'Get-NotionUser #1'
-        'Move-NotionDatabaseToArchive #1'
         'New-NotionFile #4'
         'New-NotionParent #1'
     )
@@ -125,22 +119,16 @@
         )
         PSAvoidTrailingWhitespace = @(
             'Add-NotionDatabaseProperty'
-            'Add-NotionDatabaseToParent'
             'ConvertTo-NotionFormattedDateTime'
             'ConvertTo-NotionObject'
             'Disconnect-Notion'
             'Get-NotionBlock'
             'Get-NotionBlockChildren'
-            'Get-NotionDatabase'
             'Get-NotionPageProperty'
             'Get-NotionUser'
-            'Move-NotionDatabaseToArchive'
-            'New-NotionDatabase'
             'New-NotionEmoji'
             'New-NotionFile'
-            'Remove-NotionDatabase'
             'Remove-NullValuesFromObject'
-            'Restore-NotionDatabase'
         )
         PSAvoidUsingWriteHost = @(
             'Remove-NullValuesFromObject'

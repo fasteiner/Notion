@@ -10,6 +10,7 @@ Describe 'ConvertTo-NotionTextRequest' {
         @{ Name = 'zero'; Value = 0; Expected = '0' }
         @{ Name = 'false'; Value = $false; Expected = 'False' }
         @{ Name = 'a rich text object'; Value = @{ type = 'text'; text = @{ content = 'Avocado' } }; Expected = 'Avocado' }
+        @{ Name = 'a rich text without a type'; Value = @{ text = @{ content = 'Avocado' } }; Expected = 'Avocado' }
         @{ Name = 'several texts'; Value = @('A', 0, '', 'B'); Expected = 'A', '0', 'B' }
     ) {
         InModuleScope Notion -Parameters @{ Value = $Value; Expected = $Expected } {

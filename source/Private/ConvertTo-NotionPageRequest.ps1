@@ -14,6 +14,7 @@ function ConvertTo-NotionPageRequest
 
     .PARAMETER Title
         The title of the page. It replaces the title property, whatever its name is.
+        An empty text clears the title, $null is the same as not given.
 
     .PARAMETER Icon
         The icon of the page. $null removes it.
@@ -67,7 +68,7 @@ function ConvertTo-NotionPageRequest
     foreach ($entry in $pageProperties.GetEnumerator())
     {
         $isTitle = $entry.Value -is [notion_title_page_property]
-        if ($isTitle -and $PSBoundParameters.ContainsKey('Title'))
+        if ($isTitle -and $null -ne $Title)
         {
             $request.Remove($entry.Key)
             $null = $skipped.Remove($entry.Key)
@@ -78,12 +79,12 @@ function ConvertTo-NotionPageRequest
             $skipped.Add($entry.Key)
         }
     }
-    if ($PSBoundParameters.ContainsKey('Title'))
+    if ($null -ne $Title)
     {
         # The title property can have any name, but its id is always "title"
         $request['title'] = @{ title = @(ConvertTo-NotionTextRequest -Text $Title) }
     }
-    if ($request.Count -gt 0)
+    if ($request.get_Count() -gt 0)
     {
         $body.properties = $request
     }

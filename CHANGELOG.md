@@ -36,13 +36,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+### Changed
+
+- **Breaking:** `New-NotionDatabase` creates the database in Notion; before, it only returned an object.
+  `Add-NotionDatabaseToParent` is an alias of it. New: `-Description`, `-Icon`, `-Cover`, `-IsInline`.
+- **Breaking:** `Edit-NotionDatabase` is now `Update-NotionDatabase`, `Move-NotionDatabaseToArchive` is now
+  `Remove-NotionDatabase`; the old names are aliases. New in `Update-NotionDatabase`: `-Icon`, `-Cover`
+  (`$null` removes them), `-IsInline` and `-InTrash`.
+- The database commands take databases and IDs from the pipeline.
+- **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
+- **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
+- **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
 - **Breaking:** `Update-NotionPageProperty` is now `Update-NotionPage`, `Move-NotionPageToArchive` is now
   `Remove-NotionPage`; the old names are aliases. `in_trash` and `archived` are aliases of `-InTrash`.
 - **Breaking:** `Update-NotionPage` asks before it moves a page to the trash. `Restore-NotionPage` does not
   ask any more.
 - The page commands take pages and IDs from the pipeline.
 - **Breaking:** in `Update-NotionPage`, only `-PageId` can be given without its name, and `$null` for the
-  title, the icon or the cover clears it. Check variables that can be empty.
+  icon or the cover removes it. An empty text clears the title.
 - `Update-NotionPage` locks pages (`-IsLocked`), erases their content (`-EraseContent`) and removes icon and
   cover (`$null`). `notion_page` has `is_locked`.
 - `New-NotionPage` takes a page, a database or a parent object as `-Parent`, also from the pipeline, and
@@ -73,6 +84,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent. It moves the database to the
+  trash now.
+- The database commands return nothing after a failed request; before, it was an empty database.
+- `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
 - `-Title` takes numbers and other plain values as text.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
 - A partial page no longer gets the current time as `created_time` and `last_edited_time`.
