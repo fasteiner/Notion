@@ -54,11 +54,6 @@ function Add-NotionPropertyOption
             $given[$name] = $Parameter[$name]
         }
     }
-    if ($given.Group)
-    {
-        # ValidateSet accepts every case, Notion only this one
-        $given.Group = @('To-do', 'In progress', 'Complete').Where({ $_ -eq $given.Group }, 'First')[0]
-    }
     if ($given.Id -and $Option.Count -ne 1)
     {
         $Cmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
