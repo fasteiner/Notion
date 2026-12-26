@@ -8,7 +8,7 @@ This page describes how the module is built and what every change has to follow.
 |---|---|---|
 | Commands | `source/Public` | Parameters, confirmation, **one** API call, return a class. No manual conversion. |
 | Classes | `source/Classes` | Data, reading JSON (`ConvertFromObject`), building requests (`ToRequest`), validation. **No network, no console output.** |
-| API call | `Invoke-NotionApiCall` | The only place that uses `Invoke-RestMethod`. |
+| API call | `Invoke-NotionApiCall` | Parameters, lists and errors. HTTP itself is only in the private `Invoke-NotionHttpRequest`. |
 
 ## Classes
 
@@ -131,6 +131,9 @@ function Remove-NotionPage
 | `-QueryParameter @{ filter_properties = 'a', 'b' }` | Arrays are repeated in the query, also for POST. |
 | `-Form @{ file = Get-Item … }` | Sends `multipart/form-data`. |
 | Text | Is sent as UTF-8, also before PowerShell 7.4. |
+| Dates | Come back as the text Notion sent, with the time zone, and not as `[datetime]`. |
+| `-Raw` | The whole answer, with the items of all pages in `results`. Only for answers that have more than the items, such as a page property. |
+| `-APIVersion` | For this call only. |
 | Incomplete result (`request_status`) | Writes a warning. |
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
 | Body | The object of the caller is never changed. |
