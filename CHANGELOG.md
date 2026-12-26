@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `Get-NotionPageProperty` returns a title, text, relation, people or rollup as one complete property. Before, it returned
+  the parts, or nothing for an empty one. Pages can be piped in.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
   `-Confirm` work now, databases and property objects can be piped in.
 - `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`

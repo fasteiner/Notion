@@ -68,6 +68,29 @@ class PagePropertiesBase
         return $property
     }
 
+    # The answer of "Retrieve a page property item": one value, or a list with the parts of one.
+    # The list must have the results of all pages and the property_item of the last one.
+    # https://developers.notion.com/reference/property-item-object
+    static [PagePropertiesBase] ConvertFromPropertyItem($Value)
+    {
+        if ($Value.object -ne "list")
+        {
+            return [PagePropertiesBase]::ConvertFromObject($Value)
+        }
+        $item = $Value.property_item
+        $kind = $item.type
+        $content = $item.$kind
+        if ($kind -ne "rollup")
+        {
+            $content = @(foreach ($part in $Value.results) { $part.$kind })
+        }
+        elseif ($content.type -eq "array")
+        {
+            $content = @{ type = "array"; array = @($Value.results); function = $content.function }
+        }
+        return [PagePropertiesBase]::ConvertFromObject(@{ id = $item.id; type = $kind; $kind = $content })
+    }
+
     # Only Notion sets these; the API refuses them in a request.
     [bool] IsReadOnly()
     {
