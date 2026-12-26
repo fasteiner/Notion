@@ -2,18 +2,24 @@ function New-NotionFilesDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion files database property.
+        Makes a database property for files.
 
     .DESCRIPTION
-        Creates a new instance of notion_files_database_property which represents a files type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionFilesDatabaseProperty
-        Creates a new files database property with default settings.
+        The New-NotionFilesDatabaseProperty function makes the definition of a property (column) of the type "files".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_files_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionFilesDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_files_database_property])]
     param ()

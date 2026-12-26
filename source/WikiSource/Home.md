@@ -124,7 +124,28 @@ Each of the objects have got individual CmdLets to deal with.
   <table>
   <tr><th>Object: DatabaseProperties</th></tr>
   <tr><td>Add-NotionDatabaseProperty</td></tr>
+  <tr><td>New-NotionCheckboxDatabaseProperty</td></tr>
+  <tr><td>New-NotionCreatedByDatabaseProperty</td></tr>
+  <tr><td>New-NotionCreatedTimeDatabaseProperty</td></tr>
   <tr><td>New-NotionDatabaseProperty</td></tr>
+  <tr><td>New-NotionDateDatabaseProperty</td></tr>
+  <tr><td>New-NotionEmailDatabaseProperty</td></tr>
+  <tr><td>New-NotionFilesDatabaseProperty</td></tr>
+  <tr><td>New-NotionFormulaDatabaseProperty</td></tr>
+  <tr><td>New-NotionLastEditedByDatabaseProperty</td></tr>
+  <tr><td>New-NotionLastEditedTimeDatabaseProperty</td></tr>
+  <tr><td>New-NotionMultiSelectDatabaseProperty</td></tr>
+  <tr><td>New-NotionNumberDatabaseProperty</td></tr>
+  <tr><td>New-NotionPeopleDatabaseProperty</td></tr>
+  <tr><td>New-NotionPhoneNumberDatabaseProperty</td></tr>
+  <tr><td>New-NotionRelationDatabaseProperty</td></tr>
+  <tr><td>New-NotionRichTextDatabaseProperty</td></tr>
+  <tr><td>New-NotionRollupDatabaseProperty</td></tr>
+  <tr><td>New-NotionSelectDatabaseProperty</td></tr>
+  <tr><td>New-NotionStatusDatabaseProperty</td></tr>
+  <tr><td>New-NotionTitleDatabaseProperty</td></tr>
+  <tr><td>New-NotionUniqueIdDatabaseProperty</td></tr>
+  <tr><td>New-NotionUrlDatabaseProperty</td></tr>
   <tr><td>Remove-NotionDatabaseProperty</td></tr>
   </table>
 

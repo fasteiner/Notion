@@ -1,86 +1,107 @@
-function Add-NotionDatabaseProperty 
+function Add-NotionDatabaseProperty
 {
     <#
     .SYNOPSIS
-    Adds a new property to a Notion database.
+        Adds properties to a Notion database.
 
     .DESCRIPTION
-    The `Add-NotionDatabaseProperty` function adds a specified property to a Notion database using the Notion API. 
-    You can specify the database ID, the property object, and the name of the property to be added. 
-    The function supports pipeline input for adding multiple properties in a single invocation.
+        The Add-NotionDatabaseProperty function adds properties (columns) to a database. All properties of a
+        database are added with one request: if Notion refuses one of them, none is added.
+
+        If the database already has a property with this name, Notion changes that property. A new type can make
+        its values unreadable.
 
     .PARAMETER DatabaseId
-    The unique identifier of the Notion database where the property will be added. This parameter is mandatory.
+        The ID of the database that gets the properties. Databases can be piped in.
 
-    .PARAMETER property
-    The property object to be added to the database. This parameter is mandatory and accepts input via the pipeline by property name.
+    .PARAMETER Property
+        The definition of the property, see New-NotionDatabaseProperty. A hashtable with "type" works as well.
 
     .PARAMETER PropertyName
-    The name of the property to be added to the database. This parameter is mandatory and accepts input via the pipeline by property name.
+        The name of the property.
+
+    .INPUTS
+        [notion_database]
+        The databases that get the property given with -Property and -PropertyName.
+
+        Objects with the properties PropertyName and Property
+        The properties for the database given with -DatabaseId.
 
     .OUTPUTS
-    [notion_database]
-    Returns a `notion_database` object representing the updated Notion database.
+        [notion_database]
+        The changed database. Nothing with -WhatIf, and nothing if the request failed.
 
     .EXAMPLE
-    
-    Add-NotionDatabaseProperty -DatabaseId "12345abcde" -property @{ type = "title"; title = @{ text = @{ content = "New Title" } } } -PropertyName "Title"
-    
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "Price" -Property (New-NotionNumberDatabaseProperty -Format euro)
 
-    Adds a new title property named "Title" to the database with the ID `12345abcde`.
+        Adds the property "Price".
 
     .EXAMPLE
-    
-    @(
-        @{ property = @{ type = "number"; number = @{ format = "number" } }; PropertyName = "Score" },
-        @{ property = @{ type = "select"; select = @{ options = @(@{ name = "Option 1" }, @{ name = "Option 2" }) } }; PropertyName = "Category" }
-    ) | Add-NotionDatabaseProperty -DatabaseId "12345abcde"
-    
+        [pscustomobject]@{ PropertyName = "Score"; Property = New-NotionNumberDatabaseProperty },
+        [pscustomobject]@{ PropertyName = "Category"; Property = New-NotionSelectDatabaseProperty -Name "A", "B" } |
+            Add-NotionDatabaseProperty -DatabaseId $id
 
-    Adds multiple properties (`Score` and `Category`) to the database with the ID `12345abcde` using pipeline input.
-
-    .EXAMPLE
-    
-    $input = @{
-        DatabaseId = "12345abcde"
-        property = @{ type = "number"; number = @{ format = "number" } }
-        PropertyName = "Score"
-    }
-    Add-NotionDatabaseProperty @input
-    
-
-    Adds a new number property named "Score" to the database with the ID `12345abcde`.
+        Adds two properties with one request.
 
     .LINK
-    https://developers.notion.com/reference/update-property-schema-object
-    #>  
-    [CmdletBinding()]
+        https://developers.notion.com/reference/update-property-schema-object
+    #>
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "The ID of the database to add the property to")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to add the property to")]
         [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$DatabaseId,
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The property object to add to the database")]
-        [object]$property,
-        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The name of the property to add to the database")]
-        [string]$PropertyName
 
+        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The definition of the property")]
+        [object]$Property,
+
+        [Parameter(Mandatory = $true, ValueFromPipelineByPropertyName = $true, HelpMessage = "The name of the property")]
+        [ValidateNotNullOrEmpty()]
+        [string]$PropertyName
     )
+
     begin
     {
-        $properties = [notion_databaseproperties]::new()
+        $additions = [ordered]@{}
     }
     process
     {
-        $properties = $properties.Add($PropertyName, $property)
+        try
+        {
+            $definition = [DatabasePropertiesBase]::ConvertFromObject($Property)
+            if (-not $definition.CanWrite())
+            {
+                throw "Notion does not let this module create a property of this type."
+            }
+            if (-not $additions.Contains($DatabaseId))
+            {
+                $additions[$DatabaseId] = [notion_databaseproperties]::new()
+            }
+            $additions[$DatabaseId].Add($PropertyName, $definition)
+        }
+        catch
+        {
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The property '$PropertyName' was not added. $($_.Exception.Message)", $_.Exception),
+                    'InvalidDatabaseProperty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Property))
+        }
     }
     end
     {
-        $body = @{
-            properties = $properties
+        foreach ($id in $additions.Keys)
+        {
+            $request = $additions[$id].ToRequest()
+            if ($request.get_Count() -eq 0 -or -not $PSCmdlet.ShouldProcess("Database $id", "Add the properties: $(($request.get_Keys() | Sort-Object) -join ', ')"))
+            {
+                continue
+            }
+            $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$id" -body @{ properties = $request }
+            if ($null -ne $response)
+            {
+                [notion_database]::ConvertFromObject($response)
+            }
         }
-        $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body $body
-        return [notion_database]::ConvertFromObject($response)
     }
-    
 }

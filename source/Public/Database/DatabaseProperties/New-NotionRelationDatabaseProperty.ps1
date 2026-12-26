@@ -1,53 +1,66 @@
-function New-NotionRelationDatabaseProperty 
+function New-NotionRelationDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion relation database property.
+        Makes a database property for a relation to another database.
 
     .DESCRIPTION
-        Creates a new instance of notion_relation_database_property which represents a relation type property in a Notion database.
+        The New-NotionRelationDatabaseProperty function makes the definition of a property (column) of the type "relation".
+        A relation of the type dual_property also appears in the other database.
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER DatabaseId
-        The ID of the related database.
+        The ID of the other database. A database can be piped in.
 
     .PARAMETER RelationType
-        The type of relation (single_property or dual_property).
+        single_property (default): only this database shows the relation. dual_property: both databases show it.
 
     .PARAMETER SyncedPropertyId
-        The ID of the synced property.
+        The ID of the matching property in the other database, for a relation that already exists.
 
     .PARAMETER SyncedPropertyName
-        The name of the synced property.
+        The name of the matching property in the other database, for a relation that already exists.
 
-    .EXAMPLE
-        PS C:\> New-NotionRelationDatabaseProperty -DatabaseId "123456" -RelationType single_property -SyncedPropertyId "prop_id" -SyncedPropertyName "Tasks"
-        Creates a new relation database property linking to the specified database with the given synced property details.
-
-    .EXAMPLE
-        PS C:\> New-NotionRelationDatabaseProperty -DatabaseId "123456" -RelationType dual_property -SyncedPropertyId "prop_id" -SyncedPropertyName "Related Projects"
-        Creates a new dual relation database property pointing to the specified database with the given synced property details.
+    .INPUTS
+        [notion_database]
 
     .OUTPUTS
         [notion_relation_database_property]
+
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId $tasksId | New-NotionRelationDatabaseProperty
+
+        Makes a relation to the piped database.
+
+    .EXAMPLE
+        New-NotionRelationDatabaseProperty -DatabaseId $tasksId -RelationType dual_property
+
+        Makes a relation that also appears in the other database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_relation_database_property])]
     param (
-        [Parameter(Position = 0, Mandatory = $true)]
-        [Alias("ID")]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true)]
+        [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
         [string]$DatabaseId,
 
-        [Parameter(Mandatory = $true)]
-        [ValidateSet("single_property", "dual_property")]
-        [notion_database_relation_type]$RelationType,
+        [Parameter()]
+        [notion_database_relation_type]$RelationType = [notion_database_relation_type]::single_property,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter()]
         [string]$SyncedPropertyId,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter()]
         [string]$SyncedPropertyName
     )
 
-    # Create a new relation database property with all required parameters
-    return [notion_relation_database_property]::new($DatabaseId, $RelationType, $SyncedPropertyId, $SyncedPropertyName)
+    process
+    {
+        [notion_relation_database_property]::new($DatabaseId, $RelationType, $SyncedPropertyId, $SyncedPropertyName)
+    }
 }

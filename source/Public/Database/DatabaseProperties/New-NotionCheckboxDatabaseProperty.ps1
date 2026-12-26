@@ -1,19 +1,25 @@
-function New-NotionCheckboxDatabaseProperty 
+function New-NotionCheckboxDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion checkbox database property.
+        Makes a database property for a checkbox.
 
     .DESCRIPTION
-        Creates a new instance of notion_checkbox_database_property which represents a checkbox type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionCheckboxDatabaseProperty
-        Creates a new checkbox database property with default settings.
+        The New-NotionCheckboxDatabaseProperty function makes the definition of a property (column) of the type "checkbox".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_checkbox_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionCheckboxDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_checkbox_database_property])]
     param ()

@@ -2,18 +2,24 @@ function New-NotionPhoneNumberDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion phone number database property.
+        Makes a database property for a phone number.
 
     .DESCRIPTION
-        Creates a new instance of notion_phone_number_database_property which represents a phone number type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionPhoneNumberDatabaseProperty
-        Creates a new phone number database property with default settings.
+        The New-NotionPhoneNumberDatabaseProperty function makes the definition of a property (column) of the type "phone_number".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_phone_number_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionPhoneNumberDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_phone_number_database_property])]
     param ()

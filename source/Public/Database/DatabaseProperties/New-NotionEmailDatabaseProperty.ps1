@@ -2,18 +2,24 @@ function New-NotionEmailDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion email database property.
+        Makes a database property for an email address.
 
     .DESCRIPTION
-        Creates a new instance of notion_email_database_property which represents an email type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionEmailDatabaseProperty
-        Creates a new email database property with default settings.
+        The New-NotionEmailDatabaseProperty function makes the definition of a property (column) of the type "email".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_email_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionEmailDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_email_database_property])]
     param ()

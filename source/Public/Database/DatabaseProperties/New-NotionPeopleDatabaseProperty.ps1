@@ -2,18 +2,24 @@ function New-NotionPeopleDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion people database property.
+        Makes a database property for people.
 
     .DESCRIPTION
-        Creates a new instance of notion_people_database_property which represents a people type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionPeopleDatabaseProperty
-        Creates a new people database property with default settings.
+        The New-NotionPeopleDatabaseProperty function makes the definition of a property (column) of the type "people".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_people_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionPeopleDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_people_database_property])]
     param ()

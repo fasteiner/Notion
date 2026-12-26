@@ -6,7 +6,6 @@
 @{
     UnitTest = @(
         'Add-NotionBlockToPage'
-        'Add-NotionDatabaseProperty'
         'Add-NotionHeaderToBlock'
         'Add-NotionLogToFile'
         'Disconnect-Notion'
@@ -14,7 +13,6 @@
         'Get-NotionBlockChildren'
         'Get-NotionPageProperty'
         'Invoke-NotionApiCall'
-        'New-NotionDatabasePropertyObject'
         'New-NotionFile'
         'New-NotionParent'
         'Remove-NotionBlock'
@@ -25,7 +23,6 @@
     Synopsis = @(
         'Get-NotionBlockChildren'
         'New-NotionBlock'
-        'New-NotionDatabasePropertyObject'
         'New-NotionImageBlock'
         'New-NotionLinkPreviewBlock'
     )
@@ -33,14 +30,12 @@
         'Add-NotionLogToFile'
         'Get-NotionBlockChildren'
         'New-NotionBlock'
-        'New-NotionDatabasePropertyObject'
         'New-NotionImageBlock'
         'New-NotionLinkPreviewBlock'
     )
     Example = @(
         'Get-NotionBlockChildren'
         'New-NotionBlock'
-        'New-NotionDatabasePropertyObject'
         'New-NotionImageBlock'
         'New-NotionLinkPreviewBlock'
         'New-NotionRichTextEquation'
@@ -50,7 +45,6 @@
         'Get-NotionBlockChildren'
         'Invoke-NotionApiCall'
         'New-NotionBlock'
-        'New-NotionDatabasePropertyObject'
         'New-NotionFile'
         'New-NotionFileBlock'
         'New-NotionImageBlock'
@@ -58,16 +52,13 @@
         'New-NotionTableBlock'
         'New-NotionToDoBlock'
     )
-    FileName = @(
-        'New-NotionDatabasePropertyObject'
-    )
+    FileName = @()
     ScriptAnalyzer = @{
         PSAvoidGlobalVars = @(
             'Add-NotionLogToFile'
         )
         PSAvoidTrailingWhitespace = @(
             'Add-NotionBlockToPage'
-            'Add-NotionDatabaseProperty'
             'Add-NotionHeaderToBlock'
             'Connect-Notion'
             'ConvertTo-NotionFormattedDateTime'

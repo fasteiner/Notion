@@ -2,18 +2,24 @@ function New-NotionRichTextDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion rich text database property.
+        Makes a database property for text.
 
     .DESCRIPTION
-        Creates a new instance of notion_rich_text_database_property which represents a rich text type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionRichTextDatabaseProperty
-        Creates a new rich text database property with default settings.
+        The New-NotionRichTextDatabaseProperty function makes the definition of a property (column) of the type "rich_text".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_rich_text_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionRichTextDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_rich_text_database_property])]
     param ()

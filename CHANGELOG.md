@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `New-NotionDatabaseProperty` and one command for each type of database property, for example
+  `New-NotionSelectDatabaseProperty`. They make the definitions for `New-NotionDatabase`,
+  `Update-NotionDatabase` and `Add-NotionDatabaseProperty`.
 - `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
@@ -58,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
+  and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.
 - `created_time` and `last_edited_time` of a database are in the format of Notion, not in that of the computer.
 - `Update-NotionPage`: the title is sent as a property, `-InTrash $false` brings a page back.
@@ -95,6 +100,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning.
 - Table cells with several texts and empty table cells are sent correctly.
+
+### Removed
+
+- **Breaking:** `New-NotionDatabasePropertyObject`, which was empty. Use `New-NotionDatabaseProperty`.
 
 ## [0.13.0] - 2025-09-25
 

@@ -2,18 +2,24 @@ function New-NotionDateDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion date database property.
+        Makes a database property for a date.
 
     .DESCRIPTION
-        Creates a new instance of notion_date_database_property which represents a date type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionDateDatabaseProperty
-        Creates a new date database property with default settings.
+        The New-NotionDateDatabaseProperty function makes the definition of a property (column) of the type "date".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_date_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionDateDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_date_database_property])]
     param ()

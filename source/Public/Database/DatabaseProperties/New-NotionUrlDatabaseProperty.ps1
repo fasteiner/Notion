@@ -2,18 +2,24 @@ function New-NotionUrlDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion URL database property.
+        Makes a database property for a URL.
 
     .DESCRIPTION
-        Creates a new instance of notion_url_database_property which represents a URL type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionUrlDatabaseProperty
-        Creates a new URL database property with default settings.
+        The New-NotionUrlDatabaseProperty function makes the definition of a property (column) of the type "url".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_url_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionUrlDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_url_database_property])]
     param ()

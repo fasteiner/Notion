@@ -2,56 +2,48 @@ function New-NotionRollupDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion rollup database property.
+        Makes a database property for a rollup.
 
     .DESCRIPTION
-        Creates a new instance of notion_rollup_database_property which represents a rollup type property in a Notion database.
+        The New-NotionRollupDatabaseProperty function makes the definition of a property (column) of the type "rollup".
+        It summarizes a property of the entries that a relation points to.
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER RelationPropertyName
-        The name of the relation property to rollup from.
+        The name of the relation property in the same database.
 
     .PARAMETER RollupPropertyName
-        The name of the property to rollup.
+        The name of the property in the related database that is summarized.
 
     .PARAMETER Function
-        The rollup function to apply (count, count_values, empty, not_empty, unique, show_unique, percent_empty, etc.).
-
-    .EXAMPLE
-        PS C:\> New-NotionRollupDatabaseProperty
-        Creates a new rollup database property with default settings.
-
-    .EXAMPLE
-        PS C:\> New-NotionRollupDatabaseProperty -RelationPropertyName "Tasks" -RollupPropertyName "Status" -Function "count"
-        Creates a new rollup database property that counts the Status values from the Tasks relation.
+        How the values are summarized, for example count, sum, average, max or show_original.
 
     .OUTPUTS
         [notion_rollup_database_property]
+
+    .EXAMPLE
+        New-NotionRollupDatabaseProperty -RelationPropertyName "Tasks" -RollupPropertyName "Hours" -Function sum
+
+        Makes a property that adds up the hours of all related tasks.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_rollup_database_property])]
     param (
-        [Parameter()]
+        [Parameter(Mandatory = $true, Position = 0)]
+        [ValidateNotNullOrEmpty()]
         [string]$RelationPropertyName,
 
-        [Parameter()]
+        [Parameter(Mandatory = $true, Position = 1)]
+        [ValidateNotNullOrEmpty()]
         [string]$RollupPropertyName,
 
-        [Parameter()]
-        [string]$Function
+        [Parameter(Mandatory = $true, Position = 2)]
+        [notion_rollup_function_type]$Function
     )
 
-    if ($PSBoundParameters.ContainsKey('RelationPropertyName') -and 
-        $PSBoundParameters.ContainsKey('RollupPropertyName') -and 
-        $PSBoundParameters.ContainsKey('Function'))
-    {
-        return [notion_rollup_database_property]::new($RelationPropertyName, $RollupPropertyName, $Function)
-    }
-    else
-    {
-        if ($PSBoundParameters.Count -ne 0)
-        {
-            Write-Warning "Some parameters were provided but not all required parameters are present. Returning default rollup property."
-        }
-        return [notion_rollup_database_property]::new()
-    }
+    return [notion_rollup_database_property]::new($RelationPropertyName, $RollupPropertyName, $Function)
 }

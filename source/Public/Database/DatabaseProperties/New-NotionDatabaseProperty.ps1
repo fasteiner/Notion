@@ -2,88 +2,90 @@ function New-NotionDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion database property of the specified type.
+        Makes a database property of any type.
 
     .DESCRIPTION
-        Creates a new instance of a Notion database property based on the specified type and parameters.
-        This function serves as a central factory for creating various types of database properties.
+        The New-NotionDatabaseProperty function makes the definition of a property (column) of the given type.
+        It calls the command of that type, for example New-NotionSelectDatabaseProperty for "select", and passes
+        the other parameters on. A parameter that the type does not know is an error.
+        Nothing is sent to Notion.
 
     .PARAMETER Type
-        The type of database property to create (checkbox, text, number, select, multi_select, date, people, files, url, email, phone_number, formula, relation, rollup, created_time, created_by, last_edited_time, last_edited_by, title, rich_text, status, unique_id, verification).
+        The type of the property, for example checkbox, number, select or relation.
 
     .PARAMETER Name
-        The name for select/multi_select/status options or rollup property name.
+        select, multi_select, status: the names of the options.
 
     .PARAMETER Color
-        The color for select/multi_select/status options.
+        select, multi_select, status: the color of the options.
 
     .PARAMETER Id
-        The ID for select/status options or database ID for relations.
+        select, multi_select, status: the ID of an option that already exists.
 
     .PARAMETER Expression
-        The formula expression for formula properties.
+        formula: the formula as it is written in Notion.
 
     .PARAMETER Format
-        The format type for number properties.
+        number: the format of the number, for example euro.
 
     .PARAMETER DatabaseId
-        The ID of the related database for relation properties.
+        relation: the ID of the other database.
 
     .PARAMETER RelationType
-        The type of relation (single_property or dual_property) for relation properties.
+        relation: single_property (default) or dual_property.
 
     .PARAMETER SyncedPropertyId
-        The ID of the synced property for relation properties.
+        relation: the ID of the matching property in the other database.
 
     .PARAMETER SyncedPropertyName
-        The name of the synced property for relation properties.
+        relation: the name of the matching property in the other database.
 
     .PARAMETER RelationPropertyName
-        The name of the relation property for rollup properties.
+        rollup: the name of the relation property in the same database.
 
     .PARAMETER RollupPropertyName
-        The name of the property to rollup for rollup properties.
+        rollup: the name of the property that is summarized.
 
     .PARAMETER Function
-        The rollup function to apply for rollup properties.
+        rollup: how the values are summarized, for example sum.
 
     .PARAMETER Prefix
-        The prefix for unique_id properties.
-
-    .EXAMPLE
-        PS C:\> New-NotionDatabaseProperty -Type checkbox
-        Creates a new checkbox database property.
-
-    .EXAMPLE
-        PS C:\> New-NotionDatabaseProperty -Type select -Name "Priority" -Color "red"
-        Creates a new select database property with a red "Priority" option.
-
-    .EXAMPLE
-        PS C:\> New-NotionDatabaseProperty -Type formula -Expression "prop(\"Status\") == \"Done\""
-        Creates a new formula database property with the specified expression.
-
-    .EXAMPLE
-        PS C:\> New-NotionDatabaseProperty -Type number -Format "euro"
-        Creates a new number database property with euro format.
-
-    .EXAMPLE
-        PS C:\> New-NotionDatabaseProperty -Type unique_id -Prefix "TASK-"
-        Creates a new unique ID database property with "TASK-" prefix.
+        unique_id: the text in front of the number.
 
     .OUTPUTS
-        [DatabasePropertiesBase] - Returns the appropriate database property type based on the Type parameter.
+        [DatabasePropertiesBase]
+        The property, an object of the class that belongs to the type.
+
+    .EXAMPLE
+        New-NotionDatabaseProperty -Type select -Name "Low", "High"
+
+        Makes a select property with two options.
+
+    .EXAMPLE
+        New-NotionDatabase -Parent $page -Title "Shopping" -Properties @{
+            Name  = New-NotionDatabaseProperty -Type title
+            Price = New-NotionDatabaseProperty -Type number -Format euro
+        }
+
+        Creates a database with two properties.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Passed on with PSBoundParameters.')]
     [CmdletBinding()]
     [OutputType([DatabasePropertiesBase])]
     param (
         [Parameter(Mandatory = $true, Position = 0)]
-        [notion_database_property_type]$Type,
+        [ValidateSet('checkbox', 'created_by', 'created_time', 'date', 'email', 'files', 'formula', 'last_edited_by', 'last_edited_time', 'multi_select', 'number', 'people', 'phone_number', 'relation', 'rich_text', 'rollup', 'select', 'status', 'title', 'unique_id', 'url')]
+        [string]$Type,
 
         [Parameter()]
-        [string]$Name,
+        [string[]]$Name,
 
         [Parameter()]
-        [notion_color]$Color = [notion_color]::default,
+        [notion_property_color]$Color,
 
         [Parameter()]
         [string]$Id,
@@ -98,7 +100,6 @@ function New-NotionDatabaseProperty
         [string]$DatabaseId,
 
         [Parameter()]
-        [ValidateSet("single_property", "dual_property")]
         [notion_database_relation_type]$RelationType,
 
         [Parameter()]
@@ -114,188 +115,34 @@ function New-NotionDatabaseProperty
         [string]$RollupPropertyName,
 
         [Parameter()]
-        [string]$Function,
+        [notion_rollup_function_type]$Function,
 
         [Parameter()]
         [string]$Prefix
     )
 
-    switch ($Type)
+    # multi_select: New-NotionMultiSelectDatabaseProperty
+    $noun = -join ($Type.Split('_').ForEach({ $_.Substring(0, 1).ToUpper() + $_.Substring(1) }))
+    $command = Get-Command -Name "New-Notion$($noun)DatabaseProperty" -CommandType Function
+    $null = $PSBoundParameters.Remove('Type')
+    foreach ($parameter in $PSBoundParameters.Keys)
     {
-        'checkbox'
+        if (-not $command.Parameters.ContainsKey($parameter))
         {
-            return New-NotionCheckboxDatabaseProperty
-        }
-        'text'
-        {
-            return New-NotionRichTextDatabaseProperty
-        }
-        'rich_text'
-        {
-            return New-NotionRichTextDatabaseProperty
-        }
-        'number'
-        {
-            if ($PSBoundParameters.ContainsKey('Format'))
-            {
-                return New-NotionNumberDatabaseProperty -Format $Format
-            }
-            else
-            {
-                return New-NotionNumberDatabaseProperty
-            }
-        }
-        'select'
-        {
-            $selectParams = @{}
-            if ($PSBoundParameters.ContainsKey('Color'))
-            {
-                $selectParams['Color'] = $Color 
-            }
-            if ($PSBoundParameters.ContainsKey('Id'))
-            {
-                $selectParams['Id'] = $Id 
-            }
-            if ($PSBoundParameters.ContainsKey('Name'))
-            {
-                $selectParams['Name'] = $Name 
-            }
-            return New-NotionSelectDatabaseProperty @selectParams
-        }
-        'multi_select'
-        {
-            if ($PSBoundParameters.ContainsKey('Name'))
-            {
-                $multiSelectParams = @{}
-                if ($PSBoundParameters.ContainsKey('Color'))
-                {
-                    $multiSelectParams['Color'] = $Color 
-                }
-                $multiSelectParams['Name'] = $Name
-                return New-NotionMultiSelectDatabaseProperty @multiSelectParams
-            }
-            else
-            {
-                return New-NotionMultiSelectDatabaseProperty
-            }
-        }
-        'status'
-        {
-            $statusParams = @{}
-            if ($PSBoundParameters.ContainsKey('Color'))
-            {
-                $statusParams['Color'] = $Color 
-            }
-            if ($PSBoundParameters.ContainsKey('Id'))
-            {
-                $statusParams['Id'] = $Id 
-            }
-            if ($PSBoundParameters.ContainsKey('Name'))
-            {
-                $statusParams['Name'] = $Name 
-            }
-            return New-NotionStatusDatabaseProperty @statusParams
-        }
-        'date'
-        {
-            return New-NotionDateDatabaseProperty
-        }
-        'people'
-        {
-            return New-NotionPeopleDatabaseProperty
-        }
-        'files'
-        {
-            return New-NotionFilesDatabaseProperty
-        }
-        'url'
-        {
-            return New-NotionUrlDatabaseProperty
-        }
-        'email'
-        {
-            return New-NotionEmailDatabaseProperty
-        }
-        'phone_number'
-        {
-            return New-NotionPhoneNumberDatabaseProperty
-        }
-        'formula'
-        {
-            if ($PSBoundParameters.ContainsKey('Expression'))
-            {
-                return New-NotionFormulaDatabaseProperty -Expression $Expression
-            }
-            else
-            {
-                return New-NotionFormulaDatabaseProperty
-            }
-        }
-        'relation'
-        {
-            if ($PSBoundParameters.ContainsKey('DatabaseId') -and 
-                $PSBoundParameters.ContainsKey('RelationType') -and 
-                $PSBoundParameters.ContainsKey('SyncedPropertyId') -and 
-                $PSBoundParameters.ContainsKey('SyncedPropertyName'))
-            {
-                return New-NotionRelationDatabaseProperty -DatabaseId $DatabaseId -RelationType $RelationType -SyncedPropertyId $SyncedPropertyId -SyncedPropertyName $SyncedPropertyName
-            }
-            else
-            {
-                throw "Relation properties require DatabaseId, RelationType, SyncedPropertyId, and SyncedPropertyName parameters."
-            }
-        }
-        'rollup'
-        {
-            if ($PSBoundParameters.ContainsKey('RelationPropertyName') -and 
-                $PSBoundParameters.ContainsKey('RollupPropertyName') -and 
-                $PSBoundParameters.ContainsKey('Function'))
-            {
-                return New-NotionRollupDatabaseProperty -RelationPropertyName $RelationPropertyName -RollupPropertyName $RollupPropertyName -Function $Function
-            }
-            else
-            {
-                return New-NotionRollupDatabaseProperty
-            }
-        }
-        'created_time'
-        {
-            return New-NotionCreatedTimeDatabaseProperty
-        }
-        'created_by'
-        {
-            return New-NotionCreatedByDatabaseProperty
-        }
-        'last_edited_time'
-        {
-            return New-NotionLastEditedTimeDatabaseProperty
-        }
-        'last_edited_by'
-        {
-            return New-NotionLastEditedByDatabaseProperty
-        }
-        'title'
-        {
-            return New-NotionTitleDatabaseProperty
-        }
-        'unique_id'
-        {
-            if ($PSBoundParameters.ContainsKey('Prefix'))
-            {
-                return New-NotionUniqueIdDatabaseProperty -Prefix $Prefix
-            }
-            else
-            {
-                return New-NotionUniqueIdDatabaseProperty
-            }
-        }
-        'verification'
-        {
-            return New-NotionVerificationDatabaseProperty
-        }
-        default
-        {
-            throw "Unknown database property type: $Type"
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("A property of the type '$Type' has no parameter -$parameter."),
+                    'ParameterDoesNotFitType', [System.Management.Automation.ErrorCategory]::InvalidArgument, $parameter))
         }
     }
+    foreach ($parameter in $command.Parameters.Values)
+    {
+        # Without this, PowerShell would ask for the value and a script would wait forever
+        if ($parameter.Attributes.Mandatory -contains $true -and -not $PSBoundParameters.ContainsKey($parameter.Name))
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("A property of the type '$Type' needs -$($parameter.Name)."),
+                    'ParameterMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
+        }
+    }
+    & $command @PSBoundParameters
 }

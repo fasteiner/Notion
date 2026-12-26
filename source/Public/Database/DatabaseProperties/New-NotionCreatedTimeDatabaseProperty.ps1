@@ -2,18 +2,24 @@ function New-NotionCreatedTimeDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion created time database property.
+        Makes a database property for the time the entry was created.
 
     .DESCRIPTION
-        Creates a new instance of notion_created_time_database_property which represents a created time type property in a Notion database.
-
-    .EXAMPLE
-        PS C:\> New-NotionCreatedTimeDatabaseProperty
-        Creates a new created time database property with default settings.
+        The New-NotionCreatedTimeDatabaseProperty function makes the definition of a property (column) of the type "created_time".
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .OUTPUTS
         [notion_created_time_database_property]
+
+    .EXAMPLE
+        Add-NotionDatabaseProperty -DatabaseId $id -PropertyName "My property" -Property (New-NotionCreatedTimeDatabaseProperty)
+
+        Adds the property to a database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_created_time_database_property])]
     param ()

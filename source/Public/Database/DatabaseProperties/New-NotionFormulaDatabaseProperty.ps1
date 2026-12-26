@@ -2,38 +2,35 @@ function New-NotionFormulaDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion formula database property.
+        Makes a database property for a formula.
 
     .DESCRIPTION
-        Creates a new instance of notion_formula_database_property which represents a formula type property in a Notion database.
+        The New-NotionFormulaDatabaseProperty function makes the definition of a property (column) of the type "formula".
+        Notion calculates its value for every entry.
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER Expression
-        The formula expression to be used in the property.
-
-    .EXAMPLE
-        PS C:\> New-NotionFormulaDatabaseProperty
-        Creates a new formula database property with default settings.
-
-    .EXAMPLE
-        PS C:\> New-NotionFormulaDatabaseProperty -Expression "prop(\"Status\") == \"Done\""
-        Creates a new formula database property with the specified formula expression.
+        The formula as it is written in Notion.
 
     .OUTPUTS
         [notion_formula_database_property]
+
+    .EXAMPLE
+        New-NotionFormulaDatabaseProperty -Expression 'prop("Price") * 2'
+
+        Makes a property that shows twice the price. Single quotes keep the double quotes of the formula.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_formula_database_property])]
     param (
-        [Parameter()]
+        [Parameter(Mandatory = $true, Position = 0)]
+        [ValidateNotNullOrEmpty()]
         [string]$Expression
     )
 
-    if ($PSBoundParameters.ContainsKey('Expression'))
-    {
-        return [notion_formula_database_property]::new($Expression)
-    }
-    else
-    {
-        return [notion_formula_database_property]::new()
-    }
+    return [notion_formula_database_property]::new($Expression)
 }

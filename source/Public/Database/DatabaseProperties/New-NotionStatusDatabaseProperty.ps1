@@ -2,72 +2,80 @@ function New-NotionStatusDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion status database property.
+        Makes a database property for a status.
 
     .DESCRIPTION
-        Creates a new instance of notion_status_database_property which represents a status type property in a Notion database.
-
-    .PARAMETER Color
-        The color for the initial status option (if Name is provided).
-
-    .PARAMETER Id
-        The ID for the initial status option (if Name is provided).
+        The New-NotionStatusDatabaseProperty function makes the definition of a property (column) of the type "status"
+        with its options. Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
+        Without options, Notion uses "Not started", "In progress" and "Done".
 
     .PARAMETER Name
-        The name of the initial status option to add to the status property.
+        The names of the options. Names or objects with Name, Color and Id can be piped in, they become the
+        options of one property.
 
-    .EXAMPLE
-        PS C:\> New-NotionStatusDatabaseProperty
-        Creates a new status database property with no initial options.
+    .PARAMETER Color
+        The color of the options: default, gray, brown, orange, yellow, green, blue, purple, pink or red.
 
-    .EXAMPLE
-        PS C:\> New-NotionStatusDatabaseProperty -Name "Not Started"
-        Creates a new status database property with one initial status named "Not Started".
+    .PARAMETER Id
+        The ID of an option that already exists in Notion. Only with a single name.
 
-    .EXAMPLE
-        PS C:\> New-NotionStatusDatabaseProperty -Color "red" -Name "Blocked"
-        Creates a new status database property with one red-colored status named "Blocked".
-
-    .EXAMPLE
-        PS C:\> New-NotionStatusDatabaseProperty -Color "green" -Id "completed" -Name "Completed"
-        Creates a new status database property with a green status having specific ID and name.
+    .INPUTS
+        [string], or objects with the properties Name, Color and Id
 
     .OUTPUTS
         [notion_status_database_property]
+
+    .EXAMPLE
+        New-NotionStatusDatabaseProperty -Name "Open", "Closed"
+
+        Makes a property with two options.
+
+    .EXAMPLE
+        [pscustomobject]@{ Name = "Low"; Color = "green" }, [pscustomobject]@{ Name = "High"; Color = "red" } | New-NotionStatusDatabaseProperty
+
+        Makes a property with two options in different colors.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_status_database_property])]
     param (
-        [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [notion_color]$Color = [notion_color]::default,
+        [Parameter(Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
+        [string[]]$Name,
 
         [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [string]$Id,
+        [notion_property_color]$Color = [notion_property_color]::default,
 
         [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [string]$Name
+        [string]$Id
     )
+
+    begin
+    {
+        $property = [notion_status_database_property]::new()
+    }
     process
     {
-        if ($PSBoundParameters.ContainsKey('Name'))
+        if ($Id -and @($Name).Count -ne 1)
         {
-            if ($PSBoundParameters.ContainsKey('Id'))
-            {
-                return [notion_status_database_property]::new($Color, $Id, $Name)
-            }
-            elseif ($PSBoundParameters.ContainsKey('Color'))
-            {
-                return [notion_status_database_property]::new($Color, $Name)
-            }
-            # Can't happen due to default value
-            # else
-            # {
-            #     return [notion_status_database_property]::new($Name)
-            # }
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
+                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
         }
-        else
+        # The color as a text: between two enums PowerShell converts by number, not by name
+        $options = foreach ($item in $Name)
         {
-            return [notion_status_database_property]::new()
+            [notion_status]::ConvertFromObject(@{ name = $item; color = "$Color"; id = $Id ? $Id : $null })
         }
+        if ($options)
+        {
+            $property.status.options += $options
+        }
+    }
+    end
+    {
+        $property
     }
 }

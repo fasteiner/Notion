@@ -2,71 +2,79 @@ function New-NotionSelectDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion select database property.
+        Makes a database property for one of several options.
 
     .DESCRIPTION
-        Creates a new instance of notion_select_database_property which represents a select type property in a Notion database.
-
-    .PARAMETER Color
-        The color for the initial option (if Name is provided).
-
-    .PARAMETER Id
-        The ID for the initial option (if Name is provided).
+        The New-NotionSelectDatabaseProperty function makes the definition of a property (column) of the type "select"
+        with its options. Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER Name
-        The name of the initial option to add to the select property.
+        The names of the options. Names or objects with Name, Color and Id can be piped in, they become the
+        options of one property.
 
-    .EXAMPLE
-        PS C:\> New-NotionSelectDatabaseProperty
-        Creates a new select database property with no initial options.
+    .PARAMETER Color
+        The color of the options: default, gray, brown, orange, yellow, green, blue, purple, pink or red.
 
-    .EXAMPLE
-        PS C:\> New-NotionSelectDatabaseProperty -Name "Option 1"
-        Creates a new select database property with one initial option named "Option 1".
+    .PARAMETER Id
+        The ID of an option that already exists in Notion. Only with a single name.
 
-    .EXAMPLE
-        PS C:\> New-NotionSelectDatabaseProperty -Color "blue" -Name "Priority"
-        Creates a new select database property with one blue-colored option named "Priority".
-
-    .EXAMPLE
-        PS C:\> New-NotionSelectDatabaseProperty -Color "red" -Id "high-priority" -Name "High Priority"
-        Creates a new select database property with a red option having specific ID and name.
+    .INPUTS
+        [string], or objects with the properties Name, Color and Id
 
     .OUTPUTS
         [notion_select_database_property]
+
+    .EXAMPLE
+        New-NotionSelectDatabaseProperty -Name "Open", "Closed"
+
+        Makes a property with two options.
+
+    .EXAMPLE
+        [pscustomobject]@{ Name = "Low"; Color = "green" }, [pscustomobject]@{ Name = "High"; Color = "red" } | New-NotionSelectDatabaseProperty
+
+        Makes a property with two options in different colors.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_select_database_property])]
     param (
-        [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [notion_color]$Color = [notion_color]::default,
+        [Parameter(Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
+        [string[]]$Name,
 
         [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [string]$Id,
+        [notion_property_color]$Color = [notion_property_color]::default,
 
         [Parameter(ValueFromPipelineByPropertyName = $true)]
-        [string]$Name
+        [string]$Id
     )
-    process{
-        if ($PSBoundParameters.ContainsKey('Name'))
+
+    begin
+    {
+        $property = [notion_select_database_property]::new()
+    }
+    process
+    {
+        if ($Id -and @($Name).Count -ne 1)
         {
-            if ($PSBoundParameters.ContainsKey('Id'))
-            {
-                return [notion_select_database_property]::new($Color, $Id, $Name)
-            }
-            elseif ($PSBoundParameters.ContainsKey('Color'))
-            {
-                return [notion_select_database_property]::new($Color, $Name)
-            }
-            # Can't happen because Color has a default value
-            # else
-            # {
-            #     return [notion_select_database_property]::new($Name)
-            # }
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
+                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
         }
-        else
+        # The color as a text: between two enums PowerShell converts by number, not by name
+        $options = foreach ($item in $Name)
         {
-            return [notion_select_database_property]::new()
+            [notion_select]::ConvertFromObject(@{ name = $item; color = "$Color"; id = $Id ? $Id : $null })
         }
+        if ($options)
+        {
+            $property.select.options += $options
+        }
+    }
+    end
+    {
+        $property
     }
 }

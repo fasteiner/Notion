@@ -2,48 +2,79 @@ function New-NotionMultiSelectDatabaseProperty
 {
     <#
     .SYNOPSIS
-        Creates a new Notion multi-select database property.
+        Makes a database property for any of several options.
 
     .DESCRIPTION
-        Creates a new instance of notion_multi_select_database_property which represents a multi-select type property in a Notion database.
-
-    .PARAMETER Color
-        The color for the initial option (if Name is provided).
+        The New-NotionMultiSelectDatabaseProperty function makes the definition of a property (column) of the type "multi_select"
+        with its options. Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
 
     .PARAMETER Name
-        The name of the initial option to add to the multi-select property.
+        The names of the options. Names or objects with Name, Color and Id can be piped in, they become the
+        options of one property.
 
-    .EXAMPLE
-        PS C:\> New-NotionMultiSelectDatabaseProperty
-        Creates a new multi-select database property with no initial options.
+    .PARAMETER Color
+        The color of the options: default, gray, brown, orange, yellow, green, blue, purple, pink or red.
 
-    .EXAMPLE
-        PS C:\> New-NotionMultiSelectDatabaseProperty -Name "Option 1"
-        Creates a new multi-select database property with one initial option named "Option 1".
+    .PARAMETER Id
+        The ID of an option that already exists in Notion. Only with a single name.
 
-    .EXAMPLE
-        PS C:\> New-NotionMultiSelectDatabaseProperty -Color "blue" -Name "Priority"
-        Creates a new multi-select database property with one blue-colored option named "Priority".
+    .INPUTS
+        [string], or objects with the properties Name, Color and Id
 
     .OUTPUTS
         [notion_multi_select_database_property]
+
+    .EXAMPLE
+        New-NotionMultiSelectDatabaseProperty -Name "Open", "Closed"
+
+        Makes a property with two options.
+
+    .EXAMPLE
+        [pscustomobject]@{ Name = "Low"; Color = "green" }, [pscustomobject]@{ Name = "High"; Color = "red" } | New-NotionMultiSelectDatabaseProperty
+
+        Makes a property with two options in different colors.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
     [CmdletBinding()]
     [OutputType([notion_multi_select_database_property])]
     param (
-        [Parameter(ValueFromPipelineByPropertyName=$true)]
-        $Color = [notion_property_color]::default,
+        [Parameter(Position = 0, ValueFromPipeline = $true, ValueFromPipelineByPropertyName = $true)]
+        [string[]]$Name,
 
-        [Parameter(Mandatory=$true, Position = 0, ValueFromPipeline=$true, ValueFromPipelineByPropertyName=$true)]
-        [string]$Name
+        [Parameter(ValueFromPipelineByPropertyName = $true)]
+        [notion_property_color]$Color = [notion_property_color]::default,
+
+        [Parameter(ValueFromPipelineByPropertyName = $true)]
+        [string]$Id
     )
-    begin{
-        $multiSelectProperty = [notion_multi_select_database_property]::new()
+
+    begin
+    {
+        $property = [notion_multi_select_database_property]::new()
     }
-    process{
-        $multiSelectProperty.add($Name, $Color)
+    process
+    {
+        if ($Id -and @($Name).Count -ne 1)
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-Id belongs to one option and needs exactly one name."),
+                    'IdNeedsOneName', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
+        }
+        # The color as a text: between two enums PowerShell converts by number, not by name
+        $options = foreach ($item in $Name)
+        {
+            [notion_multi_select_item]::ConvertFromObject(@{ name = $item; color = "$Color"; id = $Id ? $Id : $null })
+        }
+        if ($options)
+        {
+            $property.multi_select.options += $options
+        }
     }
-    end{
-        return $multiSelectProperty
+    end
+    {
+        $property
     }
 }
