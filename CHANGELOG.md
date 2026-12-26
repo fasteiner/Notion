@@ -167,6 +167,9 @@ script may have to change.
   sends more in several requests; if one fails, an error says what was added.
 - A block with an unknown type, a code block in one of 18 missing languages, or a mention of a date no longer makes a whole
   page unreadable.
+- A page value, a rich text, a block or a database property whose content is in a field with a wrong name is an error, for
+  example `@{ type = "number"; value = 5 }`. Nothing is sent, so what is in Notion stays. `$null` under the right name still
+  clears a value.
 - `Update-NotionBlock` works for image, video, PDF and file blocks, and clears a caption that was emptied. Image, PDF and video
   blocks and callout icons with a file that has a name can be sent.
 - Children, missing colors and callout icons are no longer lost when text blocks are read.

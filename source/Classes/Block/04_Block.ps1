@@ -226,6 +226,12 @@ class notion_block
         {
             try
             {
+                # @{ type = "divider" } is a whole block, but content in a wrong field would be lost
+                $kind = [string]$Value.type
+                if ($null -eq $Value.$kind)
+                {
+                    Assert-NotionField -Value $Value -Name $kind -Known "object", "parent", "children", "has_children", "created_time", "created_by", "last_edited_time", "last_edited_by", "archived", "in_trash", "request_id"
+                }
                 $block = $class::ConvertFromObject($Value)
             }
             catch

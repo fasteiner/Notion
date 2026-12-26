@@ -56,6 +56,7 @@ class PagePropertiesBase
         if (-not $Value.type)
         {
             $kind = [PagePropertiesBase]::GetTypeFromKey($Value)
+            Assert-NotionField -Value $Value -Name $kind
             $Value = @{ id = $Value.id; type = $kind; $kind = $Value.$kind }
         }
         $property = $null
@@ -64,6 +65,12 @@ class PagePropertiesBase
         {
             try
             {
+                # Without this, a wrong name such as @{ type = "number"; value = 5 } would clear the value in Notion
+                $kind = ([string]$Value.type).ToLowerInvariant()
+                if ($null -eq $Value.$kind)
+                {
+                    Assert-NotionField -Value $Value -Name $kind
+                }
                 $property = $class::ConvertFromObject($Value)
             }
             catch
