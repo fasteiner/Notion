@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
 - Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
   with `original_type` and `raw`.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
@@ -37,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
   (`person_email` is gone), what the API tells about a bot in `bot`.
 - **Breaking:** the entries of a rollup array are page properties, not raw objects.
+- **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
+  (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
+  `tests/QA/known-gaps.psd1`.
 
 ### Fixed
 
@@ -67,6 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
 - `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning.
 - Table cells with several texts and empty table cells are sent correctly.
+
+### Changed
+
+- Code blocks store the language in lower case, as the API requires it.
+
+### Fixed
+
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 
 ## [0.13.0] - 2025-09-25
 
