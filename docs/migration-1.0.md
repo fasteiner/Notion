@@ -41,6 +41,8 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | Empty numbers were `0`, empty texts `""`. | Empty values are `$null`. |
 | All-day dates became a time in UTC. | They stay a date. |
 | Unknown types were lost. | They are returned as `notion_unsupported_…` with the original data. |
+| `New-NotionTableRowBlock -CellData @(@($bold, $plain), "c")` created three cells. | It creates two, the first one with two texts. `$null` and `""` are an empty cell, other content that is no text throws. |
+| Dates and decimal numbers in a text had the format of the computer. | The text is the same everywhere: `1.5`, `2026-12-26`, `2026-12-26 17:05`. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
 
 ## Changed classes
@@ -51,6 +53,10 @@ Only important for scripts that use the classes directly.
 |---|---|
 | `$block.children` after `addChild()` was a hashtable. | It is a `notion_block`, in the field of the type if there is one, for example `$block.paragraph.children`. |
 | `created_by` and `last_edited_by` of a block were empty users. | They are `$null` if Notion does not return them. |
+| A new block had the current time in `created_time` and `last_edited_time`. | Both are empty until Notion sends them. |
+| `[notion_block]::ConvertFromObject()` took input that is not a block, or has an unknown type and no id. | It throws. |
+| `$block.quote`, `to_do`, `toggle` and the list items of a new block were `$null`. | They are empty objects, ready for text and children. |
+| `$block.callout.icon` was a `[notion_emoji]`. | It is a `[notion_icon]`: an emoji, a file or an external image. |
 | `column_list` was an array, `column` a hashtable. | Both are objects with a list `children`. |
 | The link of a rich text was a string. | It is an object with `url`. |
 | The type of an icon was a `[notion_icon_type]`. | It is a string. The enum is gone. |
@@ -66,3 +72,6 @@ Only important for scripts that use the classes directly.
 | The `type` of a property was an enum. | It is a text. `$property.type -eq 'title'` still works. |
 | Wrong input for a property wrote an error and was sent partly. | It throws, or the command writes an error, and nothing is sent. |
 | An option without a color had the color `default`. | `color` is `$null`, and Notion keeps the color. |
+| The date of a mention had `[DateTime]` for `start` and `end`. | It is the same object as in a date property, with text. |
+| `[rich_text]::ConvertFromObject()` returned `$null` for an object without a type. | It throws. |
+| `[rich_text]::ConvertFromMarkdown()` created text that Notion refused. | It is removed. |

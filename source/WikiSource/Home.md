@@ -269,7 +269,6 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[rich_text_mention_database]`
 - `[rich_text_mention_database_structure]`
 - `[rich_text_mention_date]`
-- `[rich_text_mention_date_structure]`
 - `[rich_text_mention_link_preview]`
 - `[rich_text_mention_page]`
 - `[rich_text_mention_page_structure]`
