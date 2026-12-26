@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
+### Changed
+
+- **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
+  Linux, Windows and macOS, and exactly the package that was built is published. The job with the
+  Gallery key installs nothing.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
+  with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
+  and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
+  tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+
+### Fixed
+
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

@@ -46,14 +46,34 @@ InModuleScope -ModuleName $global:moduleName {
                 $dbProperties = [notion_databaseproperties]::new()
                 $invalidValue = "InvalidString"
             
-                { $ErrorActionPreference = "Stop" ; $dbProperties.Add("testKey", $invalidValue) } | Should -Throw
+                $before = $global:ErrorActionPreference
+                try
+                {
+                    # A class of the module reads the global preference, not the one of this file.
+                    $global:ErrorActionPreference = 'Stop'
+                    { $dbProperties.Add("testKey", $invalidValue) } | Should -Throw
+                }
+                finally
+                {
+                    $global:ErrorActionPreference = $before
+                }
             }
         
             It "Should not allow null values" {
                 $dbProperties = [notion_databaseproperties]::new()
             
                 { $dbProperties.Add("testKey", $null) } | Should -Not -Throw
-                { $ErrorActionPreference = "Stop"; $dbProperties.Add("testKey", $null) } | Should -Throw
+                $before = $global:ErrorActionPreference
+                try
+                {
+                    # A class of the module reads the global preference, not the one of this file.
+                    $global:ErrorActionPreference = 'Stop'
+                    { $dbProperties.Add("testKey", $null) } | Should -Throw
+                }
+                finally
+                {
+                    $global:ErrorActionPreference = $before
+                }
                 $dbProperties["testKey"] | Should -Be $null
             }
         }
