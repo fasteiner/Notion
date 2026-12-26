@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`New-NotionIcon`** creates an icon from Notion's own icon set, with name and color.
 - Custom emojis and Notion's own icons are kept when a page or database is read. An icon of a
   type the module does not know yet is returned as `notion_unsupported_icon` with the original data.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
 
