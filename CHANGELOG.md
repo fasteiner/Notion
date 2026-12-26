@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
-- **Build:** GitHub Actions and build modules are pinned to fixed versions. The project page is built
+- **Build:** GitHub Actions and all build modules, also those the build modules need, are pinned to
+  fixed versions. The project page is built
   by `.build/New-ProjectPage.ps1` instead of two foreign actions.
 - **Version:** the next release is 1.0.0.
 - **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
