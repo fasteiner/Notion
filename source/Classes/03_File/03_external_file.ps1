@@ -11,7 +11,6 @@ class notion_external_file_structure
 
     static [notion_external_file_structure] ConvertFromObject($Value)
     {        
-        Write-Verbose "[notion_external_file_structure]::ConvertFromObject($($Value | ConvertTo-Json))"
         return [notion_external_file_structure]::new($Value.url)
     }
 }
@@ -36,7 +35,6 @@ class notion_external_file : notion_file
 
     notion_external_file([string]$name, $caption, [string]$url):base("external", $name, $caption)
     {
-        Write-Verbose "[notion_external_file]::new($name, $($caption | ConvertTo-Json -Depth 5 -EnumsAsStrings), $url)"
         $this.external = [notion_external_file_structure]::new($url)
     }
 
@@ -55,14 +53,12 @@ class notion_external_file : notion_file
         }
         if ($value -is [string])
         {
-            Write-Verbose "[notion_external_file]::ConvertFromObject() - Value is a string, creating new notion_external_file with URL: $Value"
             return [notion_external_file]::new($Value)
         }
         if (-not $value.external)
         {
             throw [System.ArgumentException]::new("The value has no property 'external' and cannot become an external file.")
         }
-        Write-Verbose "[notion_external_file]::ConvertFromObject($($Value | ConvertTo-Json))"
         $notionFileOb = [notion_external_file]::new()
         $notionFileOb.external = [notion_external_file_structure]::ConvertFromObject($Value.external)
         $notionFileOb.type = $Value.type

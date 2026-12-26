@@ -38,6 +38,12 @@ Describe 'Set-NotionPageMarkdown' {
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
     }
 
+    It 'Should change nothing with -Clear:$false and say why' {
+        { Set-NotionPageMarkdown -PageId 'p1' -Clear:$false -Confirm:$false -ErrorAction Stop } | Should -Throw '*-Clear*'
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
     It 'Should empty a page when told so' {
         $null = Set-NotionPageMarkdown -PageId 'p1' -Clear -Confirm:$false
 

@@ -65,6 +65,16 @@ function Set-NotionPageMarkdown
 
     process
     {
+        if ($PSCmdlet.ParameterSetName -eq "Clear" -and -not $Clear)
+        {
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("No page was changed: -Clear is false and there is no new content. Use -Markdown, -Path or -Clear."),
+                    "NoNewContent",
+                    [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                    $PageId
+                ))
+            return
+        }
         $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
         if ($PSCmdlet.ShouldProcess($PageId, $action))
