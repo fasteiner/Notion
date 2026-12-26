@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
 - `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
 - `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
+- **Query a database:** `Get-NotionDatabaseEntry` returns the entries of a database, with `-Filter`, `-Sort`, `-Property` and `-First` (#82).
+- **Filters and sorts:** `New-NotionFilter` and `New-NotionSort` create the new classes `notion_property_filter`, `notion_compound_filter` and `notion_sort`; a hashtable in the format of the API works too (#82).
+- **Search:** `Search-Notion` finds pages and databases by title (#43).
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - Database properties have a `description`, and so do the options of select, multi-select and status properties.
 - Status properties have `default_option`, and their options tell the `group`. `addOption()` adds an option with all fields.
@@ -92,6 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
 - **Breaking:** Template mentions are created from `today`, `now` or `me`. Every other value throws.
 - `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
+- **Breaking:** `ConvertTo-NotionObject` throws for a value that is no Notion object (text, a number,
+  a hashtable without `object` and `id`) and for an error answer of Notion.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -188,6 +193,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 - Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
 - `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text.
+- Code blocks store the language in lower case, as the API requires it.
+- **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
+  cannot be read is returned as `notion_unsupported_object` with the original data, and a "template"
+  no longer ends the conversion. `$null` returns nothing, an object that is converted already comes
+  back as the same instance, and the command writes nothing to the console.
+- Comments can be read: `rich_text` of `notion_comment` is a list.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.

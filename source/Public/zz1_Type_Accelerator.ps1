@@ -92,6 +92,7 @@ $ExportableTypes = @(
     [notion_text_block_structure]
     [notion_unique_id]
     [notion_unsupported_block]
+    [notion_unsupported_object]
     [notion_user]
     [notion_verification]
     [notion_video_block]
@@ -121,6 +122,12 @@ $ExportableTypes = @(
 
     # Database
     [notion_database]
+
+    # Filters and sorts of a database query
+    [notion_filter]
+    [notion_property_filter]
+    [notion_compound_filter]
+    [notion_sort]
     
     # DatabaseProperties
     [notion_databaseproperties]
