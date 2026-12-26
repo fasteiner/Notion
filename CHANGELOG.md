@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `Move-NotionPage` moves a page below another page or into the data source of a database (#83)
+- `Move-NotionPage` moves a page below another page (#83)
 
 ## [0.13.0] - 2025-09-25
 

@@ -21,29 +21,8 @@ Describe 'Move-NotionPage' {
         $page.parent.page_id | Should -Be 'new'
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
             $uri -eq '/pages/p1/move' -and $method -eq 'POST' -and $body.parent.Count -eq 2 -and
-            $body.parent.type -eq 'page_id' -and $body.parent.page_id -eq 'new' -and
-            -not $body.ContainsKey('missing_properties')
+            $body.parent.type -eq 'page_id' -and $body.parent.page_id -eq 'new' -and $body.Count -eq 1
         }
-    }
-
-    It 'Should move a page into a data source' {
-        $null = Move-NotionPage -PageId 'p1' -DataSourceId 'ds'
-
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
-            $body.parent.Count -eq 2 -and $body.parent.type -eq 'data_source_id' -and
-            $body.parent.data_source_id -eq 'ds' -and -not $body.ContainsKey('missing_properties')
-        }
-    }
-
-    It 'Should not add missing properties when told so' {
-        $null = Move-NotionPage -PageId 'p1' -DataSourceId 'ds' -OmitMissingProperties
-
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -ParameterFilter { $body.missing_properties -eq 'omit' }
-    }
-
-    It 'Should refuse two parents' {
-        { Move-NotionPage -PageId 'p1' -ParentPageId 'a' -DataSourceId 'b' } | Should -Throw '*Parameter set*'
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
     }
 
     It 'Should take ids and pages from the pipeline' {
