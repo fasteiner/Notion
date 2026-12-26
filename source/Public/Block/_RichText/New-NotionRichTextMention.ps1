@@ -18,15 +18,14 @@ function New-NotionRichTextMention
         The id of the database to mention.
 
     .PARAMETER Date
-        The day or the moment to mention. A text is sent as it is, for example "2026-12-26" for a day.
-        A [datetime] at midnight without a time zone is a day.
+        The day or the moment to mention: a text such as "2026-12-26" for a day, or a [datetime] for a moment.
 
     .PARAMETER EndDate
         The end of a period that starts with -Date.
 
     .PARAMETER TimeZone
-        The IANA time zone of -Date and -EndDate, for example Europe/Vienna. Both must then have a time and no offset;
-        a [datetime] is sent with the time it shows.
+        The IANA time zone of -Date and -EndDate, for example Europe/Vienna. Both are then
+        the local time there, without an offset; a [datetime] is sent with the time it shows.
 
     .PARAMETER Annotations
         The format of the mention, see New-NotionRichTextAnnotation.
@@ -88,10 +87,15 @@ function New-NotionRichTextMention
     process
     {
         $kind = $PSCmdlet.ParameterSetName
-        # Pages, databases and users from the pipeline all have an id
-        if ($MyInvocation.ExpectingInput -and $PSItem.object -in "database", "user")
+        # Pages, databases and users from the pipeline all have an id, but so has everything else in Notion
+        if ($MyInvocation.ExpectingInput -and $PSItem.object)
         {
-            $kind = $PSItem.object
+            $kind = [string]$PSItem.object
+            if ($kind -notin "page", "database", "user")
+            {
+                Write-Error "An object of the type '$kind' cannot be mentioned, only pages, databases and users." -Category InvalidArgument -TargetObject $PSItem -RecommendedAction "Pass the page that contains it."
+                return
+            }
         }
         $target = switch ($kind)
         {
@@ -109,16 +113,7 @@ function New-NotionRichTextMention
             }
             "Date"
             {
-                $period = @($Date, $EndDate)
-                if ($TimeZone)
-                {
-                    # Notion refuses a time zone together with an offset
-                    $period = @(foreach ($value in $period)
-                        {
-                            ($value -is [datetime]) ? $value.ToString("yyyy-MM-ddTHH:mm:ss", [cultureinfo]::InvariantCulture) : $value
-                        })
-                }
-                [rich_text_mention_date]::new([rich_text_mention_date_structure]::new($period[0], $period[1], $TimeZone))
+                [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
             }
         }
         return [rich_text]::Create("mention", $Annotations, $target, $null)
