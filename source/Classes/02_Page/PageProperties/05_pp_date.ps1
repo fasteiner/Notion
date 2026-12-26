@@ -34,7 +34,13 @@ class notion_date_page_property_structure
     hidden [string] FormatDate($Value, [string]$fieldName)
     {
         $text = $null
-        if ($Value -and -not $this.time_zone)
+        # A complete time stays as it is, so that its offset is not lost.
+        if ($Value -is [string] -and -not $this.time_zone -and $Value -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$' -and
+            [datetimeoffset]::TryParse($Value, [ref][datetimeoffset]::MinValue))
+        {
+            $text = $Value
+        }
+        elseif ($Value -and -not $this.time_zone)
         {
             $text = ConvertTo-NotionFormattedDateTime -InputDate $Value -fieldName $fieldName -ErrorAction SilentlyContinue
         }

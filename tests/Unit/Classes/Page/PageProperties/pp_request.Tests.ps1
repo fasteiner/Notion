@@ -116,11 +116,18 @@ Describe 'Changed values' {
         $property.ToRequest().date.start | Should -BeExactly '2026-09-15T09:00:00.000Z'
     }
 
+    It 'keeps the offset of a time as Notion sent it: <_>' -ForEach '2026-09-15T09:00:00.000+02:00', '2026-09-15T09:00:00.000-07:00', '2026-09-15T09:00:00.000+00:00' {
+        $value = @{ id = 'a'; type = 'date'; date = @{ start = $_; end = $null; time_zone = $null } }
+        $property = [PagePropertiesBase]::ConvertFromObject($value)
+        $property.date.start | Should -BeExactly $_
+        $property.ToRequest().date.start | Should -BeExactly $_
+    }
+
     It 'sends a new verification' {
         $property = [notion_verification_page_property]::new('verified', $null, @{ start = '2026-09-01T09:00:00Z'; end = '2026-10-01T09:00:00Z' })
         $request = $property.ToRequest().verification
         $request.state | Should -Be 'verified'
-        $request.date.end | Should -Be '2026-10-01T09:00:00.000Z'
+        $request.date.end | Should -Be '2026-10-01T09:00:00Z'
         $request.Contains('verified_by') | Should -BeFalse
     }
 

@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- A time keeps its offset (`2026-09-15T09:00:00.000+02:00`) when it is read and sent back.
 - `Get-NotionPageProperty` returns a title, text, relation, people or rollup as one complete property. Before, it returned
   the parts, or nothing for an empty one. Pages can be piped in.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
