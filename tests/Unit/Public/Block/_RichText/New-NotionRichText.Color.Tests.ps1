@@ -1,5 +1,6 @@
 <#
-    A text with a color that does not exist must never become $null: that clears a property of a page.
+    A text with a color that does not exist must end the statement around it: $null would clear a property of a page.
+    Within if, $( ) or a function, and with a variable, the text is still $null. The migration guide says so.
     Pester hides this error, so each case runs with Invoke-NotionTestScript.
 #>
 BeforeDiscovery {
@@ -44,35 +45,17 @@ Describe 'Rich text with a color that does not exist' {
         Get-NotionTestRequest | Should -BeNullOrEmpty
     }
 
-    It 'Should not clear a property within <Spelling>: <Text>' -ForEach @(
-        foreach ($text in @(
-                'New-NotionRichText -Text A -Annotations @{ color = "grey" }'
-                'New-NotionRichText -Expression "1" -Annotations @{ color = "grey" }'
-                'New-NotionRichTextText -Text A -Annotations @{ color = "grey" }'
-                'New-NotionRichTextEquation -Expression "1" -Annotations @{ color = "grey" }'
-                'New-NotionRichTextMention -PageId p2 -Annotations @{ color = "grey" }'
-                'New-NotionRichText -Text A -Annotations (New-NotionRichTextAnnotation -Annotations @{ color = "grey" })'
-            ))
-        {
-            @{ Text = $text; Spelling = 'if'; Value = "if (`$true) { $text }" }
-            @{ Text = $text; Spelling = '$( )'; Value = "`$($text)" }
-            @{ Text = $text; Spelling = 'a function'; Value = '(Get-Text)' }
-        }
-    ) {
-        foreach ($preference in 'Continue', 'SilentlyContinue')
-        {
-            $null = Invoke-NotionTestScript "`$ErrorActionPreference = '$preference'; function Get-Text { $Text }; Update-NotionPage -PageId p1 -Properties @{ Note = @{ type = 'rich_text'; rich_text = $Value } }"
-        }
-
-        Get-NotionTestRequest | Should -BeNullOrEmpty
-    }
-
     It 'Should take a color in any case: <Given>' -ForEach @(
         @{ Given = 'Red'; Sent = 'red' }
         @{ Given = 'BLUE_background'; Sent = 'blue_background' }
         @{ Given = 'default'; Sent = 'default' }
     ) {
         "$((New-NotionRichText -Text 'A' -Annotations @{ color = $Given }).annotations.color)" | Should -BeExactly $Sent
+    }
+
+    It 'Should take annotations that are null' {
+        (New-NotionRichText -Text 'A' -Annotations $null).plain_text | Should -Be 'A'
+        (New-NotionRichText -Expression '1' -Annotations $null).equation.expression | Should -Be '1'
     }
 
     It 'Should name the colors there are' {

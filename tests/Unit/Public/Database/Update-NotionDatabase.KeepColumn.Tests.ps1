@@ -77,7 +77,9 @@ Describe 'Update-NotionDatabase with a definition that failed' {
         if ($NotFound) { Add-NotionTestError -Status 404 -Code 'object_not_found' -Message 'Could not find database' }
         Add-NotionTestResponse -Body $response
 
-        $null = Invoke-NotionTestScript "`$ErrorActionPreference = '$Preference'; function Get-Definition { $Code }; `$definition = $Code; Update-NotionDatabase -DatabaseId d1 -Properties @{ Total = $Value } -Confirm:`$false"
+        # Only here: a definition that runs twice would use up the error of the test server
+        $before = $Spelling -eq 'kept in a variable' ? "`$definition = $Code; " : ''
+        $null = Invoke-NotionTestScript "`$ErrorActionPreference = '$Preference'; function Get-Definition { $Code }; $($before)Update-NotionDatabase -DatabaseId d1 -Properties @{ Total = $Value } -Confirm:`$false"
 
         (Get-NotionTestRequest).Where({ $_.Method -eq 'PATCH' }).Text | Should -BeNullOrEmpty
     }
