@@ -57,7 +57,7 @@ $ExportableTypes = @(
     [notion_page]
     [notion_icon]
     [notion_native_icon]
-    [notion_unknown_icon]
+    [notion_unsupported_icon]
     [notion_paragraph_block]
     [notion_parent]
     [notion_database_parent]

@@ -233,7 +233,7 @@ The enumerations (enums) are predefined values which are valid for a certain pro
 - `[notion_page]`
 - `[notion_icon]`
 - `[notion_native_icon]`
-- `[notion_unknown_icon]`
+- `[notion_unsupported_icon]`
 - `[notion_page_parent]`
 - `[notion_pageproperties]`
 - `[notion_paragraph_block]`

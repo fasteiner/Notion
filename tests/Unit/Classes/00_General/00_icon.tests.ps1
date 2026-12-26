@@ -147,8 +147,9 @@ Describe "notion_icon Tests" {
 
             $result = [notion_icon]::ConvertFromObject($value)
 
-            $result.GetType().Name | Should -Be "notion_unknown_icon"
-            $result.type | Should -Be "sticker"
+            $result.GetType().Name | Should -Be "notion_unsupported_icon"
+            $result.type | Should -Be "unsupported"
+            $result.original_type | Should -Be "sticker"
             $result.raw.sticker.id | Should -Be "s1"
             $result.ToRequest() | Should -BeNullOrEmpty
         }

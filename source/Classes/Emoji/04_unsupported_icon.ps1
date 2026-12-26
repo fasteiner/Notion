@@ -1,13 +1,15 @@
-class notion_unknown_icon : notion_icon
+class notion_unsupported_icon : notion_icon
 # Keeps an icon of a type this module does not know, so that it is not lost when reading.
 {
-    [string]$type
+    [string]$type = "unsupported"
+    # the type as Notion calls it
+    [string]$original_type
     # the unchanged answer of Notion
     [object]$raw
 
-    notion_unknown_icon($Value)
+    notion_unsupported_icon($Value)
     {
-        $this.type = $Value.type
+        $this.original_type = $Value.type
         $this.raw = $Value
     }
 

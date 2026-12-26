@@ -94,7 +94,7 @@ class notion_icon
             }
             default
             {
-                $icon_obj = [notion_unknown_icon]::new($Value)
+                $icon_obj = [notion_unsupported_icon]::new($Value)
             }
         }
         return $icon_obj
