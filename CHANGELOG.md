@@ -330,6 +330,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
 
+- `New-NotionTableBlock` keeps every value in its column when a hashtable has no value for one of them, and keeps
+  columns that only a later row has.
+- A row added to an empty table sets its width. A row with another number of cells is refused, Notion would refuse the table.
 - `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
