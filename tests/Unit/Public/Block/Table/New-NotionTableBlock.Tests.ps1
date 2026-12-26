@@ -331,5 +331,25 @@ Describe "New-NotionTableBlock" {
             $table.children.Count | Should -Be 1
             $table.children[0].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("Name", "Milk", "Bread")
         }
+
+        It "Should accept every kind of list as data and as row" {
+            $objects = [pscustomobject]@{ Name = "Milk" }, [pscustomobject]@{ Name = "Bread" }
+            $list = [System.Collections.Generic.List[object]]::new()
+            $list.AddRange([object[]]$objects)
+            (New-NotionTableBlock -TableData $list).table.children.Count | Should -Be 3
+            (New-NotionTableBlock -TableData $objects.Where({ $true })).table.children.Count | Should -Be 3
+
+            $row = [System.Collections.Generic.List[string]]@("a", "b")
+            $table = (New-NotionTableBlock -TableData @($row, $row)).table
+            $table.children.Count | Should -Be 2
+            $table.children[1].table_row.cells.ForEach({ $_[0].plain_text }) | Should -Be @("a", "b")
+        }
+
+        It "Should split a cell with more than 2000 characters" {
+            $text = "x" * 4500
+            $cell = (New-NotionTableBlock -TableData @(, @($text, "b"))).ToRequest().table.children[0].table_row.cells[0]
+            $cell.Count | Should -Be 3
+            -join $cell.ForEach({ $_.text.content }) | Should -Be $text
+        }
     }
 }

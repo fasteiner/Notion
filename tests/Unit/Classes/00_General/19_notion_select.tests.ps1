@@ -21,13 +21,13 @@ Describe "notion_select Tests" {
             $select | Should -BeOfType "notion_select"
             $select.name | Should -BeNullOrEmpty
             $select.id | Should -BeNullOrEmpty
-            $select.color | Should -Be "default"
+            $select.color | Should -BeNullOrEmpty # Notion chooses the color
         }
 
         It "Should create from name only" {
             $select = [notion_select]::new("Option Name")
             $select.name | Should -Be "Option Name"
-            $select.color | Should -Be "default"
+            $select.color | Should -BeNullOrEmpty # Notion chooses the color
             $select.id | Should -BeNullOrEmpty
         }
 

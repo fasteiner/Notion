@@ -5,15 +5,21 @@ function Split-NotionBlockRequest
         Takes everything out of blocks that does not fit into one request.
 
     .DESCRIPTION
-        The API accepts at most 100 blocks in one list and two levels of children in one request.
+        The API accepts at most 100 blocks in one list, two levels of children and 1,000 blocks in one request.
         Children beyond that are removed from the blocks and returned, with the place they belong to.
         They have to be added in further requests, once their parent exists.
+
+        Some blocks cannot be created without children: a table needs its rows, a column list its columns and every
+        column a block. If they do not fit, they are taken out as a whole, together with the blocks behind them.
 
     .PARAMETER Block
         The blocks of one request, as ToRequest() returns them. They are changed.
 
     .PARAMETER Path
         The place of the blocks: the index on every level above them.
+
+    .PARAMETER MaxLevel
+        The number of levels of children in the request.
 
     .EXAMPLE
         $later = Split-NotionBlockRequest -Block $requests
@@ -30,36 +36,30 @@ function Split-NotionBlockRequest
         [object[]]$Block,
 
         [Parameter()]
-        [int[]]$Path = @()
+        [int[]]$Path = @(),
+
+        [Parameter()]
+        [int]$MaxLevel = 2
     )
 
-    $limit = 100
-    $maxLevel = 2
     for ($index = 0; $index -lt $Block.Count; $index++)
     {
-        $content = $Block[$index].($Block[$index].type)
-        $children = @($content.children)
+        $type = $Block[$index].type
+        $content = $Block[$index].$type
         if (-not $content.children)
         {
             continue
         }
+        $children = @($content.children)
         $own = $Path + $index
-        $keep = [Math]::Min($children.Count, $limit)
-        if ($own.Count -gt $maxLevel)
+
+        $level = $MaxLevel
+        if ($Path.Count -eq 0 -and (Measure-NotionBlockRequest -Block $Block[$index]) -gt 1000)
         {
-            $keep = 0
+            # Too much for one request: only the direct children go along
+            $level = 1
         }
-        elseif ($own.Count -eq $maxLevel)
-        {
-            # These types cannot be created without children, so they are added as a whole. The first child has to stay,
-            # because its parent may need one.
-            $needsChildren = 1..$keep | Where-Object { $_ -lt $keep -and $children[$_].type -in @('table', 'column_list') } | Select-Object -First 1
-            $keep = $needsChildren ?? $keep
-        }
-        if ($keep -eq 0 -and $Block[$index].type -in @('table', 'column_list'))
-        {
-            continue
-        }
+        $keep = Get-NotionBlockChildLimit -Type $type -Children $children -Level $own.Count -MaxLevel $level
         if ($keep -lt $children.Count)
         {
             [PSCustomObject]@{
@@ -73,6 +73,6 @@ function Split-NotionBlockRequest
             continue
         }
         $content.children = @($children[0..($keep - 1)])
-        Split-NotionBlockRequest -Block $content.children -Path $own
+        Split-NotionBlockRequest -Block $content.children -Path $own -MaxLevel $level
     }
 }

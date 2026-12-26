@@ -9,7 +9,7 @@ function New-NotionRichText
         A text with more than 2,000 characters becomes several objects, because the API accepts no longer ones.
 
     .PARAMETER Text
-        The text.
+        The text itself, without any formatting.
 
     .PARAMETER Expression
         The KaTeX compatible string of an equation.

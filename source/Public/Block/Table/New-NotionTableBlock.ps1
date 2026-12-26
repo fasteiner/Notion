@@ -22,7 +22,7 @@ function New-NotionTableBlock
         Keeps rows and columns as they are when HasRowHeader is used.
 
     .PARAMETER Empty
-        Creates an empty table.
+        Creates an empty table, without any rows.
 
     .EXAMPLE
         Get-Process | Select-Object -First 5 -Property Name, Id | New-NotionTableBlock
@@ -70,9 +70,9 @@ function New-NotionTableBlock
 
     process
     {
-        if ($TableData -is [array] -and -not $PSCmdlet.MyInvocation.ExpectingInput)
+        if ($TableData -is [System.Collections.IList] -and -not $PSCmdlet.MyInvocation.ExpectingInput)
         {
-            $items.AddRange($TableData)
+            $items.AddRange([object[]]@($TableData))
         }
         elseif ($null -ne $TableData)
         {
@@ -96,7 +96,7 @@ function New-NotionTableBlock
             return
         }
 
-        $hasNames = $items[0] -isnot [array]
+        $hasNames = $items[0] -isnot [System.Collections.IList]
         if ($hasNames)
         {
             if ($HasColumnHeader -and $HasRowHeader)
@@ -109,7 +109,7 @@ function New-NotionTableBlock
         }
         else
         {
-            $rows = $items.ToArray()
+            $rows = @(foreach ($item in $items) { , [object[]]@($item) })
         }
         if ($HasRowHeader -and -not $HasColumnHeader -and -not $NoPivot)
         {

@@ -114,16 +114,27 @@ class notion_block
         $content = [PSCustomObject]@{}
         if ($null -ne $source)
         {
-            $content = $source | Select-Object -Property * -ExcludeProperty children | Remove-NullValuesFromObject
+            # Rich text knows itself what the API accepts, e.g. for mentions
+            $textFields = @($source.PSObject.Properties.Where({ $_.Value -is [rich_text[]] }))
+            $content = $source | Select-Object -Property * -ExcludeProperty (@("children") + @($textFields.ForEach({ $_.Name }))) | Remove-NullValuesFromObject
+            foreach ($field in $textFields.Where({ $_.Value.Count -gt 0 }))
+            {
+                $texts = @($field.Value.Where({ $null -ne $_ }).ForEach({ $_.ToRequest() }))
+                $content | Add-Member -MemberType NoteProperty -Name $field.Name -Value $texts
+            }
             # The expiry time of a file hosted by Notion is read-only, also in an icon
             foreach ($file in @($content.file, $content.icon.file).Where({ $null -ne $_ }))
             {
                 $file.PSObject.Properties.Remove("expiry_time")
             }
-            if ($source.PSObject.Properties["rich_text"] -and -not $content.PSObject.Properties["rich_text"])
+            # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
+            foreach ($name in @("rich_text", "caption"))
             {
-                # Required by the API, an empty text is an empty list
-                $content | Add-Member -MemberType NoteProperty -Name "rich_text" -Value @()
+                $isGiven = $source.PSObject.Properties[$name] -and ($name -eq "rich_text" -or $null -ne $source.$name)
+                if ($isGiven -and -not $content.PSObject.Properties[$name])
+                {
+                    $content | Add-Member -MemberType NoteProperty -Name $name -Value @()
+                }
             }
         }
         $requests = @($this.GetChildren().Where({ $_.CanBeCreated() }).ForEach({ $_.ToRequest() }))

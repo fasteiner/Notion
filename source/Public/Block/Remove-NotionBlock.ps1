@@ -8,13 +8,13 @@ function Remove-NotionBlock
         Moves a block and its children to the trash. It can be restored in Notion.
 
     .PARAMETER BlockId
-        The id of the block.
+        The id of the block to remove.
 
     .PARAMETER Block
         The block, for example from Get-NotionBlock.
 
     .EXAMPLE
-        Remove-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc"
+        Remove-NotionBlock -BlockId $blockId
 
         Moves the block to the trash after a confirmation.
 
@@ -32,7 +32,7 @@ function Remove-NotionBlock
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High', DefaultParameterSetName = 'ById')]
     [OutputType([notion_block])]
     param (
-        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'ById')]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName, ParameterSetName = 'ById')]
         [Alias('Id')]
         [ValidateNotNullOrEmpty()]
         [string]$BlockId,
