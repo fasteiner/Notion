@@ -16,22 +16,21 @@ Describe 'Get-NotionPageMarkdown' {
         $result.GetType().Name | Should -Be 'notion_page_markdown'
         $result.markdown | Should -Be "# Über`n"
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
-            $uri -eq '/pages/p1/markdown' -and $method -eq 'GET' -and
-            $QueryParameter.markdown_version -eq 'v2' -and -not $QueryParameter.ContainsKey('include_transcript')
+            $uri -eq '/pages/p1/markdown?markdown_version=v2' -and $method -eq 'GET'
         }
     }
 
     It 'Should ask for transcripts' {
         $null = Get-NotionPageMarkdown -PageId 'p1' -IncludeTranscript
 
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -ParameterFilter { $QueryParameter.include_transcript -eq 'true' }
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -ParameterFilter { $uri -eq '/pages/p1/markdown?markdown_version=v2&include_transcript=true' }
     }
 
     It 'Should take ids and objects with an id from the pipeline' {
         $null = 'a', [pscustomobject]@{ id = 'b' } | Get-NotionPageMarkdown
 
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -eq '/pages/a/markdown' }
-        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -eq '/pages/b/markdown' }
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -like '/pages/a/markdown*' }
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -like '/pages/b/markdown*' }
     }
 
     It 'Should write the file unchanged and return nothing' {

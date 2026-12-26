@@ -58,12 +58,12 @@ function Get-NotionPageMarkdown
 
     process
     {
-        $query = @{ markdown_version = "v2" }
+        $uri = "/pages/$PageId/markdown?markdown_version=v2"
         if ($IncludeTranscript)
         {
-            $query.include_transcript = "true"
+            $uri += "&include_transcript=true"
         }
-        $response = Invoke-NotionApiCall -uri "/pages/$PageId/markdown" -method GET -QueryParameter $query
+        $response = Invoke-NotionApiCall -uri $uri -method GET
         if ($null -eq $response)
         {
             return
