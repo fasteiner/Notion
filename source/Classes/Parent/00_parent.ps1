@@ -21,6 +21,10 @@ class notion_parent
             {
                 $parent = [notion_database_parent]::new($id) 
             }
+            "data_source_id"
+            {
+                $parent = [notion_data_source_parent]::new($id)
+            }
             "page_id"
             {
                 $parent = [notion_page_parent]::new($id) 
@@ -35,7 +39,7 @@ class notion_parent
             }
             default
             {
-                throw [System.ArgumentException]::new("Unknown parent type '$type'. Known types: database_id, page_id, block_id, workspace")
+                throw [System.ArgumentException]::new("Unknown parent type '$type'. Known types: database_id, data_source_id, page_id, block_id, workspace")
             }
         }
         return $parent
@@ -52,8 +56,8 @@ class notion_parent
         {
             return $Value
         }
-        # A page, database or block is the parent itself
-        if ($Value.object -in "page", "database", "block" -and $Value.id)
+        # A page, database, data source or block is the parent itself
+        if ($Value.object -in "page", "database", "data_source", "block" -and $Value.id)
         {
             return [notion_parent]::Create("$($Value.object)_id", $Value.id)
         }
@@ -63,6 +67,10 @@ class notion_parent
             "database_id"
             {
                 $parent_obj = [notion_database_parent]::ConvertFromObject($Value)
+            }
+            "data_source_id"
+            {
+                $parent_obj = [notion_data_source_parent]::ConvertFromObject($Value)
             }
             "page_id"
             {
@@ -78,7 +86,7 @@ class notion_parent
             }
             default
             {
-                throw [System.ArgumentException]::new("Unknown parent type '$($Value.type)'. Known types: database_id, page_id, block_id, workspace")
+                throw [System.ArgumentException]::new("Unknown parent type '$($Value.type)'. Known types: database_id, data_source_id, page_id, block_id, workspace")
             }
         }
         return $parent_obj
