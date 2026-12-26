@@ -27,8 +27,72 @@ Describe 'Send-NotionFile' {
             $body.filename -eq 'report.txt' -and -not $body.ContainsKey('content_type')
         }
         Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
-            $uri -eq '/file_uploads/u1/send' -and $method -eq 'POST' -and $Form.file.FullName -eq $file -and $Form.Count -eq 1
+            $uri -eq '/file_uploads/u1/send' -and $method -eq 'POST' -and $Form.Count -eq 1
         }
+    }
+
+    It 'Should send the content of a file that may only be read, and leave no copy' {
+        $global:notionTestSent = [System.Collections.Generic.List[string]]::new()
+        Mock Invoke-NotionApiCall -ModuleName Notion -ParameterFilter { $uri -like '*/send' } {
+            $global:notionTestSent.Add($Form.file.FullName)
+            $global:notionTestSent.Add([System.IO.File]::ReadAllText($Form.file.FullName))
+            [pscustomobject]@{ id = 'u1'; status = 'uploaded' }
+        }
+        Set-ItemProperty -LiteralPath $file -Name IsReadOnly -Value $true
+        try { $null = Send-NotionFile -Path $file }
+        finally { Set-ItemProperty -LiteralPath $file -Name IsReadOnly -Value $false }
+        $sent = $notionTestSent
+        Remove-Variable -Name notionTestSent -Scope Global
+
+        $sent[1] | Should -Be 'content'
+        $sent[0] | Should -Not -Be $file
+        $sent[0] | Should -Not -Exist
+    }
+
+    It 'Should say why a file cannot be opened' {
+        $locked = [System.IO.File]::Open($file, 'Open', 'Read', 'None')
+        try
+        {
+            { Send-NotionFile -Path $file -ErrorAction Stop } | Should -Throw -ErrorId 'FileNotReadable,Send-NotionFile'
+        }
+        finally { $locked.Dispose() }
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
+    It 'Should follow a symbolic link' -Skip:$IsWindows {
+        $target = Join-Path $TestDrive 'target.bin'
+        $stream = [System.IO.File]::Create($target)
+        $stream.SetLength(21MB)
+        $stream.Dispose()
+        $link = Join-Path $TestDrive 'link.bin'
+        $null = New-Item -ItemType SymbolicLink -Path $link -Target $target -Force
+
+        $null = Send-NotionFile -Path $link -ErrorAction SilentlyContinue
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter {
+            $body.number_of_parts -eq 3 -and $body.filename -eq 'link.bin'
+        }
+    }
+
+    It 'Should send <Size> bytes in <Parts> part(s)' -ForEach @(
+        @{ Size = 20MB; Parts = 1 }
+        @{ Size = 30MB; Parts = 3 }
+    ) {
+        $sized = Join-Path $TestDrive "$Size.bin"
+        $stream = [System.IO.File]::Create($sized)
+        $stream.SetLength($Size)
+        $stream.Dispose()
+
+        (Send-NotionFile -Path $sized).file_upload.id | Should -Be 'u1'
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times $Parts -Exactly -ParameterFilter { $uri -like '*/send' }
+        Remove-Item -LiteralPath $sized
+    }
+
+    It 'Should pass its result to Get-NotionFileUpload' {
+        $null = Send-NotionFile -Path $file | Get-NotionFileUpload
+
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 1 -Exactly -ParameterFilter { $uri -eq '/file_uploads/u1' }
     }
 
     It 'Should never use an address from the answer' {

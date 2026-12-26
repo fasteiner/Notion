@@ -52,6 +52,10 @@ class notion_uploaded_file : notion_file
 
     notion_uploaded_file([string] $id) : base("file_upload")
     {
+        if (-not $id)
+        {
+            throw [System.ArgumentException]::new("An uploaded file needs the id of its upload.")
+        }
         $this.file_upload = [notion_uploaded_file_structure]::new($id)
     }
 
@@ -63,5 +67,11 @@ class notion_uploaded_file : notion_file
         }
         # the file object holds the id in file_upload, the upload itself has it directly
         return [notion_uploaded_file]::new($Value.file_upload.id ?? $Value.id)
+    }
+
+    # The id, so that the file can be passed to a command that asks for the id of an upload
+    [string] ToString()
+    {
+        return $this.file_upload.id
     }
 }

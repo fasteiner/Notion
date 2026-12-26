@@ -58,13 +58,11 @@ function Send-NotionFile
 
     process
     {
-        $answer = $null
         $file = if (Test-Path -LiteralPath $Path -PathType Leaf) { Get-Item -LiteralPath $Path -Force }
-        if ($file -isnot [System.IO.FileInfo] -or $file.Length -eq 0)
+        if ($file -isnot [System.IO.FileInfo])
         {
-            $problem = if ($file -is [System.IO.FileInfo]) { "is empty" } else { "is not a file" }
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("'$Path' $problem, nothing was uploaded."),
+                    [System.ArgumentException]::new("'$Path' is not a file, nothing was uploaded."),
                     "NoFileToUpload",
                     [System.Management.Automation.ErrorCategory]::InvalidArgument,
                     $Path
@@ -75,47 +73,72 @@ function Send-NotionFile
         {
             return
         }
-
-        # Notion takes up to 20 MB at once; larger files in parts of 5 to 20 MB
-        $partSize = 10MB
-        $parts = if ($file.Length -gt 20MB) { [int] [System.Math]::Ceiling($file.Length / $partSize) } else { 1 }
-        $body = @{ mode = "single_part"; filename = if ($Name) { $Name } else { $file.Name } }
-        if ($ContentType)
+        try
         {
-            $body.content_type = $ContentType
+            # The length of the opened file: that of a symbolic link is another one
+            $stream = [System.IO.File]::Open($file.FullName, "Open", "Read", "ReadWrite")
         }
-        if ($parts -gt 1)
-        {
-            $body.mode = "multi_part"
-            $body.number_of_parts = $parts
-        }
-        $upload = Invoke-NotionApiCall -uri "/file_uploads" -method POST -body $body
-        if ($null -eq $upload)
-        {
-            return
-        }
-
-        # The address is made from the id. upload_url of the answer is not used: the token must not
-        # go anywhere but to the address of the connection.
-        $address = "/file_uploads/$($upload.id)"
-        if ($parts -eq 1)
-        {
-            $answer = Invoke-NotionApiCall -uri "$address/send" -method POST -Form @{ file = $file }
-        }
-        elseif (Send-NotionFilePart -File $file -Uri "$address/send" -PartSize $partSize -Count $parts)
-        {
-            $answer = Invoke-NotionApiCall -uri "$address/complete" -method POST -body @{}
-        }
-        if ($answer.status -ne "uploaded")
+        catch
         {
             $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new("The upload of '$($file.Name)' was not completed. It cannot be used."),
-                    "UploadNotCompleted",
-                    [System.Management.Automation.ErrorCategory]::OperationStopped,
-                    $upload.id
-                ))
+                    $_.Exception.GetBaseException(), "FileNotReadable", [System.Management.Automation.ErrorCategory]::OpenError, $Path))
             return
         }
-        return [notion_uploaded_file]::new($upload.id)
+        try
+        {
+            if ($stream.Length -eq 0)
+            {
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new("'$Path' is empty, nothing was uploaded."),
+                        "NoFileToUpload",
+                        [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                        $Path
+                    ))
+                return
+            }
+
+            # Notion takes up to 20 MB at once; larger files in parts of 5 to 20 MB
+            $partSize = if ($stream.Length -gt 20MB) { 10MB } else { 20MB }
+            $parts = [int] [System.Math]::Ceiling($stream.Length / $partSize)
+            $body = @{ mode = "single_part"; filename = if ($Name) { $Name } else { $file.Name } }
+            if ($ContentType)
+            {
+                $body.content_type = $ContentType
+            }
+            if ($parts -gt 1)
+            {
+                $body.mode = "multi_part"
+                $body.number_of_parts = $parts
+            }
+            $upload = Invoke-NotionApiCall -uri "/file_uploads" -method POST -body $body
+            if ($null -eq $upload)
+            {
+                return
+            }
+
+            # The address is made from the id. upload_url of the answer is not used: the token must
+            # not go anywhere but to the address of the connection.
+            $address = "/file_uploads/$($upload.id)"
+            $answer = Send-NotionFilePart -Source $stream -Name $file.Name -Uri "$address/send" -PartSize $partSize -Count $parts
+            if ($null -ne $answer -and $parts -gt 1)
+            {
+                $answer = Invoke-NotionApiCall -uri "$address/complete" -method POST -body @{}
+            }
+            if ($answer.status -ne "uploaded")
+            {
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("The upload of '$($file.Name)' was not completed. It cannot be used."),
+                        "UploadNotCompleted",
+                        [System.Management.Automation.ErrorCategory]::OperationStopped,
+                        $upload.id
+                    ))
+                return
+            }
+            return [notion_uploaded_file]::new($upload.id)
+        }
+        finally
+        {
+            $stream.Dispose()
+        }
     }
 }

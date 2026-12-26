@@ -73,7 +73,7 @@ class notion_icon
         $icon_type = $Value.type
         if (-not $icon_type)
         {
-            $icon_type = @("emoji", "custom_emoji", "icon").Where({ $Value.$_ }, "First")[0]
+            $icon_type = @("emoji", "custom_emoji", "icon", "file_upload").Where({ $Value.$_ }, "First")[0]
         }
 
         switch ($icon_type)
@@ -86,6 +86,10 @@ class notion_icon
             "external"
             {
                 $icon_obj = [notion_external_file]::ConvertFromObject($Value)
+            }
+            "file_upload"
+            {
+                $icon_obj = [notion_uploaded_file]::ConvertFromObject($Value)
             }
             "emoji"
             {
@@ -111,5 +115,11 @@ class notion_icon
     [object] ToRequest()
     {
         return $this
+    }
+
+    # The same for a file, which has more fields in a block than as an icon.
+    [object] ToIconRequest()
+    {
+        return $this.ToRequest()
     }
 }

@@ -87,9 +87,24 @@ class notion_file : notion_icon
         return $fileObject
     }
 
-    # The file the way Notion takes it as an icon or a cover: without name and caption, which
-    # only blocks have, and without the read-only expiry time.
+    # The file the way Notion takes it in a block or a file property: with name and caption if they
+    # are set, and without the read-only expiry time.
     [object] ToRequest()
+    {
+        $request = $this.ToIconRequest()
+        if ($this.name)
+        {
+            $request.name = $this.name
+        }
+        if ($this.caption)
+        {
+            $request.caption = $this.caption
+        }
+        return $request
+    }
+
+    # The file as an icon or a cover, which have neither name nor caption.
+    [object] ToIconRequest()
     {
         $key = [string] $this.type
         $value = if ($key -eq "file_upload") { @{ id = $this.file_upload.id } } else { @{ url = $this.$key.url } }

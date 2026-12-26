@@ -2,15 +2,19 @@ function Send-NotionFilePart
 {
     <#
     .SYNOPSIS
-        Sends a large file in parts.
+        Sends the content of a file, in one or more parts.
 
     .DESCRIPTION
         Reads one part of the file at a time from the disk and sends it. Each part is a temporary
-        file, so that the call can be repeated when Notion asks to slow down. The temporary file is
-        always removed. Stops at the first part that fails.
+        file: the call can be repeated when Notion asks to slow down, and a file that may only be
+        read can be sent as well. The temporary file is always removed. Stops at the first part
+        that fails.
 
-    .PARAMETER File
-        The file to send.
+    .PARAMETER Source
+        The opened file.
+
+    .PARAMETER Name
+        The name of the file, for messages.
 
     .PARAMETER Uri
         The address of the upload.
@@ -22,16 +26,19 @@ function Send-NotionFilePart
         The number of parts.
 
     .OUTPUTS
-        [bool] $true if every part was sent.
+        The last answer of Notion, nothing if a part failed.
 
     .EXAMPLE
-        Send-NotionFilePart -File $file -Uri "/file_uploads/$id/send" -PartSize 10MB -Count 3
+        Send-NotionFilePart -Source $stream -Name $file.Name -Uri "/file_uploads/$id/send" -PartSize 10MB -Count 3
     #>
     [CmdletBinding()]
-    [OutputType([bool])]
+    [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory = $true)]
-        [System.IO.FileInfo] $File,
+        [System.IO.Stream] $Source,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Name,
 
         [Parameter(Mandatory = $true)]
         [string] $Uri,
@@ -44,12 +51,12 @@ function Send-NotionFilePart
     )
 
     $buffer = [byte[]]::new(1MB)
-    $source = $File.OpenRead()
+    $answer = $null
     try
     {
         for ($number = 1; $number -le $Count; $number++)
         {
-            Write-Progress -Activity "Uploading $($File.Name)" -Status "Part $number of $Count" -PercentComplete (100 * ($number - 1) / $Count)
+            Write-Progress -Activity "Uploading $Name" -Status "Part $number of $Count" -PercentComplete (100 * ($number - 1) / $Count)
             $part = [System.IO.FileInfo]::new([System.IO.Path]::GetTempFileName())
             try
             {
@@ -57,7 +64,7 @@ function Send-NotionFilePart
                 try
                 {
                     $left = $PartSize
-                    while ($left -gt 0 -and ($read = $source.Read($buffer, 0, [System.Math]::Min($buffer.Length, $left))) -gt 0)
+                    while ($left -gt 0 -and ($read = $Source.Read($buffer, 0, [System.Math]::Min($buffer.Length, $left))) -gt 0)
                     {
                         $target.Write($buffer, 0, $read)
                         $left -= $read
@@ -67,11 +74,16 @@ function Send-NotionFilePart
                 {
                     $target.Dispose()
                 }
-                $answer = Invoke-NotionApiCall -uri $Uri -method POST -Form @{ file = $part; part_number = "$number" }
+                $form = @{ file = $part }
+                if ($Count -gt 1)
+                {
+                    $form.part_number = "$number"
+                }
+                $answer = Invoke-NotionApiCall -uri $Uri -method POST -Form $form
                 if ($null -eq $answer)
                 {
-                    Write-Verbose "Part $number of $Count of '$($File.Name)' failed."
-                    return $false
+                    Write-Verbose "Part $number of $Count of '$Name' failed."
+                    return
                 }
             }
             finally
@@ -79,11 +91,10 @@ function Send-NotionFilePart
                 $part.Delete()
             }
         }
-        return $true
+        return $answer
     }
     finally
     {
-        $source.Dispose()
-        Write-Progress -Activity "Uploading $($File.Name)" -Completed
+        Write-Progress -Activity "Uploading $Name" -Completed
     }
 }
