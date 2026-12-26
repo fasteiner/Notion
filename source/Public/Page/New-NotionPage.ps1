@@ -51,7 +51,7 @@ function New-NotionPage
         Creates an entry in the database.
 
     .EXAMPLE
-        New-NotionPage -Parent $page -Title "Holiday" -Cover "https://www.notion.so/images/page-cover/webb4.jpg" -WhatIf
+        Get-NotionPage -PageId $pageId | New-NotionPage -Title "Holiday" -Cover "https://www.notion.so/images/page-cover/webb4.jpg" -WhatIf
 
         Shows what would be created and creates nothing.
 
