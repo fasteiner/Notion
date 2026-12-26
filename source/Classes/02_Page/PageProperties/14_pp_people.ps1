@@ -9,6 +9,21 @@ class notion_people_page_property : PagePropertiesBase
         $this.people = @(foreach ($person in $people) { [notion_user]::ConvertFromObject($person) })
     }
 
+    [bool] CanWrite()
+    {
+        return -not $this.IsCutOff()
+    }
+
+    hidden [int] CountLimited()
+    {
+        return $this.people.Count
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ people = @(foreach ($person in $this.people) { @{ id = $person.id } }) }
+    }
+
     static [notion_people_page_property] ConvertFromObject($Value)
     {
         return [notion_people_page_property]::new($Value.people)

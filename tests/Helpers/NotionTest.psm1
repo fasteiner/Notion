@@ -107,8 +107,8 @@ function Start-NotionTestServer
                 $answer = $null
                 if (-not $responses.TryDequeue([ref]$answer))
                 {
-                    $text = '{"object":"error","status":500,"code":"test","message":"No response queued for this request"}'
-                    $answer = @{ Status = 500; Headers = @{}; Text = $text }
+                    $text = '{"object":"error","status":501,"code":"test","message":"No response queued for this request"}'
+                    $answer = @{ Status = 501; Headers = @{}; Text = $text }
                 }
                 $response = $context.Response
                 try
@@ -253,6 +253,30 @@ function Remove-NotionTestPage
         $script:livePage = $null
     }
     if (Get-Module -Name Notion) { Set-NotionTestConnection }
+}
+
+function Assert-NotionGap
+{
+    # Runs a quality test, unless its gap is listed in tests/QA/known-gaps.psd1. A listed gap may stay;
+    # once it is closed, a warning says to take it off the list.
+    param (
+        [Parameter(Mandatory = $true)][string]$Gap,
+        [AllowEmptyCollection()][AllowNull()][string[]]$Gaps,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][scriptblock]$Test
+    )
+
+    if ($Gap -notin $Gaps)
+    {
+        & $Test
+        return
+    }
+    $closed = $true
+    try { $null = & $Test } catch { $closed = $false }
+    if ($closed)
+    {
+        Write-Warning "$Name has no gap '$Gap' any more: take it off tests/QA/known-gaps.psd1"
+    }
 }
 
 Export-ModuleMember -Function *-Notion*

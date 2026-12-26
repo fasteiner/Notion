@@ -28,7 +28,7 @@ Describe "notion_status Tests" {
             $status = [notion_status]::new()
             $status | Should -BeOfType "notion_status"
             $status.name | Should -BeNullOrEmpty
-            $status.color | Should -Be "default" # Default color is set
+            $status.color | Should -BeNullOrEmpty # Notion chooses the color
             $status.id | Should -BeNullOrEmpty
         }
         
@@ -37,7 +37,7 @@ Describe "notion_status Tests" {
             $status = [notion_status]::new("In Progress")
             $status | Should -BeOfType "notion_status"
             $status.name | Should -Be "In Progress"
-            $status.color | Should -Be "default" # Default color when not specified
+            $status.color | Should -BeNullOrEmpty # Notion chooses the color
             $status.id | Should -BeNullOrEmpty
         }
 

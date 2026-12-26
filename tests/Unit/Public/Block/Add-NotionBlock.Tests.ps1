@@ -30,7 +30,7 @@ Describe "Add-NotionBlock" {
                 }
                 if ($method -eq "GET")
                 {
-                    return (0..9).ForEach({ [pscustomobject]@{ object = "block"; id = "$($uri.Split('/')[2]).$_"; type = "divider"; divider = @{} } })
+                    return (0..99).ForEach({ [pscustomobject]@{ object = "block"; id = "$($uri.Split('/')[2]).$_"; type = "divider"; divider = @{} } })
                 }
                 $number = 0
                 foreach ($child in $sent[-1].Body.children)
@@ -189,6 +189,54 @@ Describe "Add-NotionBlock" {
             $table = (1..150).ForEach({ [pscustomobject]@{ Number = $_ } }) | New-NotionTableBlock
             $null = $table | Add-NotionBlock -PageId "page1" -ErrorVariable problem -ErrorAction SilentlyContinue
             "$problem" | Should -BeLike "*at least 51 block(s) inside the block r1-0 are missing*"
+        }
+
+        It "Should add a column list inside a block in a request of its own, with its content" {
+            $list = "left", "right" | ForEach-Object { New-NotionParagraphBlock -RichText $_ | New-NotionColumnBlock } | New-NotionColumnListBlock
+            $null = New-NotionToggleBlock -RichText "t" -Children (New-NotionDividerBlock), $list, (New-NotionDividerBlock) | Add-NotionBlock -PageId "page1"
+
+            $sent.Count | Should -Be 2
+            $sent[0].Body.children[0].toggle.children.type | Should -Be "divider"
+            $sent[1].Uri | Should -Be "/blocks/r1-0/children"
+            $sent[1].Body.children.type | Should -Be @("column_list", "divider")
+            $sent[1].Body.children[0].column_list.children.ForEach({ $_.column.children[0].paragraph.rich_text[0].text.content }) | Should -Be @("left", "right")
+        }
+
+        It "Should add a long table on the third level in requests of its own, also as the first child" {
+            $table = (1..150).ForEach({ [pscustomobject]@{ Number = $_ } }) | New-NotionTableBlock
+            $null = New-NotionToggleBlock -RichText "0" -Children (New-NotionToggleBlock -RichText "1" -Children $table) | Add-NotionBlock -PageId "page1"
+
+            $patches = $sent.Where({ $_.Method -eq "PATCH" })
+            $patches[0].Body.children[0].toggle.children[0].toggle.PSObject.Properties.Name | Should -Not -Contain "children"
+            $patches[1].Body.children[0].table.children.Count | Should -Be 100
+            $patches[2].Body.children.Count | Should -Be 51
+        }
+
+        It "Should cut the rows of a table that has to stay in its column" {
+            $table = (1..150).ForEach({ [pscustomobject]@{ Number = $_ } }) | New-NotionTableBlock
+            $null = New-NotionColumnListBlock -Children (New-NotionColumnBlock -Children $table), (New-NotionColumnBlock -Children (New-NotionDividerBlock)) | Add-NotionBlock -PageId "page1"
+
+            $sent[0].Body.children[0].column_list.children[0].column.children[0].table.children.Count | Should -Be 100
+            $sent[-1].Body.children.Count | Should -Be 51
+        }
+
+        It "Should send at most 1000 blocks in one request, children included" {
+            $tables = (1..11).ForEach({ New-NotionTableBlock -TableData (1..100).ForEach({ , @("cell") }) })
+            $result = Add-NotionBlock -PageId "page1" -Block $tables
+
+            $sent.Count | Should -Be 2
+            ($sent | ForEach-Object { $_.Body.children.Count }) | Should -Be @(9, 2)
+            $result.Count | Should -Be 11
+        }
+
+        It "Should split a single block with more than 1000 blocks inside, and lose none" {
+            $inner = (1..90).ForEach({ New-NotionToggleBlock -RichText "t$_" -Children (1..20).ForEach({ New-NotionDividerBlock }) })
+            $null = New-NotionToggleBlock -RichText "outer" -Children $inner | Add-NotionBlock -PageId "page1"
+
+            $patches = $sent.Where({ $_.Method -eq "PATCH" })
+            $sizes = $patches.ForEach({ Measure-NotionBlockRequest -Block $_.Body.children })
+            ($sizes | Measure-Object -Maximum).Maximum | Should -BeLessOrEqual 1000
+            ($sizes | Measure-Object -Sum).Sum | Should -Be (1 + 90 + 90 * 20)
         }
     }
 }

@@ -35,6 +35,7 @@ BeforeAll {
     }
 
     $script:moduleName = $ProjectName
+    Import-Module "$PSScriptRoot/../Helpers/NotionTest.psm1"
 
     $sourcePath = (
         Get-ChildItem -Path $projectPath\*\*.psd1 |
@@ -52,25 +53,6 @@ BeforeAll {
                 )
             }
     ).Directory.FullName
-
-    # A known gap may stay; once it is closed, a warning says to take it off the list.
-    function Assert-Gap
-    {
-        param ([string]$Gap, [string[]]$Gaps, [string]$Name, [scriptblock]$Test)
-
-        if ($Gap -notin $Gaps)
-        {
-            & $Test
-            return
-        }
-
-        $closed = $true
-        try { & $Test } catch { $closed = $false }
-        if ($closed)
-        {
-            Write-Warning "$Name has no gap '$Gap' any more: take it off tests/QA/known-gaps.psd1"
-        }
-    }
 }
 
 Describe 'Changelog Management' -Tag 'Changelog' {
@@ -160,14 +142,14 @@ Describe 'Quality for module' -Tags 'TestQuality' {
     }
 
     It 'Should have a unit test for <Name>' -ForEach $testCases {
-        Assert-Gap -Gap 'UnitTest' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'UnitTest' -Gaps $Gaps -Name $Name -Test {
             Get-ChildItem -Path "$projectPath/tests" -Recurse -Include "$Name.Tests.ps1" | Should -Not -BeNullOrEmpty
         }
     }
 
     It 'Should pass Script Analyzer for <Name>' -ForEach $testCases -Skip:(-not $scriptAnalyzerRules) {
         $functionFile = Get-ChildItem -Path $sourcePath -Recurse -Include "$Name.ps1"
-        Assert-Gap -Gap 'FileName' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'FileName' -Gaps $Gaps -Name $Name -Test {
             $functionFile | Should -Not -BeNullOrEmpty -Because "$Name needs a file of its own name"
         }
         if (-not $functionFile)
@@ -175,7 +157,9 @@ Describe 'Quality for module' -Tags 'TestQuality' {
             return
         }
 
-        $pssaResult = (Invoke-ScriptAnalyzer -Path $functionFile.FullName)
+        # Which command needs ShouldProcess is checked in conventions.tests.ps1: New-Notion… commands that only
+        # build an object change nothing.
+        $pssaResult = (Invoke-ScriptAnalyzer -Path $functionFile.FullName -ExcludeRule PSUseShouldProcessForStateChangingFunctions)
         $report = $pssaResult | Format-Table -AutoSize | Out-String -Width 110
         $rules = @($pssaResult.RuleName | Sort-Object -Unique)
 
@@ -189,7 +173,7 @@ Describe 'Quality for module' -Tags 'TestQuality' {
 
 Describe 'Help for module' -Tags 'helpQuality' {
     It 'Should have .SYNOPSIS for <Name>' -ForEach $testCases {
-        Assert-Gap -Gap 'Synopsis' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'Synopsis' -Gaps $Gaps -Name $Name -Test {
             $functionFile = Get-ChildItem -Path $sourcePath -Recurse -Include "$Name.ps1"
 
             $scriptFileRawContent = Get-Content -Raw -Path $functionFile.FullName
@@ -210,7 +194,7 @@ Describe 'Help for module' -Tags 'helpQuality' {
     }
 
     It 'Should have a .DESCRIPTION with length greater than 40 characters for <Name>' -ForEach $testCases {
-        Assert-Gap -Gap 'Description' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'Description' -Gaps $Gaps -Name $Name -Test {
             $functionFile = Get-ChildItem -Path $sourcePath -Recurse -Include "$Name.ps1"
 
             $scriptFileRawContent = Get-Content -Raw -Path $functionFile.FullName
@@ -231,7 +215,7 @@ Describe 'Help for module' -Tags 'helpQuality' {
     }
 
     It 'Should have at least one (1) example for <Name>' -ForEach $testCases {
-        Assert-Gap -Gap 'Example' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'Example' -Gaps $Gaps -Name $Name -Test {
             $functionFile = Get-ChildItem -Path $sourcePath -Recurse -Include "$Name.ps1"
 
             $scriptFileRawContent = Get-Content -Raw -Path $functionFile.FullName
@@ -255,7 +239,7 @@ Describe 'Help for module' -Tags 'helpQuality' {
     }
 
     It 'Should have described all parameters for <Name>' -ForEach $testCases {
-        Assert-Gap -Gap 'Parameters' -Gaps $Gaps -Name $Name -Test {
+        Assert-NotionGap -Gap 'Parameters' -Gaps $Gaps -Name $Name -Test {
             $functionFile = Get-ChildItem -Path $sourcePath -Recurse -Include "$Name.ps1"
 
             $scriptFileRawContent = Get-Content -Raw -Path $functionFile.FullName

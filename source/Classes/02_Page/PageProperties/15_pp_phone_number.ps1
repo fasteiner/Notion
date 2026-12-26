@@ -13,6 +13,11 @@ class notion_phone_number_page_property : PagePropertiesBase
         $this.phone_number = $phone_number ? [string]$phone_number : $null
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ phone_number = $this.phone_number ? $this.phone_number : $null }
+    }
+
     static [notion_phone_number_page_property] ConvertFromObject($Value)
     {
         return [notion_phone_number_page_property]::new($Value.phone_number)

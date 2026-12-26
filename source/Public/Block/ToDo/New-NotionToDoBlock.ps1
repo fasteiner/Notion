@@ -13,7 +13,7 @@ function New-NotionToDoBlock
         Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Checked
-        The to-do is done.
+        The to-do is done and shown as checked.
 
     .PARAMETER Color
         The color of the text or its background.

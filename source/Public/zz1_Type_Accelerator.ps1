@@ -80,6 +80,7 @@ $ExportableTypes = @(
     [notion_toggle_block]
     [notion_text_block_structure]
     [notion_unique_id]
+    [notion_unsupported_object]
     [notion_unsupported_block]
     [notion_user]
     [notion_verification]
@@ -110,6 +111,12 @@ $ExportableTypes = @(
 
     # Database
     [notion_database]
+
+    # Filters and sorts of a database query
+    [notion_filter]
+    [notion_property_filter]
+    [notion_compound_filter]
+    [notion_sort]
     
     # DatabaseProperties
     [notion_databaseproperties]
@@ -138,6 +145,8 @@ $ExportableTypes = @(
     [notion_status_group]
     [notion_title_database_property]
     [notion_unique_id_database_property]
+    [notion_unsupported_database_property]
+    [notion_rollup_database_property_structure]
     [notion_url_database_property]
 
     # PageProperties
@@ -147,6 +156,7 @@ $ExportableTypes = @(
     [notion_created_by_page_property]
     [notion_created_time_page_property]
     [notion_date_page_property]
+    [notion_date_page_property_structure]
     [notion_email_page_property]
     [notion_files_page_property]
     [notion_formula_page_property]
@@ -165,4 +175,5 @@ $ExportableTypes = @(
     [notion_unique_id_page_property]
     [notion_url_page_property]
     [notion_verification_page_property]
+    [notion_unsupported_page_property]
 )

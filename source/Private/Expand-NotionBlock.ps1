@@ -9,7 +9,7 @@ function Expand-NotionBlock
         their content is not read. Every block with children costs one request.
 
     .PARAMETER Block
-        The block to expand.
+        The block that gets its children.
 
     .PARAMETER Depth
         The number of levels to read. 0 does nothing.

@@ -18,6 +18,21 @@ class notion_title_page_property : PagePropertiesBase
         $this.title += [rich_text_text]::new($value)
     }
 
+    [bool] CanWrite()
+    {
+        return -not $this.IsCutOff() -and [PagePropertiesBase]::IsReadable($this.title)
+    }
+
+    hidden [int] CountLimited()
+    {
+        return [PagePropertiesBase]::CountMentions($this.title)
+    }
+
+    [hashtable] ToRequest()
+    {
+        return @{ title = [PagePropertiesBase]::GetTextRequest($this.title) }
+    }
+
     static [notion_title_page_property] ConvertFromObject($Value)
     {
         return [notion_title_page_property]::new($Value.title)
