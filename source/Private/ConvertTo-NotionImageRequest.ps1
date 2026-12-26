@@ -56,5 +56,9 @@ function ConvertTo-NotionImageRequest
     {
         throw "The $($Cover ? 'cover' : 'icon') cannot be used."
     }
+    if ($image -is [notion_file])
+    {
+        return $image.ToIconRequest()
+    }
     return $image | Remove-NullValuesFromObject
 }

@@ -41,16 +41,24 @@ function Send-NotionBlockRequest
         [hashtable]$Option = @{}
     )
 
-    # Parts of at most 100 blocks, and 1,000 with all their children
+    # Parts of at most 100 blocks, 1,000 with all their children, and 500 KB with room for the rest of the request
+    $maxSize = 450000
     $parts = [System.Collections.Generic.List[object]]::new()
+    $count = 0
     $size = 0
     foreach ($child in $Children)
     {
-        $later = @(Split-NotionBlockRequest -Block $child)
-        $childSize = Measure-NotionBlockRequest -Block $child
-        if ($parts.Count -eq 0 -or $parts[-1].Blocks.Count -ge 100 -or $size + $childSize -gt 1000)
+        $later = @(Split-NotionBlockRequest -Block $child -MaxSize $maxSize)
+        $childCount = Measure-NotionBlockRequest -Block $child
+        $childSize = Measure-NotionRequestSize -InputObject $child
+        if ($childSize -gt $maxSize)
+        {
+            Write-Warning -Message "A block of the type $($child.type) has $([Math]::Ceiling($childSize / 1000)) KB and cannot be divided. Notion accepts at most 500 KB in one request: shorten its text if it is refused."
+        }
+        if ($parts.Count -eq 0 -or $parts[-1].Blocks.Count -ge 100 -or $count + $childCount -gt 1000 -or $size + $childSize -gt $maxSize)
         {
             $parts.Add(@{ Blocks = [System.Collections.Generic.List[object]]::new(); Later = [System.Collections.Generic.List[object]]::new() })
+            $count = 0
             $size = 0
         }
         foreach ($rest in $later)
@@ -59,6 +67,7 @@ function Send-NotionBlockRequest
             $parts[-1].Later.Add($rest)
         }
         $parts[-1].Blocks.Add($child)
+        $count += $childCount
         $size += $childSize
     }
     # Every part is inserted at the same place. At the start or after a block the last part therefore has to go first.

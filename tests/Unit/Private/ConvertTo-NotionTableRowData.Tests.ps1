@@ -30,5 +30,23 @@ Describe "ConvertTo-NotionTableRowData" {
             (ConvertTo-NotionTableRowData -InputObject @{ B = 1; A = 2 })[0] | Should -Be @("A", "B")
             (ConvertTo-NotionTableRowData -InputObject ([ordered]@{ B = 1; A = 2 }))[0] | Should -Be @("B", "A")
         }
+
+        It "Should read columns that are named like a property of a hashtable, given <kind>" -ForEach @(
+            @{ kind = "hashtables"; row = @{ Keys = 1; Count = 2; Values = 3 } }
+            @{ kind = "ordered hashtables"; row = [ordered]@{ Count = 2; Keys = 1; Values = 3 } }
+            @{ kind = "objects"; row = [pscustomobject]@{ Count = 2; Keys = 1; Values = 3 } }
+        ) {
+            $rows = ConvertTo-NotionTableRowData -InputObject $row, $row
+            $rows.Count | Should -Be 3
+            $rows[0] | Should -Be @("Count", "Keys", "Values")
+            $rows[1] | Should -Be @(2, 1, 3)
+            $rows[2] | Should -Be @(2, 1, 3)
+        }
+
+        It "Should leave the cell empty if an object has no value for the column <_>" -ForEach @("Count", "Length") {
+            $rows = ConvertTo-NotionTableRowData -InputObject ([pscustomobject]@{ Name = "a"; $_ = 2 }), ([pscustomobject]@{ Name = "b" })
+            $rows[1] | Should -Be @("a", 2)
+            $rows[2] | Should -Be @("b", $null)
+        }
     }
 }

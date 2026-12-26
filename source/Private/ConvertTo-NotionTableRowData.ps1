@@ -26,8 +26,9 @@ function ConvertTo-NotionTableRowData
     {
         $own = switch ($item)
         {
-            { $_ -is [hashtable] } { $_.Keys | Sort-Object; break }
-            { $_ -is [System.Collections.IDictionary] } { $_.Keys; break }
+            # get_Keys(), because Keys is the value if there is a column with this name
+            { $_ -is [hashtable] } { $_.get_Keys() | Sort-Object; break }
+            { $_ -is [System.Collections.IDictionary] } { $_.get_Keys(); break }
             default { $_.PSObject.Properties.Name }
         }
         foreach ($name in $own)
@@ -45,7 +46,9 @@ function ConvertTo-NotionTableRowData
         $cells = [object[]]::new($names.Count)
         for ($column = 0; $column -lt $names.Count; $column++)
         {
-            $cells[$column] = $item -is [System.Collections.IDictionary] ? $item[$names[$column]] : $item.($names[$column])
+            # Not $item.Count: PowerShell answers 1 for every object that has no such property
+            $name = $names[$column]
+            $cells[$column] = $item -is [System.Collections.IDictionary] ? $item[$name] : $item.PSObject.Properties[$name].Value
         }
         $rows.Add($cells)
     }

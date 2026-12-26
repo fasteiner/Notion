@@ -238,5 +238,31 @@ Describe "Add-NotionBlock" {
             ($sizes | Measure-Object -Maximum).Maximum | Should -BeLessOrEqual 1000
             ($sizes | Measure-Object -Sum).Sum | Should -Be (1 + 90 + 90 * 20)
         }
+
+        It "Should keep every request below 500 KB and lose no text: <title>" -ForEach @(
+            @{ title = "many long paragraphs"; blocks = { (1..100).ForEach({ New-NotionParagraphBlock -RichText ("a" * 12000) }) }; expected = 1200000 }
+            @{ title = "a table with long cells"; blocks = { New-NotionTableBlock -TableData (1..100).ForEach({ , @("a" * 12000) }) }; expected = 1200000 }
+            @{ title = "a toggle with long paragraphs"; blocks = { New-NotionToggleBlock -RichText "a" -Children (1..100).ForEach({ New-NotionParagraphBlock -RichText ("a" * 12000) }) }; expected = 1200001 }
+            @{ title = "a toggle with a long text and long paragraphs"; blocks = { New-NotionToggleBlock -RichText ("a" * 180000) -Children (1..40).ForEach({ New-NotionParagraphBlock -RichText ("a" * 12000) }) }; expected = 660000 }
+            @{ title = "columns with tables"; blocks = { New-NotionColumnListBlock -Children (1..12).ForEach({ New-NotionColumnBlock -Children (New-NotionTableBlock -TableData (1..100).ForEach({ , @("a" * 1000) })) }) }; expected = 1200000 }
+        ) {
+            $null = Add-NotionBlock -PageId "page1" -Block (& $blocks)
+
+            $patches = $sent.Where({ $_.Method -eq "PATCH" })
+            foreach ($patch in $patches)
+            {
+                Measure-NotionRequestSize -InputObject $patch.Body | Should -BeLessThan 500000
+                Measure-NotionBlockRequest -Block $patch.Body.children | Should -BeLessOrEqual 1000
+            }
+            $json = $patches.ForEach({ ConvertTo-Json -InputObject $_.Body -Depth 100 -Compress }) -join ""
+            $text = [regex]::Matches($json, '"content":"(a+)"').ForEach({ $_.Groups[1].Value }) -join ""
+            $text.Length | Should -Be $expected
+        }
+
+        It "Should warn about a single block that is too large" {
+            $block = New-NotionParagraphBlock -RichText ("月" * 190000)
+            $null = Add-NotionBlock -PageId "page1" -Block $block -WarningVariable warnings -WarningAction SilentlyContinue
+            "$warnings" | Should -BeLike "*paragraph*cannot be divided*500 KB*"
+        }
     }
 }
