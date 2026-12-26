@@ -882,18 +882,8 @@ try
             {
                 Write-Progress -Activity 'Bootstrap:' -PercentComplete 90 -CurrentOperation 'Invoking PSResourceGet'
 
-                $modulesToSave = @(
-                    @{
-                        Name = 'PSDepend'  # Always include PSDepend for backward compatibility.
-                    }
-                )
-
-                if ($WithYAML)
-                {
-                    $modulesToSave += @{
-                        Name = 'PowerShell-Yaml'
-                    }
-                }
+                # PSDepend and PowerShell-Yaml stand in RequiredModules.psd1 with their versions.
+                $modulesToSave = @()
 
                 # Prepare hashtable that can be concatenated to the Save-PSResource parameters.
                 foreach ($requiredModule in $requiredModules)
@@ -946,9 +936,11 @@ try
                     Write-Progress -Activity 'PSResourceGet:' -PercentComplete $progressPercentage -CurrentOperation 'Restoring Build Dependencies' -Status ('Saving module {0}' -f $savePSResourceParameters.Name)
 
                     $savePSResourceParameters = @{
-                        Path            = $PSDependTarget
-                        TrustRepository = $true
-                        Confirm         = $false
+                        Path                = $PSDependTarget
+                        TrustRepository     = $true
+                        Confirm             = $false
+                        # A dependency would come in its newest version: RequiredModules.psd1 names each one.
+                        SkipDependencyCheck = $true
                     }
 
                     # Concatenate the module parameters to the Save-PSResource parameters.

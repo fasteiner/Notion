@@ -36,5 +36,11 @@ Describe "Get-NotionBlockChildLimit" {
             $list = (1..150).ForEach({ [pscustomobject]@{ type = "divider" } })
             Get-NotionBlockChildLimit -Type "toggle" -Children $list -Level 1 -MaxLevel 2 | Should -Be 100
         }
+
+        It "Should keep one row of a table inside a column if the request is too large" {
+            $list = (1..5).ForEach({ [pscustomobject]@{ type = "table_row" } })
+            Get-NotionBlockChildLimit -Type "table" -Children $list -Level 3 -MaxLevel 1 | Should -Be 1
+            Get-NotionBlockChildLimit -Type "table" -Children $list -Level 1 -MaxLevel 1 | Should -Be 5
+        }
     }
 }

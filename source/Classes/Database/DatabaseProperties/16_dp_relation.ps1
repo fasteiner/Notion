@@ -155,7 +155,7 @@ class notion_relation_database_property : DatabasePropertiesBase
 
     notion_relation_database_property() : base("relation")
     {
-        $this.relation = [notion_database_relation_base]::new()
+        $this.relation = [notion_database_single_relation]::new()
     }
 
     notion_relation_database_property([string]$database_id, $type, [string]$synced_property_id, [string]$synced_property_name) : base("relation")
@@ -176,6 +176,10 @@ class notion_relation_database_property : DatabasePropertiesBase
 
     [hashtable] ToRequest()
     {
+        if (-not $this.relation.database_id)
+        {
+            throw [System.ArgumentException]::new("The 'database_id' of the relation is missing.")
+        }
         $kind = [string]$this.relation.type
         $synced = @{}
         foreach ($field in "synced_property_id", "synced_property_name")

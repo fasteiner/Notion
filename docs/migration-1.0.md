@@ -75,3 +75,4 @@ Only important for scripts that use the classes directly.
 | The date of a mention had `[DateTime]` for `start` and `end`. | It is the same object as in a date property, with text. |
 | `[rich_text]::ConvertFromObject()` returned `$null` for an object without a type. | It throws. |
 | `[rich_text]::ConvertFromMarkdown()` created text that Notion refused. | It is removed. |
+| `$comment.parent` of a `notion_comment` was the raw object, `rich_text` a single rich text. | `parent` is a `notion_parent` (page or block, `$null` for a reply), `rich_text` a list of rich texts. |
