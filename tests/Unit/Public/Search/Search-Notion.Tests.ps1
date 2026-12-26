@@ -52,6 +52,21 @@ Describe "Search-Notion" {
         (Get-NotionTestRequest).Body.query | Should -Be @("Notes", "Notes", "Notes")
     }
 
+    # Without a text everything would be returned, and the next command in the pipeline would change everything
+    It "Should refuse <Name> and send nothing" -ForEach @(
+        @{ Name = "an empty text"; Query = "" }
+        @{ Name = "null"; Query = $null }
+        @{ Name = "only spaces"; Query = "  " }
+    ) {
+        Add-NotionTestList -Results $page
+
+        { Search-Notion -Query $Query } | Should -Throw
+        { Search-Notion $Query } | Should -Throw
+        { $Query | Search-Notion -ErrorAction Stop } | Should -Throw
+
+        Get-NotionTestRequest | Should -BeNullOrEmpty
+    }
+
     It "Should search only <Type>" -ForEach @(@{ Type = "Page"; Value = "page" }, @{ Type = "Database"; Value = "database" }) {
         Add-NotionTestList -Results $page
 

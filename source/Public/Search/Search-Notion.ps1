@@ -10,7 +10,7 @@ function Search-Notion
         To find entries of one database use Get-NotionDatabaseEntry.
 
     .PARAMETER Query
-        The text to look for in the titles.
+        The text to look for in the titles. An empty text is refused, because it would return everything.
 
     .PARAMETER Type
         Returns only pages or only databases. The default is All.
@@ -43,6 +43,7 @@ function Search-Notion
     param (
         [Parameter(Position = 0, ValueFromPipeline = $true, HelpMessage = "The text to look for in the titles")]
         [Alias("Title")]
+        [ValidatePattern("\S", ErrorMessage = "The text to look for is empty. Leave out -Query to get everything.")]
         [string] $Query,
 
         [Parameter(HelpMessage = "Which objects to return")]
