@@ -2,6 +2,8 @@ class paragraph_structure
 {
     [rich_text[]] $rich_text
     [notion_color] $color = "default"
+    # Only used by the tabs of a tab block
+    [notion_icon] $icon
     [notion_block[]] $children = @()
     
 
@@ -30,6 +32,7 @@ class paragraph_structure
         $Paragraph = [paragraph_structure]::new()
         $Paragraph.rich_text = [rich_text]::ConvertFromObjects($Value.rich_text)
         $Paragraph.color = [Enum]::Parse([notion_color], ($Value.color ?? "default"))
+        $Paragraph.icon = [notion_icon]::ConvertFromObject($Value.icon)
         return $Paragraph
     }
 }

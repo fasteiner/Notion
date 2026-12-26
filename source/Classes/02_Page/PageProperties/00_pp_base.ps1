@@ -21,6 +21,7 @@ class PagePropertiesBase {
         if ($value.count -gt 0) {
             switch ($Value.type)
             {
+                "button" { $base_obj = [notion_button_page_property]::ConvertFromObject($Value); break }
                 "checkbox" { $base_obj = [notion_checkbox_page_property]::ConvertFromObject($Value); break }
                 "created_by" { $base_obj = [notion_created_by_page_property]::ConvertFromObject($Value); break }
                 "created_time" { $base_obj = [notion_created_time_page_property]::ConvertFromObject($Value); break }
@@ -34,6 +35,7 @@ class PagePropertiesBase {
                 "number" { $base_obj = [notion_number_page_property]::ConvertFromObject($Value); break }
                 "people" { $base_obj = [notion_people_page_property]::ConvertFromObject($Value); break }
                 "phone_number" { $base_obj = [notion_phone_number_page_property]::ConvertFromObject($Value); break }
+                "place" { $base_obj = [notion_place_page_property]::ConvertFromObject($Value); break }
                 "relation" { $base_obj = [notion_relation_page_property]::ConvertFromObject($Value); break }
                 "rollup" { $base_obj = [notion_rollup_page_property]::ConvertFromObject($Value); break }
                 "rich_text" { $base_obj = [notion_rich_text_page_property]::ConvertFromObject($Value); break }

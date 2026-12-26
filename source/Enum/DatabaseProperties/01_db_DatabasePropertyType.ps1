@@ -1,6 +1,7 @@
 enum notion_database_property_type
 # https://developers.notion.com/reference/property-object
 {
+    button
     checkbox
     created_by
     created_time
@@ -14,6 +15,7 @@ enum notion_database_property_type
     number
     people
     phone_number
+    place
     relation
     rich_text
     rollup
@@ -22,4 +24,5 @@ enum notion_database_property_type
     title
     url
     unique_id
+    verification
 }

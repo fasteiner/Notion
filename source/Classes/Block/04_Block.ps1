@@ -88,6 +88,11 @@ class notion_block
         switch ($Value.type)
         # https://developers.notion.com/reference/block#block-type-objects
         {
+            "audio"
+            {
+                $notion_block = [notion_audio_block]::ConvertFromObject($value)
+                break
+            }
             "bookmark"
             {
                 $notion_block = [notion_bookmark_block]::ConvertfromObject($value)
@@ -133,6 +138,11 @@ class notion_block
                 $notion_block = [notion_column_list_block]::ConvertfromObject($value)
                 break
             }
+            "custom_block"
+            {
+                $notion_block = [notion_custom_block]::ConvertFromObject($value)
+                break
+            }
             "divider"
             {
                 $notion_block = [notion_divider_block]::ConvertfromObject($value)
@@ -168,6 +178,11 @@ class notion_block
                 $notion_block = [notion_heading_block]::ConvertfromObject($value)
                 break
             }
+            "heading_4"
+            {
+                $notion_block = [notion_heading_block]::ConvertFromObject($value)
+                break
+            }
             "image"
             {
                 $notion_block = [notion_image_block]::ConvertfromObject($value)
@@ -176,6 +191,16 @@ class notion_block
             "link_preview"
             {
                 $notion_block = [notion_link_preview_block]::ConvertfromObject($value)
+                break
+            }
+            "link_to_page"
+            {
+                $notion_block = [notion_link_to_page_block]::ConvertFromObject($value)
+                break
+            }
+            "meeting_notes"
+            {
+                $notion_block = [notion_meeting_notes_block]::ConvertFromObject($value)
                 break
             }
             #Mention ??
@@ -209,6 +234,11 @@ class notion_block
                 $notion_block = [notion_synced_block]::ConvertfromObject($value)
                 break
             }
+            "tab"
+            {
+                $notion_block = [notion_tab_block]::ConvertFromObject($value)
+                break
+            }
             "table"
             {
                 $notion_block = [notion_table_block]::ConvertfromObject($value) 
@@ -237,6 +267,11 @@ class notion_block
             "toggle"
             {
                 $notion_block = [notion_toggle_block]::ConvertfromObject($value)
+                break
+            }
+            "transcription"
+            {
+                $notion_block = [notion_transcription_block]::ConvertFromObject($value)
                 break
             }
             # "unsupported"

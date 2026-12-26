@@ -35,6 +35,10 @@ class DatabasePropertiesBase
         }
         switch ($Value.type)
         {
+            "button"
+            {
+                $base_obj = [notion_button_database_property]::ConvertFromObject($Value); break 
+            }
             "checkbox"
             {
                 $base_obj = [notion_checkbox_database_property]::ConvertFromObject($Value); break 
@@ -87,6 +91,10 @@ class DatabasePropertiesBase
             {
                 $base_obj = [notion_phone_number_database_property]::ConvertFromObject($Value); break 
             }
+            "place"
+            {
+                $base_obj = [notion_place_database_property]::ConvertFromObject($Value); break 
+            }
             "relation"
             {
                 $base_obj = [notion_relation_database_property]::ConvertFromObject($Value); break 
@@ -118,6 +126,10 @@ class DatabasePropertiesBase
             "unique_id"
             {
                 $base_obj = [notion_unique_id_database_property]::ConvertFromObject($Value); break 
+            }
+            "verification"
+            {
+                $base_obj = [notion_verification_database_property]::ConvertFromObject($Value); break 
             }
             default
             {

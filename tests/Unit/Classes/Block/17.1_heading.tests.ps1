@@ -43,7 +43,7 @@ Describe "Notion Heading Block Tests" {
             
             $error.Clear()
             $ErrorActionPreference = "SilentlyContinue"
-            $null = [notion_heading_block]::Create(4, "Invalid", "gray", $false) 
+            $null = [notion_heading_block]::Create(5, "Invalid", "gray", $false) 
             $error[0].Exception.Message | Should -Match "Invalid heading level"
 
         }

@@ -14,7 +14,7 @@ function New-NotionHeadingBlock
     The color of the heading. This parameter is optional and defaults to "default".
     
     .PARAMETER Level
-    The level of the heading (1-3). This parameter is mandatory.
+    The level of the heading (1-4). This parameter is mandatory.
     
     .PARAMETER is_toggleable
     Specifies if the heading is toggleable. This parameter is optional.
@@ -42,8 +42,8 @@ function New-NotionHeadingBlock
         [Parameter(Mandatory = $false, HelpMessage = "Color of the heading (Defaults to 'default') Possible values are blue|blue_background|brown|brown_background|default|gray|gray_background|green|green_background|orange|orange_background|pink|pink_background|purple|purple_background|red|red_background|yellow|yellow_background" )]
         [ValidateSet("default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red", "gray_background", "brown_background", "orange_background", "yellow_background", "green_background", "blue_background", "purple_background", "pink_background", "red_background")]
         $Color = "default",
-        [Parameter(Mandatory = $true, HelpMessage = "Level of the Heading (1-3)")]
-        [ValidateRange(1, 3)]
+        [Parameter(Mandatory = $true, HelpMessage = "Level of the Heading (1-4)")]
+        [ValidateRange(1, 4)]
         [int] $Level,
         [Parameter(Mandatory = $false, HelpMessage = "Is the heading toggleable, defaults to false")]
         [switch] $is_toggleable = $false

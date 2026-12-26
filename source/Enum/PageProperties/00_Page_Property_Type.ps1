@@ -2,6 +2,7 @@
 enum notion_page_property_type
 # https://developers.notion.com/reference/page-property-values
 {
+    button
     checkbox
     created_by
     created_time
@@ -15,6 +16,7 @@ enum notion_page_property_type
     number
     people
     phone_number
+    place
     relation
     rich_text
     rollup
