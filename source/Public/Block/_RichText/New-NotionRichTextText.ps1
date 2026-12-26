@@ -2,56 +2,62 @@ function New-NotionRichTextText
 {
     <#
     .SYNOPSIS
-        Creates a new Notion rich text block object of type "text".
+        Creates a rich text object of the type "text".
 
     .DESCRIPTION
-        This function creates a new instance of the rich_text class with type "text".
-        It supports adding text content with optional annotations and links.
+        Creates formatted text for blocks, captions, comments and properties.
+        A text with more than 2,000 characters becomes several objects, because the API accepts no longer ones.
 
     .PARAMETER Text
-        The text content for the rich text block.
+        The text.
 
     .PARAMETER Annotations
-        The annotations (bold, italic, etc.) for the rich text block. If not specified, the properties of the parent object are used.
+        The formatting (see New-NotionRichTextAnnotation). Without it, the text looks like the text around it.
 
     .PARAMETER Link
-        The link object or URL for the rich text block.
+        The URL the text links to.
 
     .EXAMPLE
         New-NotionRichTextText -Text "Hello World"
 
-        Creates a rich text object with the specified text "Hello World".
+        Creates a text.
 
     .EXAMPLE
-        $annotations = New-NotionRichTextAnnotation -Bold -Color "blue"
-        New-NotionRichTextText -Text "Hello World" -Annotations $annotations -Link "https://example.com"
+        New-NotionRichTextText -Text "Hello World" -Annotations @{ bold = $true } -Link "https://example.com"
 
-        Creates a rich text object with the specified text, annotations, and link.
+        Creates a bold link.
 
     .OUTPUTS
-        [rich_text]
+        rich_text
+
+    .LINK
+        https://developers.notion.com/reference/rich-text#text
     #>
     [CmdletBinding()]
     [OutputType([rich_text])]
     param (
-        [Parameter(Position = 0)]
+        [Parameter(Position = 0, ValueFromPipeline)]
         [string]$Text,
 
-        [Parameter(Position = 1, HelpMessage = "If not specified, the properties of the parent object are used")]
+        [Parameter(Position = 1)]
         [object]$Annotations,
 
         [Parameter(Position = 2)]
         [object]$Link
     )
 
-    return [rich_text]::ConvertFromObjects(
-        @{
-            type        = "text"
-            annotations = $Annotations
-            text        = @{
-                content = $Text
-                link    = $Link
-            }
+    process
+    {
+        foreach ($part in [rich_text]::SplitText($Text))
+        {
+            [rich_text]::ConvertFromObject(@{
+                    type        = 'text'
+                    annotations = $Annotations
+                    text        = @{
+                        content = $part
+                        link    = $Link
+                    }
+                })
         }
-    )
+    }
 }

@@ -2,109 +2,123 @@ function New-NotionTableBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion table.
+        Creates a table block with its rows.
 
     .DESCRIPTION
-        The New-NotionTableBlock function creates a new Notion table with specified table data, column headers, and row headers. By default, the function may automatically pivot (transpose) the data for row headers. Use the -NoPivot switch to prevent this automatic pivoting.
+        Creates the object of a table block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        The data can be objects, hashtables or lists of cells. The property names of objects and the keys of hashtables
+        become the header.
 
     .PARAMETER TableData
-        The data for the table. This should be a two-dimensional array of objects, OrderedDictionaries or hashtables.
+        The rows: objects, hashtables, or one list of cells per row.
 
-    .PARAMETER has_column_header
-        Indicates whether the table has a column header.
+    .PARAMETER HasColumnHeader
+        The first row is a header. Set automatically for objects and hashtables.
 
-    .PARAMETER has_row_header
-        Indicates whether the table has a row header.
+    .PARAMETER HasRowHeader
+        The first column is a header. Objects, hashtables and lists are turned by 90 degrees for this, see NoPivot.
 
     .PARAMETER NoPivot
-        Prevents automatic pivoting (transposing) of the table data when row headers are used.
+        Keeps rows and columns as they are when HasRowHeader is used.
+
+    .PARAMETER Empty
+        Creates an empty table.
 
     .EXAMPLE
-        $table = New-NotionTableBlock -TableData @( @("Cell1", "Cell2"), @("Cell3", "Cell4") ) -has_column_header
+        Get-Process | Select-Object -First 5 -Property Name, Id | New-NotionTableBlock
+
+        Creates a table with the header Name, Id and five rows.
 
     .EXAMPLE
-        $table = New-NotionTableBlock -TableData @( @("Header1", "Cell1"), @("Header2", "Cell2") ) -has_row_header -NoPivot
+        New-NotionTableBlock -TableData @(@("Name", "Amount"), @("Milk", 2)) -HasColumnHeader
+
+        Creates a table from lists of cells.
 
     .OUTPUTS
-        [notion_table_block] object
+        notion_table_block
 
-    .NOTES
-        This function requires the New-NotionTableBlockRow function and the [notion_table_block] class to be defined.
+    .LINK
+        https://developers.notion.com/reference/block#table
     #>
-    [CmdletBinding(DefaultParameterSetName = "ParamSetTableData")]
+    [CmdletBinding(DefaultParameterSetName = 'TableData')]
     [OutputType([notion_table_block])]
     param (
-        [Parameter(Mandatory = $true, Position = 0, HelpMessage = "The data for the table. This should be a two-dimensional array of objects or hashtables.", ParameterSetName = "ParamSetTableData")]
-        [Alias("data")]
-        $TableData,
-        [Parameter(Mandatory = $false,HelpMessage = "Indicates whether the table has a column header.", ParameterSetName = "ParamSetTableData")]
-        [switch] $has_column_header,
-        [Parameter(Mandatory = $false, HelpMessage = "Indicates whether the table has a row header.", ParameterSetName = "ParamSetTableData")]
-        [switch] $has_row_header,
-        [Parameter(Mandatory = $false, HelpMessage = "Prevents automatic pivoting (transposing) of the table data when row headers are used.", ParameterSetName = "ParamSetTableData")]
-        [switch] $NoPivot,
-        [Parameter(Mandatory = $false, Position = 1, HelpMessage = "Can be specified to create an empty table with no data.", ParameterSetName = "ParamSetEmptyTable")]
-        [Alias("empty")]
-        [switch] $empty_table
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'TableData')]
+        [Alias('data')]
+        [object]$TableData,
+
+        [Parameter(ParameterSetName = 'TableData')]
+        [Alias('has_column_header')]
+        [switch]$HasColumnHeader,
+
+        [Parameter(ParameterSetName = 'TableData')]
+        [Alias('has_row_header')]
+        [switch]$HasRowHeader,
+
+        [Parameter(ParameterSetName = 'TableData')]
+        [switch]$NoPivot,
+
+        [Parameter(Mandatory, ParameterSetName = 'Empty')]
+        [Alias('empty_table')]
+        [switch]$Empty
     )
-    if ($empty_table) {
-        return [notion_table_block]::new()
+
+    begin
+    {
+        $items = [System.Collections.Generic.List[object]]::new()
     }
 
-    if($TableData -is [notion_table_block]) {
-        return $TableData
+    process
+    {
+        if ($TableData -is [array] -and -not $PSCmdlet.MyInvocation.ExpectingInput)
+        {
+            $items.AddRange($TableData)
+        }
+        elseif ($null -ne $TableData)
+        {
+            $items.Add($TableData)
+        }
     }
 
-    if(($TableData.count -eq 0) -or ($TableData -isnot [object[]])) {
-        Write-Error "TableData must be a non-empty array of objects or hashtables." -Category InvalidArgument -RecommendedAction "Provide a valid TableData parameter." -TargetObject $TableData
-        return
-    }
-
-    if((($TableData[0] -is [hashtable]) -or ($TableData[0] -is [ordered])) -and ($has_column_header -and $has_row_header)) {
-        Write-Error "Cannot have both column and row headers when TableData is an array of hashtables." -Category InvalidArgument -RecommendedAction "Set either has_column_header or has_row_header to false, or use a 2D array instead." -TargetObject $TableData
-        return
-    }
-
-    [notion_table_row_block[]]$rows = @()
-    if (($TableData[0] -is [hashtable]) -or ($TableData[0] -is [ordered])) {
-        $Headers = @()
-        if ($TableData.Count -gt 0) {
-            # Extract property names from the first hashtable as the column header
-            $Headers = $TableData[0].Keys
-            if((-not $has_column_header) -and (-not $has_row_header)) {
-                $has_column_header = $true
-            }
+    end
+    {
+        if ($Empty)
+        {
+            return [notion_table_block]::new()
+        }
+        if ($items.Count -eq 1 -and $items[0] -is [notion_table_block])
+        {
+            return $items[0]
+        }
+        if ($items.Count -eq 0 -or $items.Where({ $_ -is [string] -or $_ -is [ValueType] }))
+        {
+            Write-Error "A table needs objects, hashtables or lists of cells." -Category InvalidArgument -TargetObject $TableData -RecommendedAction "Pass one object, hashtable or list per row."
+            return
         }
 
-        $array = $TableData.ForEach({
-            $row = $_
-            if($row -is [hashtable]){
-                # Sort the hashtable keys to ensure consistent order
-                $Headers = @($Headers) | Sort-Object
-                #ensure that all hastables keys are in the same order
-                $values = @()
-                foreach ($header in $Headers) {
-                    if ($row.ContainsKey($header)) {
-                        $values += $row["$header"]
-                    }
-                }
-                return ,$values
+        $hasNames = $items[0] -isnot [array]
+        if ($hasNames)
+        {
+            if ($HasColumnHeader -and $HasRowHeader)
+            {
+                Write-Error "Objects and hashtables have one header, a table cannot have it in the first row and in the first column." -Category InvalidArgument -TargetObject $TableData -RecommendedAction "Use HasColumnHeader or HasRowHeader, or pass lists of cells."
+                return
             }
-            else{
-                return ,$row.Values
-            }
-        })
-        $TableData = @()
-        $TableData += ,$Headers
-        $TableData += $array
+            $HasColumnHeader = -not $HasRowHeader
+            $rows = ConvertTo-NotionTableRowData -InputObject $items
+        }
+        else
+        {
+            $rows = $items.ToArray()
+        }
+        if ($HasRowHeader -and -not $HasColumnHeader -and -not $NoPivot)
+        {
+            $rows = Invoke-TransposeTable -InputObject $rows
+        }
+        $rowBlocks = @(foreach ($row in $rows)
+            {
+                New-NotionTableRowBlock -CellData $row
+            })
+        [notion_table_block]::new($rowBlocks, $HasColumnHeader, $HasRowHeader)
     }
-    if ($has_row_header -and (-not $has_column_header) -and (-not $NoPivot)) {
-        $TableData = Invoke-TransposeTable -InputObject $TableData
-    } 
-    foreach($row in $TableData) {
-        $TableRow = New-NotionTableRowBlock -CellData $row
-        $rows += $TableRow
-    }
-
-    return [notion_table_block]::new($rows, $has_column_header, $has_row_header)
 }

@@ -45,6 +45,13 @@ Describe "New-NotionLinkToPageBlock" {
         $blocks.link_to_page.page_id | Should -Be @("1", "2")
     }
 
+    It "links to a database from the pipeline as a database" {
+        $block = [PSCustomObject]@{ object = "database"; id = "d1" } | New-NotionLinkToPageBlock
+        $block.link_to_page.type | Should -Be "database_id"
+        $block.link_to_page.database_id | Should -Be "d1"
+        $block.link_to_page.page_id | Should -BeNullOrEmpty
+    }
+
     It "refuses two targets at once" {
         { New-NotionLinkToPageBlock -PageId "1" -DatabaseId "2" } | Should -Throw
     }

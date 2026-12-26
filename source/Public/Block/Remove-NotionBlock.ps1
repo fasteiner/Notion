@@ -2,67 +2,58 @@ function Remove-NotionBlock
 {
     <#
     .SYNOPSIS
-        Deletes a Notion block from a page.
-    
+        Moves a block to the trash.
+
     .DESCRIPTION
-        This function removes a block from a Notion page by using the Notion API.
-        It supports deletion via block ID or a Notion_Block object.
-    
+        Moves a block and its children to the trash. It can be restored in Notion.
+
     .PARAMETER BlockId
-        The ID of the Notion block to delete.
-    
+        The id of the block.
+
     .PARAMETER Block
-        A Notion_Block object representing the block to delete.
-    
-    .PARAMETER ApiKey
-        The Notion API key for authentication.
-    
+        The block, for example from Get-NotionBlock.
+
     .EXAMPLE
-        Remove-NotionBlock -BlockId "abc123"
-        Deletes the specified Notion block.
-    
+        Remove-NotionBlock -BlockId "12345678-1234-1234-1234-123456789abc"
+
+        Moves the block to the trash after a confirmation.
+
     .EXAMPLE
-        $Block = Get-NotionBlock -BlockId "abc123"
-        Remove-NotionBlock -Block $Block
-        Deletes the specified Notion block using a Notion_Block object.
+        Get-NotionBlockChildren -BlockId $pageId | Remove-NotionBlock -Confirm:$false
+
+        Empties a page without asking.
 
     .OUTPUTS
-        Returns a [notion_block] object representing the deleted block.
+        notion_block
 
     .LINK
         https://developers.notion.com/reference/delete-a-block
-    
     #>
-    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High', DefaultParameterSetName = 'ById')]
     [OutputType([notion_block])]
     param (
-        [Parameter(Mandatory=$true, ParameterSetName = "ById", ValueFromPipeline, ValueFromPipelineByPropertyName)]
-        [Alias("id")]
+        [Parameter(Mandatory, Position = 0, ValueFromPipeline, ParameterSetName = 'ById')]
+        [Alias('Id')]
+        [ValidateNotNullOrEmpty()]
         [string]$BlockId,
 
-        [Parameter(Mandatory=$true, ParameterSetName = "ByObject", ValueFromPipeline)]
-        [Notion_Block]$Block
+        [Parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'ByObject')]
+        [ValidateNotNull()]
+        [notion_block]$Block
     )
 
-    process {
-        if ($PSCmdlet.ParameterSetName -eq "ByObject") 
+    process
+    {
+        $target = $PSCmdlet.ParameterSetName -eq 'ByObject' ? $Block.id : $BlockId
+        if (-not $PSCmdlet.ShouldProcess($target, 'Move block to trash'))
         {
-            $BlockId = $Block.Id
+            return
         }
-        
-        $Uri = "/blocks/$BlockId"
-        
-        if ($PSCmdlet.ShouldProcess($BlockId, "Delete Notion block")) 
+        $response = Invoke-NotionApiCall -Uri "/blocks/$target" -Method DELETE
+        if ($null -eq $response)
         {
-            try 
-            {
-                $Response = Invoke-NotionApiCall -Uri $Uri -Method Delete
-                return [notion_block]::ConvertFromObject($Response)
-            } 
-            catch 
-            {
-                Write-Error "Failed to delete block: $_"
-            }
+            return   # Invoke-NotionApiCall already wrote the error
         }
+        [notion_block]::ConvertFromObject($response)
     }
 }

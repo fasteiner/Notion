@@ -9,7 +9,7 @@ function New-NotionLinkToPageBlock
         a page, a database or a comment.
 
     .PARAMETER PageId
-        The id of the page the block links to.
+        The id of the page the block links to. A database from the pipeline is linked as a database.
 
     .PARAMETER DatabaseId
         The id of the database the block links to.
@@ -57,11 +57,13 @@ function New-NotionLinkToPageBlock
 
     process
     {
+        # Pages and databases from the pipeline both have an id
+        $isDatabase = $MyInvocation.ExpectingInput -and $PSItem.object -eq "database"
         switch ($PSCmdlet.ParameterSetName)
         {
             "Page"
             {
-                [notion_link_to_page_block]::new("page_id", $PageId)
+                [notion_link_to_page_block]::new($isDatabase ? "database_id" : "page_id", $PageId)
             }
             "Database"
             {

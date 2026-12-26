@@ -21,7 +21,7 @@ Describe "notion_toggle_block Tests" {
             $block = [notion_toggle_block]::new()
             $block | Should -BeOfType "notion_toggle_block"
             $block.type | Should -Be "toggle"
-            $block.toggle | Should -BeNullOrEmpty
+            $block.toggle.rich_text | Should -BeNullOrEmpty
         }
 
         It "Should create a notion_toggle_block with rich_text only" {

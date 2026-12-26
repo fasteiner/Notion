@@ -40,12 +40,7 @@ Describe "Notion Heading Block Tests" {
         }
 
         It "should throw on invalid heading level" {
-            
-            $error.Clear()
-            $ErrorActionPreference = "SilentlyContinue"
-            $null = [notion_heading_block]::Create(5, "Invalid", "gray", $false) 
-            $error[0].Exception.Message | Should -Match "Invalid heading level"
-
+            { [notion_heading_block]::Create(5, "Invalid", "gray", $false) } | Should -Throw "*1 to 4*"
         }
 
         It "should convert heading_1 from object" {

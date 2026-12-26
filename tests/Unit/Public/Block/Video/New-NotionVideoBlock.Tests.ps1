@@ -48,5 +48,11 @@ Describe "New-NotionVideoBlock" {
             { New-NotionVideoBlock -InputObject @{ video = @{ type = "external"; external = @{ url = "https://example.com/example.mp4"; name = "example.mp4"; caption = "Example Caption" } } } -caption "My Video" -Name "example.mp4" -url "https://example.com/example.mp4" } | Should -Throw
         }
 
+        It "Should create the block from a file" -ForEach @(
+            @{ file = [notion_external_file]::new("https://example.com/x.mp4") }
+            @{ file = @{ type = "external"; external = @{ url = "https://example.com/x.mp4" } } }
+        ) {
+            (New-NotionVideoBlock -File $file).video.external.url | Should -Be "https://example.com/x.mp4"
+        }
     }
 }

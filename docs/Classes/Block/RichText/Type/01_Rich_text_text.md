@@ -6,7 +6,7 @@
 classDiagram
     class rich_text_text_structure {
         [string] $content = ""
-        $link
+        [rich_text_link_structure] $link
         ConvertFromObject()
     }
 
