@@ -164,8 +164,10 @@ class DatabasePropertiesBase
                     {
                         $request.id = $option.id
                     }
-                    # An existing option keeps its group without it. Groups can be renamed, requests know only the original names.
-                    if ($option.group -and (-not $option.id -or $option.group -cne $option.read_group))
+                    # Without the group, an existing option keeps it, but a new one goes into "To-do". An option that was
+                    # read from another database is new and has an ID as well. A group that was renamed in Notion is
+                    # left out: Notion takes only the original names.
+                    if ($option.group -and ($option.group -cin "To-do", "In progress", "Complete" -or $option.group -cne $option.read_group))
                     {
                         $request.group = $option.group
                     }

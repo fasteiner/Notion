@@ -197,7 +197,9 @@ function Update-NotionDatabase
         $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body $body
         if ($null -ne $response)
         {
-            [notion_database]::ConvertFromObject($response)
+            $result = [notion_database]::ConvertFromObject($response)
+            Write-NotionGroupWarning -Property $databaseProperties -Database $result
+            $result
         }
     }
 }
