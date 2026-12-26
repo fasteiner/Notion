@@ -212,7 +212,7 @@ Describe "ConvertTo-NotionObject" {
         $list = @{
             object  = "list"
             results = @(
-                @{ object = "comment"; id = "c1"; created_time = @("no", "date") }
+                @{ object = "comment"; id = "c1"; rich_text = @(@{ type = "text"; text = @{ content = "x" }; annotations = @{ color = "no color" } }) }
                 @{ object = "user"; id = "u1"; type = "person"; name = "Jane" }
             )
         }
