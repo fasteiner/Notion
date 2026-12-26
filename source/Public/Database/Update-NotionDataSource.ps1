@@ -117,7 +117,7 @@ function Update-NotionDataSource
         $response = Invoke-NotionApiCall -Uri "/data_sources/$DataSourceId" -Method PATCH -Body $body -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {
-            $result = [notion_data_source]::ConvertFromObject($response)
+            $result = [notion_data_source]::ConvertFromObject($response) | Register-NotionReadRelation
             Write-NotionGroupWarning -Property $converted -Database $result
             $result
         }

@@ -79,7 +79,6 @@ class notion_database
         $database_obj.icon = [notion_icon]::ConvertFromObject($Value.icon)
         $database_obj.cover = [notion_file]::ConvertFromObject($Value.cover)
         $database_obj.properties = [notion_databaseproperties]::ConvertFromObject($Value.properties)
-        [notion_database_relation_base]::SetFromNotion($database_obj.properties)
         $database_obj.parent = [notion_parent]::ConvertFromObject($Value.parent)
         $database_obj.url = $Value.url
         $database_obj.archived = $Value.archived

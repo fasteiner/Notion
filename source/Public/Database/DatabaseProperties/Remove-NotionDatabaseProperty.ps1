@@ -102,7 +102,7 @@ function Remove-NotionDatabaseProperty
             $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$id" -body @{ properties = $removals[$id] }
             if ($response)
             {
-                [notion_database]::ConvertFromObject($response)
+                [notion_database]::ConvertFromObject($response) | Register-NotionReadRelation
             }
         }
     }

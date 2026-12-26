@@ -180,7 +180,7 @@ function Add-NotionDatabaseProperty
             $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$id" -body @{ properties = $request }
             if ($null -ne $response)
             {
-                [notion_database]::ConvertFromObject($response)
+                [notion_database]::ConvertFromObject($response) | Register-NotionReadRelation
             }
         }
     }

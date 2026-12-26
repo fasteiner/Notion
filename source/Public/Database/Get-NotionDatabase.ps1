@@ -40,7 +40,7 @@ function Get-NotionDatabase
         $response = Invoke-NotionApiCall -method GET -uri "/databases/$DatabaseId"
         if ($null -ne $response)
         {
-            [notion_database]::ConvertFromObject($response)
+            [notion_database]::ConvertFromObject($response) | Register-NotionReadRelation
         }
     }
 }
