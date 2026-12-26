@@ -42,5 +42,9 @@ Describe "New-NotionParagraphBlock" {
             $result.paragraph.rich_text[0].plain_text | Should -Be "Colored"
             $result.paragraph.color | Should -Be ([notion_color]::yellow)
         }
+
+        It "Should keep the color blue, given as text or as enum" -ForEach @(@{ color = "blue" }, @{ color = [notion_color]::blue }) {
+            (New-NotionParagraphBlock -RichText "a" -Color $color).paragraph.color | Should -Be "blue"
+        }
     }
 }

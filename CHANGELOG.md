@@ -19,10 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
-- Documentation of the architecture and conventions, and a guide for moving to version 1.0
+- `Add-NotionBlock` inserts blocks at the start (`-Position Start`) or after a block (`-After`), into a page or a block (`-BlockId`), and without notifications (`-Silent`).
+- The commands that create blocks accept input from the pipeline, and `-Children` where a block can have children.
+- `New-NotionTableBlock` creates a table from any objects, for example `Get-Process | Select-Object Name, Id | New-NotionTableBlock`.
+- `New-NotionSyncedBlock` creates an original with `-Children` or a copy with `-SyncedFrom`.
+- `New-NotionColumnBlock` has the parameter `-WidthRatio`, `New-NotionNumberedListItemBlock` the parameter `-Color`. The icon of a callout can be the URL of an image.
 
 ### Changed
 
@@ -40,6 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
 - **Breaking:** `$null` and an empty string create an empty cell.
 - **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
+
+- `Add-NotionBlockToPage` is now `Add-NotionBlock`. The old name is an alias.
+- Parameters of the block commands are written in PascalCase and the text is always `-RichText`. The old names are aliases.
+- The properties `column_list` and `column` are objects with a list `children`, as in the API.
+- `text.link` of a rich text is an object with the property `url`, as in the API, not a string.
+- `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
+- `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
+- `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -67,6 +80,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
 - Code blocks store the language in lower case, as the API requires it.
+
+### Removed
+
+- `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
+- `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
+- `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
+- `New-NotionRichText -MarkdownText`, which was never implemented.
 
 ### Fixed
 
@@ -103,15 +123,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Update-NotionBlock` works for image, video, PDF and file blocks. The API rejected every update of them.
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
-- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
+- `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
 
 - `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
 - Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
 - `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
+
+- `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
+- Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
+- Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
+- Bulleted list items without a color, columns with children, and links in a text did not work.
+- PDF, video and image blocks lost a file passed directly with `-File`.
+- `New-NotionTableBlock -HasRowHeader` keeps empty cells and tables with one column in their place.
+- `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
+- Annotations without a color, for example `@{ bold = $true }`, failed.
+- `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+- Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
+- `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
 
 ## [0.13.0] - 2025-09-25
 

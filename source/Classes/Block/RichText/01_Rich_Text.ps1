@@ -68,7 +68,7 @@ class rich_text
         {
             "text"
             {
-                return [rich_text_text]::new($annotations, $content, $href)
+                return [rich_text_text]::new($content, $annotations, $href)
             }
             "mention"
             {
@@ -168,6 +168,27 @@ class rich_text
 
 
 
+    # The API accepts at most 2000 characters per rich text object
+    static [string[]] SplitText([string] $text)
+    {
+        $limit = 2000
+        $parts = [System.Collections.Generic.List[string]]::new()
+        $start = 0
+        while ($text.Length - $start -gt $limit)
+        {
+            $length = $limit
+            if ([char]::IsHighSurrogate($text[$start + $length - 1]))
+            {
+                # Do not cut an emoji in half
+                $length--
+            }
+            $parts.Add($text.Substring($start, $length))
+            $start += $length
+        }
+        $parts.Add($text.Substring($start))
+        return $parts.ToArray()
+    }
+
     static [rich_text[]] ConvertFromObjects([object] $Value)
     {
         if ($Value -isnot [array])
@@ -184,12 +205,21 @@ class rich_text
                     if ($item.Length -gt 0)
                     {
                         # Convert string to rich_text_text
-                        $item = [rich_text_text]::new($item)
+                        $item = [rich_text]::SplitText($item).ForEach({ [rich_text_text]::new($_) })
                     }
                     else
                     {
                         $item = $null
                     }
+                }
+                elseif ($item -is [valuetype] -or $item -is [uri])
+                {
+                    # Numbers, dates and the like
+                    $item = [rich_text_text]::new($item.ToString())
+                }
+                elseif ($null -ne $item -and [string]::IsNullOrEmpty($item.type))
+                {
+                    throw [System.ArgumentException]::new("The value is not a rich text object: the property 'type' is missing.")
                 }
                 else
                 {

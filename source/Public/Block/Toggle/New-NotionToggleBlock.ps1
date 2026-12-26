@@ -2,46 +2,59 @@ function New-NotionToggleBlock
 {
     <#
     .SYNOPSIS
-        Creates a new Notion toggle block object.
+        Creates a toggle block.
 
     .DESCRIPTION
-        This function creates a new instance of the notion_toggle_block class.
-        You can create an empty toggle block, or provide rich text and an optional color.
+        Creates the object of a toggle block. Add-NotionBlock or New-NotionPage sends it to Notion.
+        Every parameter is optional, without parameters the block is empty.
 
     .PARAMETER RichText
-        The rich text content for the toggle block.
+        The text: one or more strings or rich text objects (see New-NotionRichText).
+        Every object from the pipeline becomes a block of its own.
 
     .PARAMETER Color
-        The color for the toggle block. Default is "default".
+        The color of the text or its background.
+
+    .PARAMETER Children
+        The blocks inside this block.
 
     .EXAMPLE
-        New-NotionToggleBlock
+        New-NotionToggleBlock -RichText "More details" -Color blue
+
+        Creates a blue toggle block.
 
     .EXAMPLE
-        New-NotionToggleBlock -RichText "Details"
+        "one", "two" | New-NotionToggleBlock
 
-    .EXAMPLE
-        New-NotionToggleBlock -RichText "Details" -Color "gray"
+        Creates two blocks.
 
     .OUTPUTS
         notion_toggle_block
+
+    .LINK
+        https://developers.notion.com/reference/block#toggle-blocks
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [CmdletBinding()]
+    [OutputType([notion_toggle_block])]
     param (
-        [Parameter(ParameterSetName = 'WithText', Mandatory = $true)]
+        [Parameter(Position = 0, ValueFromPipeline)]
+        [Alias('Text', 'Content')]
         [object[]]$RichText,
 
-        [Parameter(ParameterSetName = 'WithText')]
-        $Color = "default"
+        [Parameter()]
+        [notion_color]$Color = [notion_color]::default,
+
+        [Parameter()]
+        [notion_block[]]$Children
     )
 
-    if ($PSCmdlet.ParameterSetName -eq 'WithText')
+    process
     {
-        $obj = [notion_toggle_block]::new($RichText, $Color)
+        $block = [notion_toggle_block]::new($RichText, $Color)
+        if ($Children)
+        {
+            $block.addChildren($Children)
+        }
+        $block
     }
-    else
-    {
-        $obj = [notion_toggle_block]::new()
-    }
-    return $obj
 }
