@@ -43,6 +43,11 @@ class notion_numbered_list_item_block : notion_block
         $this.numbered_list_item = [numbered_list_item_structure]::new($rich_text)
     }
 
+    notion_numbered_list_item_block($rich_text, $color)
+    {
+        $this.numbered_list_item = [numbered_list_item_structure]::new($rich_text, $color)
+    }
+
     static [notion_numbered_list_item_block] ConvertFromObject($Value)
     {
         $numbered_list_item_Obj = [notion_numbered_list_item_block]::new()

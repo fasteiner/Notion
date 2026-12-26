@@ -39,7 +39,7 @@ function Add-NotionBlockToPage
     .EXAMPLE
     
     $Page = Get-NotionPage -Id "12345678-90ab-cdef-1234-567890abcdef"
-    $Block = New-NotionBlock -Type "paragraph" -Text "Hello, Notion!"
+    $Block = New-NotionBlock -paragraph -Text "Hello, Notion!"
     Add-NotionBlockToPage -Page $Page -Block $Block
 
     Description: This example retrieves a Notion page by ID and creates a new paragraph 
@@ -48,8 +48,8 @@ function Add-NotionBlockToPage
     .EXAMPLE
     
     $Page = Get-NotionPage -Id "12345678-90ab-cdef-1234-567890abcdef"
-    $Block1 = New-NotionBlock -Type "heading_1" -Text "Main Heading"
-    $Block2 = New-NotionBlock -Type "paragraph" -Text "This is a paragraph under the heading."
+    $Block1 = New-NotionBlock -heading_1 -Text "Main Heading"
+    $Block2 = New-NotionBlock -paragraph -Text "This is a paragraph under the heading."
     Add-NotionBlockToPage -Page $Page -Block @($Block1, $Block2)
 
     Description: This example retrieves a Notion page and adds a heading block followed 
@@ -63,6 +63,8 @@ function Add-NotionBlockToPage
     - This function currently requires a notion_page object as input. Future updates 
     may add support for specifying a Page ID directly.
     - The function converts the blocks into JSON before making an API request.
+    - The API accepts 100 blocks per request, more blocks are sent in several requests. If one of them
+      fails, the blocks before it stay on the page and an error says how many were added.
 
     .LINK
     https://developers.notion.com/reference/patch-block-children
@@ -82,11 +84,28 @@ function Add-NotionBlockToPage
     {
         Write-Debug "Adding block(s) to page $($Page.id)"
         $pageID ??= $Page.id
-        $body = @{
-            children = @($Block)
+        # The API accepts at most 100 blocks per request
+        $limit = 100
+        $added = @()
+        for ($start = 0; $start -lt $Block.Count; $start += $limit)
+        {
+            $end = [Math]::Min($start + $limit, $Block.Count) - 1
+            $body = @{
+                children = @($Block[$start..$end])
+            }
+            $body = $body | Remove-NullValuesFromObject
+            $response = Invoke-NotionApiCall -Uri "/blocks/$($pageID)/children" -Method PATCH -body $body
+            if ($null -eq $response)
+            {
+                # Going on would leave a gap in the content
+                if ($Block.Count -gt $limit)
+                {
+                    Write-Error "Only the first $start of $($Block.Count) blocks were added to the page $pageID." -Category WriteError -TargetObject $pageID -RecommendedAction "Fix the reported error and add the remaining blocks, starting with number $($start + 1)."
+                }
+                break
+            }
+            $added += $response.foreach({ [notion_block]::ConvertFromObject($_) })
         }
-        $body = $body | Remove-NullValuesFromObject
-        $response =  Invoke-NotionApiCall -Uri "/blocks/$($pageID)/children" -Method PATCH -body $body
-        return [notion_block[]]@($response.foreach({ [notion_block]::ConvertFromObject($_) }))
+        return [notion_block[]]$added
     }
 }

@@ -5,6 +5,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **New-NotionBlock**
+  Passes text, color, caption, URL, icon, language, children and table data on to the block of the chosen type.
+- **New-NotionNumberedListItemBlock**
+  Added the parameter `-Color`.
+- **New-NotionCalloutBlock**
+  `-Icon` also accepts the URL of an image or an icon object.
+
+### Changed
+
+- **notion_column_list_block**, **notion_column_block**
+  The properties `column_list` and `column` are objects with a list `children`, as in the API.
+- **rich_text_text**
+  `text.link` is an object with the property `url`, as in the API, not a string.
+- **Get-NotionBlock**
+  Returns the children of the block, and their children up to `-maxDepth`, in the property `children`.
+  The content of child pages inside the block is not read. `-maxDepth 0` returns only the block.
+- **New-NotionBlock**
+  Returns only the block, no more debug texts. Types that cannot be created write an error.
+
+### Fixed
+
+- **New-NotionCalloutBlock**, **New-NotionCodeBlock**
+  Lost the text when color, icon or language were not given. The language of a code block defaults to `plain text`.
+- **New-NotionBulletedListItemBlock**
+  Failed without a color.
+- **New-NotionParagraphBlock**
+  Lost the color when it was given as `[notion_color]::blue`.
+- **New-NotionColumnBlock**, **New-NotionColumnListBlock**
+  Failed when they were given children.
+- **New-NotionPdfBlock**, **New-NotionVideoBlock**, **New-NotionImageBlock**
+  Lost the file when it was passed directly with `-File`.
+- **New-NotionRichText**, **New-NotionRichTextText**
+  Links in a text are sent in the form the API expects.
+- **Add-NotionBlockToPage**
+  Adds more than 100 blocks in several requests. If one fails, an error says how many blocks were added.
+- **Update-NotionBlock**
+  No longer sends the children of a block that was read with `Get-NotionBlock`.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added

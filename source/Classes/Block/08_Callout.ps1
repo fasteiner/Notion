@@ -2,7 +2,7 @@ class callout_structure
 {
     [rich_text[]] $rich_text
     # icon: emoji or file
-    [notion_emoji] $icon
+    [notion_icon] $icon
     [notion_color] $color = "default"
 
     callout_structure()
@@ -16,11 +16,11 @@ class callout_structure
         $this.color = [notion_color]::default
     }
 
-    callout_structure($rich_text, $icon, $color = [notion_color]::default)
+    callout_structure($rich_text, $icon, $color)
     {
         $this.rich_text = [rich_text]::ConvertFromObjects($rich_text)
-        $this.icon = [notion_emoji]::ConvertFromObject($icon)
-        $this.color = [Enum]::Parse([notion_color], $color)
+        $this.icon = [notion_icon]::Create($icon)
+        $this.color = [Enum]::Parse([notion_color], ($color ?? "default"))
     }
 
     static [callout_structure] ConvertFromObject($Value)

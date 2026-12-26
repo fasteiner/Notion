@@ -14,10 +14,10 @@ class bulleted_list_item_structure
         $this.color = [Enum]::Parse([notion_color], $bulleted_list_item.color)
     }
 
-    bulleted_list_item_structure($text, $color = "default")
+    bulleted_list_item_structure($text, $color)
     {
         $this.rich_text = [rich_text]::ConvertFromObjects($text)
-        $this.color = [Enum]::Parse([notion_color], $color)
+        $this.color = [Enum]::Parse([notion_color], ($color ?? "default"))
     }
 
     static [bulleted_list_item_structure] ConvertFromObject($Value)
@@ -40,7 +40,12 @@ class notion_bulleted_list_item_block : notion_block
     { 
     }
 
-    notion_bulleted_list_item_block($rich_text, $color = "default")
+    notion_bulleted_list_item_block($rich_text)
+    {
+        $this.bulleted_list_item = [bulleted_list_item_structure]::new($rich_text, "default")
+    }
+
+    notion_bulleted_list_item_block($rich_text, $color)
     {
         $this.bulleted_list_item = [bulleted_list_item_structure]::new($rich_text, $color)
     }

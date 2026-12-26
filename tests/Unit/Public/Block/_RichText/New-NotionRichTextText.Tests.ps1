@@ -66,7 +66,7 @@ Describe "New-NotionRichTextText" {
                 $result | Should -BeOfType "rich_text"
                 $result.type | Should -Be "text"
                 $result.text.content | Should -Be "Hello World"
-                $result.text.link | Should -Be "https://example.com"
+                $result.text.link.url | Should -Be "https://example.com"
             }
             
             It "Should create a rich text object with all parameters" {
@@ -79,7 +79,7 @@ Describe "New-NotionRichTextText" {
                 $result.annotations.bold | Should -Be $true
                 $result.annotations.color | Should -BeOfType [notion_color]
                 $result.annotations.color | Should -Be "red"
-                $result.text.link | Should -Be "https://example.com"
+                $result.text.link.url | Should -Be "https://example.com"
             }
             
             It "Should create a rich text object with empty text when not specified" {
@@ -89,6 +89,24 @@ Describe "New-NotionRichTextText" {
                 $result.type | Should -Be "text"
                 $result.text.content | Should -Be ""
                 $result.text.link | Should -BeNullOrEmpty
+            }
+
+            It "Should send the link as an object" -ForEach @(
+                @{ link = "https://example.com/" }, @{ link = [uri]"https://example.com/" }, @{ link = @{ url = "https://example.com/" } }
+            ) {
+                $json = New-NotionRichTextText -Text "Hello" -Link $link | Remove-NullValuesFromObject | ConvertTo-Json -Depth 10 -EnumsAsStrings
+                ($json | ConvertFrom-Json).text.link.url | Should -Be "https://example.com/"
+            }
+
+            It "Should send no link if there is none" -ForEach @(@{ link = $null }, @{ link = "" }) {
+                $json = New-NotionRichTextText -Text "Hello" -Link $link | Remove-NullValuesFromObject | ConvertTo-Json -Depth 10 -EnumsAsStrings
+                ($json | ConvertFrom-Json).text.PSObject.Properties.Name | Should -Not -Contain "link"
+            }
+
+            It "Should keep text, annotations and link of rich_text::Create" {
+                $result = [rich_text]::Create("text", [notion_annotation]::new(), "Hello", "https://example.com")
+                $result.text.content | Should -Be "Hello"
+                $result.text.link.url | Should -Be "https://example.com"
             }
         }
     }

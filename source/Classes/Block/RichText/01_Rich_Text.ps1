@@ -68,7 +68,7 @@ class rich_text
         {
             "text"
             {
-                return [rich_text_text]::new($annotations, $content, $href)
+                return [rich_text_text]::new($content, $annotations, $href)
             }
             "mention"
             {

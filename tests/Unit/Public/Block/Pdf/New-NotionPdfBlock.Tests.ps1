@@ -49,5 +49,11 @@ Describe "New-NotionPdfBlock" {
             { New-NotionPdfBlock -InputObject @{ pdf = @{ type = "external"; external = @{ url = "https://example.com/example.pdf"; name = "example.pdf"; caption = "Example Caption" } } } -caption "My PDF" -Name "example.pdf" -url "https://example.com/example.pdf" } | Should -Throw
         }
 
+        It "Should create the block from a file" -ForEach @(
+            @{ file = [notion_external_file]::new("https://example.com/x.pdf") }
+            @{ file = @{ type = "external"; external = @{ url = "https://example.com/x.pdf" } } }
+        ) {
+            (New-NotionPdfBlock -File $file).pdf.external.url | Should -Be "https://example.com/x.pdf"
+        }
     }
 }

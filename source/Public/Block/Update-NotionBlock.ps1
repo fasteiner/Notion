@@ -52,7 +52,7 @@ function Update-NotionBlock
         if ($PSCmdlet.ParameterSetName -eq "ByObject") 
         {
             $BlockId = $Block.Id
-            $body = $Block | Select-Object -ExcludeProperty created_by, created_time
+            $body = $Block | Select-Object -ExcludeProperty created_by, created_time, children
         }
         else{
             $body = $Properties
