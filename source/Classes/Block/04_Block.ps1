@@ -127,6 +127,15 @@ class notion_block
             {
                 $file.PSObject.Properties.Remove("expiry_time")
             }
+            # Only a file block has a name, the API refuses it in the other blocks with a file and in icons
+            if ($source -is [notion_file] -and $typeName -ne "file")
+            {
+                $content.PSObject.Properties.Remove("name")
+            }
+            if ($source.icon -is [notion_file])
+            {
+                $content.icon = $source.icon.ToIconRequest()
+            }
             # An empty text is an empty list: the API requires rich_text, and keeps a caption that is not sent
             foreach ($name in @("rich_text", "caption"))
             {

@@ -132,6 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code blocks store the language in lower case, as the API requires it.
 ### Fixed
 
+- An uploaded file keeps umlauts in its name. Image, PDF, video and audio blocks and callout icons with a file that has a
+  name can be sent; the API refuses the name there (#86)
 - The copy of a synced block is sent without the content of the original, and without a warning.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
