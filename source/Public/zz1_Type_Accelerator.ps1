@@ -97,6 +97,7 @@ $ExportableTypes = @(
     [notion_unsupported_block]
     [notion_uploaded_file]
     [notion_user]
+    [notion_view]
     [notion_verification]
     [notion_video_block]
 
