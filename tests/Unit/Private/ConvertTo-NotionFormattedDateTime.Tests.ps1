@@ -42,6 +42,21 @@ Describe "ConvertTo-NotionFormattedDateTime" {
             $result | Should -BeExactly $expected
         }
     
+        It "should leave a day without a time as it is" {
+            ConvertTo-NotionFormattedDateTime -InputDate "2023-10-01" | Should -BeExactly "2023-10-01"
+        }
+
+        It "should not depend on the culture" {
+            $before = [cultureinfo]::CurrentCulture
+            try
+            {
+                [cultureinfo]::CurrentCulture = "fi-FI"
+                $inputDate = [datetime]::new(2023, 10, 1, 12, 34, 56, [DateTimeKind]::Utc)
+                ConvertTo-NotionFormattedDateTime -InputDate $inputDate | Should -BeExactly "2023-10-01T12:34:56.000Z"
+            }
+            finally { [cultureinfo]::CurrentCulture = $before }
+        }
+
         # Test for invalid string input
         It "should return $null and log an error for an invalid string date" {
             $inputDate = "invalid-date"

@@ -141,26 +141,5 @@ InModuleScope -ModuleName $global:moduleName {
                 $res.type.ToString() | Should -Be "select"
             }
         }
-
-        Context "ConvertFromObject unknown types" {
-            BeforeAll {
-                # A class of the module reads the global preference, not the one of this file.
-                $script:errorPreference = $global:ErrorActionPreference
-                $global:ErrorActionPreference = 'Stop'
-            }
-            AfterAll {
-                $global:ErrorActionPreference = $script:errorPreference
-            }
-
-            It "Should return `$null for unknown type and throw (when ErrorActionPreference is Stop)" {
-                $mock = [pscustomobject]@{
-                    id   = "x1"
-                    name = "Unsupported"
-                    type = "nonexistent_type"
-                }
-
-                { [DatabasePropertiesBase]::ConvertFromObject($mock) } | Should -Throw
-            }
-        }
     }
 }

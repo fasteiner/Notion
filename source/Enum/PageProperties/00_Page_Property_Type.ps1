@@ -26,4 +26,5 @@ enum notion_page_property_type
     url
     unique_id
     verification
+    unsupported
 }

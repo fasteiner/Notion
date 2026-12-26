@@ -11,12 +11,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `New-NotionTab`, `New-NotionTabBlock` and `New-NotionLinkToPageBlock`; `New-NotionHeadingBlock` accepts level 4.
   Custom blocks and meeting notes (`meeting_notes`, `transcription`) can be read.
 - Database properties `button`, `place` and `verification`, page properties `button` and `place`.
-- `notion_unsupported_block`: stands for every block without a class of its own. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
-- `addChild()` and `addChildren()` work on every block class and store the children where the API expects them.
+- **Query a database:** `Get-NotionDatabaseEntry` returns the entries of a database, with `-Filter`, `-Sort`, `-Property` and `-First` (#82).
+- **Filters and sorts:** `New-NotionFilter` and `New-NotionSort` create the new classes `notion_property_filter`, `notion_compound_filter` and `notion_sort`; a hashtable in the format of the API works too (#82).
+- **Search:** `Search-Notion` finds pages and databases by title (#43).
+
+- `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
+- `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
+- `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
+- `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
+
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
-- `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
+
+- `ToRequest()` of a page property and of `notion_pageproperties` returns what the API takes: only what can be written,
+  `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
+  lose something: unknown types, relations with more than 25 pages, verifications by somebody.
+- Page and database properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
+  lose something: unknown types, relations with more than 25 pages, lists of 25 or more people or mentions,
+  verifications by somebody.
+- Page properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
+- Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
+  with `original_type` and `raw`.
+- The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and
+  `notion_unsupported_database_property`. An unknown column is never sent as null, which would delete it.
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
+
 - `notion_unsupported_block`: stands for every block from Notion that has no class of its own or whose content cannot be read. It keeps `original_type`, the ID, the metadata and the original object in `raw`.
 - `addChild()` and `addChildren()` work on every block class. The text blocks store the children in the field of the type (e.g. `paragraph.children`), where the API expects them; the other blocks store them in `children`.
 - `notion_block.ToRequest()` returns a block in the form the API accepts, with its children in the field of the type.
@@ -28,6 +47,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `ConvertTo-NotionObject` throws for a value that is no Notion object (text, a number,
+  a hashtable without `object` and `id`) and for an error answer of Notion.
+
+- Mentions of custom emojis (`rich_text_mention_custom_emoji`) and of links (`rich_text_mention_link_mention`). Every other mention type is kept as `rich_text_mention_unsupported` with `original_type` and `raw`.
+- `[rich_text]::Create()` creates mentions, for example from `[rich_text_mention_page]::new($pageId)`.
+- `ToRequest()` of all rich text classes returns what the API accepts in a request. Mentions the API only returns (`link_preview`, `link_mention`, unknown types) are sent as text with their link.
+- Documentation of the architecture and conventions, and a guide for moving to version 1.0
+
+### Changed
+
 - The seven text blocks (bulleted list item, callout, numbered list item, paragraph, quote, to-do, toggle) share the base class `notion_text_block_structure` and all support color, children and `addRichText()`.
 - `[notion_block]::ConvertFromObject()` finds the class by the name of the block type. A new block type only needs a class that follows the naming rule.
 - **Breaking:** A block from Notion with an unknown type or unreadable content is returned as `notion_unsupported_block` instead of an error.
@@ -35,6 +64,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `created_by`, `last_edited_by`, `created_time` and `last_edited_time` stay empty when Notion did not send them.
 - **Breaking:** `addChild()` stores a `notion_block` instead of a hashtable.
 - **Breaking:** New quotes, to-dos, toggles and list items have an empty content object instead of `$null`.
+
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
+
 - `Add-NotionBlockToPage` is now `Add-NotionBlock`. The old name is an alias.
 - Parameters of the block commands are written in PascalCase and the text is always `-RichText`. The old names are aliases.
 - The properties `column_list` and `column` are objects with a list `children`, as in the API.
@@ -42,21 +76,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Get-NotionBlock` returns the children of the block down to `-maxDepth` in the property `children`. The content of child pages inside the block is not read.
 - `New-NotionRichText`: the first positional parameter is the text, not the annotations. In the block commands only the text or the address is positional.
 - `Update-NotionBlock` and `Remove-NotionBlock` accept blocks from the pipeline.
+
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+
+- **Breaking:** the `type` of a database property is a text, no longer a `notion_database_property_type`.
+- **Breaking:** the classes of database properties throw on a wrong value, instead of writing an error.
+- **Breaking:** the `color` of an option is `$null`, not `default`, when it was not given. Notion then keeps the color it has.
+- **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
+- **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
+- **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+- **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
+
+- **Breaking:** The date of a mention is a `notion_date_page_property_structure`, the same class as in a date property: `start` and `end` are text, a day stays a day (`2022-12-16`), and there is a `time_zone`. `rich_text_mention_date_structure` is removed.
+- **Breaking:** `[rich_text]::ConvertFromObject()` throws for objects without a type and for unknown types.
+- **Breaking:** Template mentions are created from `today`, `now` or `me`. Every other value throws.
+- `[notion_annotation]::new()` accepts names, for example `@("bold", "code")`, and throws for an unknown name.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
-- **Build:** GitHub Actions and build modules are pinned to fixed versions.
+- **Build:** GitHub Actions and build modules are pinned to fixed versions. The project page is built
+  by `.build/New-ProjectPage.ps1` instead of two foreign actions.
+- **Version:** the next release is 1.0.0.
 - **Tests:** no Notion token is needed any more. `tests/Helpers/NotionTest.psm1` answers for the API
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** `Invoke-NotionApiCall` returns complete lists. Before, a list ended after 100 items without a hint. Use `-First` for fewer.
+- **Breaking:** `Invoke-NotionApiCall -PageSize` alone does not limit the result any more, and `-First 0` is an error.
+- **Breaking:** an empty list returns nothing instead of the list object.
+- **Breaking:** a request that fails writes one error with a category, an error id (for example `Notion.object_not_found`) and Notion's explanation. This includes a lost connection, which was silent before. `-ErrorAction Stop` with `try` and `catch` works.
+- **Breaking:** `Invoke-NotionApiCall -Uri` is mandatory, and a full address has to belong to the connected API. Addresses have to be https, except for a server on the same computer.
+- **Breaking:** `Invoke-NotionApiCall` returns dates as the text that Notion sent, with their time zone, instead of a local `DateTime`.
+- **Breaking:** `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream instead of the console.
+- `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
+- The key is checked before it is sent, white space around it is removed.
+- The log file has one line for each request, without its content. A log file that cannot be written is a warning.
+- A request without an answer ends after 90 seconds, sending a file after 15 minutes.
+- `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
+- Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
+
+- **Breaking:** an empty number, date, select, status, text or formula result of a page is `$null`
+  (before: `0`, `""`, an empty object or an error).
+- **Breaking:** a day without a time stays a day (`2026-09-15`; before: a time in UTC, east of UTC on the day before).
+- **Breaking:** a time keeps its offset (`2026-09-15T09:00:00.000+02:00`; before: converted to UTC). Dates are taken as
+  `[datetime]`, `[DateTimeOffset]` or ISO 8601 text; other text is refused.
+- **Breaking:** the date of a formula, a rollup and a verification is an object with `start`, `end` and `time_zone`.
+- **Breaking:** users are read as `notion_people_user` or `notion_bot_user`. The mail address is in `person.email`
+  (`person_email` is gone), what the API tells about a bot in `bot`.
+- **Breaking:** the entries of a rollup array are page properties, not raw objects.
+- Code blocks store the language in lower case, as the API requires it.
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
 - Code blocks store the language in lower case, as the API requires it.
 
+- **Breaking:** An array inside `-CellData` of `New-NotionTableRowBlock` is one cell with several rich text parts, not several cells.
+- **Breaking:** `$null` and an empty string create an empty cell.
+- **Breaking:** Cell content that is neither a value nor rich text throws instead of being dropped.
+
 ### Removed
 
+- **Breaking:** `[rich_text]::ConvertFromMarkdown()`, which created text the API rejects and lost characters.
+- `ToJson()` of `rich_text_mention` and `rich_text_mention_database`, which always failed.
 - `New-NotionBlock`: use the command of the block type, for example `New-NotionParagraphBlock`.
 - `Add-NotionHeaderToBlock`, which never worked: use `New-NotionHeadingBlock` and `Add-NotionBlock`.
 - `New-NotionChildPageBlock`, `New-NotionChildDatabaseBlock` and `New-NotionLinkPreviewBlock`: the API cannot create these blocks.
@@ -64,22 +148,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
+  cannot be read is returned as `notion_unsupported_object` with the original data, and a "template"
+  no longer ends the conversion. `$null` returns nothing, an object that is converted already comes
+  back as the same instance, and the command writes nothing to the console.
+- Comments can be read: `rich_text` of `notion_comment` is a list.
+
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
+
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
+- The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
+  `-Confirm` work now, databases and property objects can be piped in.
+- `Edit-NotionDatabase` removes properties given as `$null`, sends only what was given and has `-WhatIf`
+  and `-Confirm`. A property that cannot be converted stops the command instead of getting lost.
+- Database properties named like a member of a hashtable (`Count`, `Keys`) are no longer lost.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+- `-First` with more items than one answer holds no longer runs forever.
+- A body that cannot become JSON is an error. Before, the request was sent without its body.
+- An answer that is not from Notion, for example the sign-in page of a proxy, is an error.
+- `-APIVersion` applies to its own call only, also in lists with several answers.
+- Umlauts and emojis are sent correctly in PowerShell versions before 7.4.
+- The session's `$Error` list is no longer cleared.
+- The body that is passed to `Invoke-NotionApiCall` is no longer changed.
+
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
-- A block with an unknown type or unreadable content no longer stops the conversion of the whole page.
-- Children, missing colors and callout icons other than emojis are no longer lost or rejected when text blocks are read.
-- `Add-NotionBlockToPage`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
-- Table cells with several texts and empty table cells are sent correctly.
-- `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
-- Table cells with several texts and empty table cells are sent correctly.
-- `Add-NotionBlock` sends more than 100 blocks, long tables and more than two levels of children in several requests. If one fails, an error says what was added.
-- Texts with more than 2,000 characters are split, as the API requires.
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+
+### Removed
+
+- The unused Active Directory parameters of the internal log function.
+
 - `Update-NotionBlock`: a caption that was emptied is cleared in Notion instead of being kept without a message.
 - `Update-NotionBlock` works for image, video, PDF and file blocks. The API rejected every update of them.
 - Children, missing colors and callout icons of the type `file` or `external` are no longer lost or rejected when text blocks are read.
 - Text blocks can be created from a text alone, for example `[notion_quote_block]::new("text")`.
 - `Add-NotionBlock`, `New-NotionPage` and `Update-NotionBlock`: blocks were rejected by the API because read-only fields such as `archived` were sent with them. Blocks the API cannot create are left out with a warning. Another warning says which blocks have children that were not read.
 - Table cells with several texts and empty table cells are sent correctly.
+
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
+
 - `Add-NotionBlock` respects the limits of a request (100 blocks in a list, 1,000 in total, two levels of children) and sends more in several requests. If one fails, an error says what was added.
 - Texts with more than 2,000 characters, also in table cells, are split, as the API requires.
 - Callout and code blocks lost their text when color, icon or language were not given. The language defaults to `plain text`.
@@ -89,15 +214,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `New-NotionParagraphBlock` lost the color `[notion_color]::blue`.
 - Annotations without a color, for example `@{ bold = $true }`, failed.
 - `New-NotionTableBlock`: a row without one of the values moved the others to the wrong column.
-- Documentation of the architecture and conventions, and a guide for moving to version 1.0
-- A page that comes without properties (only `object` and `id`) can be read.
-- The changelog workflow passes its token under the name the build task reads.
-- Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+- Mentions keep their target, text and link. A mention of a date no longer makes the block unreadable.
+- `[rich_text]::ConvertFromObject()` no longer returns `$null` for strings and for existing objects of type text, and turns numbers, booleans and dates into text. The text does not depend on the language of the computer: `1.5`, `2026-12-26`, `2026-12-26 17:05`.
+- Pages with an empty select or status, a title of several pieces, a date formula or a verification can be read.
+- People properties keep people, bots and groups. Rollup numbers are not rounded. Dates have a `time_zone`.
+- Columns of a page named `Count` or `Keys` are no longer lost.
+- `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
+- A new multi-select option gets no invented id.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
 - Numbers and dates given as text of a block, for example `1..3 | New-NotionParagraphBlock`, were lost.
 - `New-NotionTableBlock` accepts every kind of list, for example the result of `.Where()`.
+- `Invoke-TransposeTable` (used for tables with a row header) keeps cells with several parts, empty cells and tables with one column.
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
 
 ## [0.13.0] - 2025-09-25
 

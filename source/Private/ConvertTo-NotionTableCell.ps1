@@ -35,11 +35,11 @@ function ConvertTo-NotionTableCell
         {
             return , [rich_text]::ConvertFromObjects($Value)
         }
-        return @($Value).ForEach({ "$_" }) -join ', '
+        return @($Value).ForEach({ [rich_text]::FormatValue($_) }) -join ', '
     }
     if (& $isRichText $Value)
     {
         return $Value
     }
-    return $Value.ToString()
+    return [rich_text]::FormatValue($Value)
 }

@@ -41,14 +41,14 @@ class rich_text_text_structure
         $this.content = ""
         $this.link = $null
     }
-    
+
     rich_text_text_structure([string]$content )
     {
         $this.content = $content
         $this.link = $null
     }
 
-    
+
     rich_text_text_structure([string]$content, $link)
     {
         $this.content = $content
@@ -83,7 +83,7 @@ class rich_text_text : rich_text
     rich_text_text() : base("text")
     {
     }
-    
+
 
     # Constructor with rich_text_text_structure parameter
     rich_text_text($content) : base("text")
@@ -98,10 +98,10 @@ class rich_text_text : rich_text
             $this.text = [rich_text_text_structure]::new($content)
             $this.plain_text = $content
         }
-        elseif ($content -is [datetime] -or $content -is [int] -or $content -is [double] -or $content -is [bool])
+        elseif ($content -is [valuetype])
         {
-            $this.text = [rich_text_text_structure]::new($content.ToString())
-            $this.plain_text = $content.ToString()
+            $this.plain_text = [rich_text]::FormatValue($content)
+            $this.text = [rich_text_text_structure]::new($this.plain_text)
         }
         elseif ($content -is [rich_text_text_structure])
         {
@@ -149,7 +149,7 @@ class rich_text_text : rich_text
         {
             return $Value
         }
-        
+
         $rich_text = [rich_text_text]::new()
         if ($Value -is [string])
         {
@@ -160,5 +160,14 @@ class rich_text_text : rich_text
         $rich_text.text = [rich_text_text_structure]::ConvertFromObject($Value.text)
         $rich_text.plain_text = $rich_text.text.content
         return $rich_text
+    }
+
+    hidden [PSCustomObject] GetRequestContent()
+    {
+        if ($null -eq $this.text)
+        {
+            return $null
+        }
+        return [rich_text]::NewTextRequest($this.text.content, $this.text.link.url)
     }
 }

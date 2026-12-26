@@ -25,4 +25,5 @@ enum notion_database_property_type
     url
     unique_id
     verification
+    unsupported
 }
