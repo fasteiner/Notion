@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
   makes sure that a class has its page and that the diagram shows all properties.
+- **Views of a database** (#90): `Get-NotionView`, `New-NotionView`, `Update-NotionView` and `Remove-NotionView`, and
+  `Get-NotionViewEntry` for the entries as a view shows them, with its filter and in its order.
 - **Data sources:** the classes `notion_data_source` and `notion_data_source_parent`. `ConvertTo-NotionObject` returns them
   instead of an unsupported object (#81)
 - `Get-NotionDataSource` reads a data source with its columns, or all data sources of a database. `New-NotionPage` creates
