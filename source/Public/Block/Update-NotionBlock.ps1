@@ -70,7 +70,7 @@ function Update-NotionBlock
                     $reason = "The object is no complete block of the type '$type'."
                     try
                     {
-                        [notion_block]::AssertText($type, $Block.raw.$type, $true)
+                        [notion_block]::AssertContent($type, $Block.raw.$type, $true)
                     }
                     catch
                     {

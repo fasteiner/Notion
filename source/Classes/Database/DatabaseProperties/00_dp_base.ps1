@@ -86,6 +86,10 @@ class DatabasePropertiesBase
                     Assert-NotionField -Value $Value -Name $kind -Known "name", "description"
                 }
                 $property = $class::ConvertFromObject($Value)
+                if (-not $Value.id)
+                {
+                    Write-NotionIgnoredFieldWarning -Value $Value.$kind -Result $property.$kind -Name $kind
+                }
             }
             catch
             {

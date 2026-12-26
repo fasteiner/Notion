@@ -47,6 +47,15 @@ InModuleScope -ModuleName $global:moduleName {
                 $instance.number.format | Should -Be ([notion_database_property_format_type]::number)
             }
         
+            It "Should take the format 'number' when none is given, as Notion does" {
+                $definition = [DatabasePropertiesBase]::ConvertFromObject(@{ number = @{} })
+                "$($definition.ToRequest().number.format)" | Should -Be "number"
+            }
+
+            It "Should name a wrong field" {
+                { [DatabasePropertiesBase]::ConvertFromObject(@{ number = @{ formats = "euro" } }) } | Should -Throw "The field 'format' is missing. Given instead: formats.*"
+            }
+
             It "Should create instance with null parameter successfully" {
                 # Create a new instance with null parameter
                 $instance = [notion_number_database_property]::new($null)

@@ -210,17 +210,25 @@ class notion_block
     # A block with text always sends rich_text, and an empty one deletes the text in Notion.
     # A block with an id stands for one in Notion, so its text must be there: @{ checked = $true } alone would delete it.
     # A new block can be empty, but content in a wrong field, such as @{ text = "Hello" }, would be lost.
-    hidden static [void] AssertText([string] $type, $content, [bool] $isInNotion)
+    hidden static [void] AssertContent([string] $type, $content, [bool] $isInNotion)
     {
-        $types = "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "quote", "toggle", "callout", "to_do", "bulleted_list_item", "numbered_list_item", "code"
-        if ($type -notin $types -or $null -eq $content -or $null -ne $content.rich_text)
+        # A bookmark can be given as its address
+        $property = [notion_block]::GetBlockClass($type).GetProperty($type)
+        if ($null -eq $content -or $content -is [string] -or $null -eq $property)
         {
             return
         }
-        $check = @{ Value = $content; Name = "rich_text" }
+        $fields = $property.PropertyType.GetProperties().Name
+        $main = @("rich_text", "url", "expression").Where({ $_ -in $fields }, "First")[0]
+        if (-not $main -or $null -ne $content.$main -or ($isInNotion -and $main -ne "rich_text"))
+        {
+            return
+        }
+        $check = @{ Value = $content; Name = $main }
         if (-not $isInNotion)
         {
-            $check.Known = "color", "children", "checked", "icon", "is_toggleable", "language", "caption"
+            # A field of another text block is no content either; it is ignored with a warning
+            $check.Known = $fields + @("color", "children", "checked", "icon", "is_toggleable", "language", "caption")
         }
         Assert-NotionField @check
     }
@@ -295,11 +303,15 @@ class notion_block
                 {
                     Assert-NotionField -Value $Value -Name $kind -Known "object", "parent", "children", "has_children", "created_time", "created_by", "last_edited_time", "last_edited_by", "archived", "in_trash", "request_id"
                 }
-                [notion_block]::AssertText($kind, $Value.$kind, [bool]$Value.id)
+                [notion_block]::AssertContent($kind, $Value.$kind, [bool]$Value.id)
                 $block = $class::ConvertFromObject($Value)
                 if ($Value.id -and $null -ne $Value.$kind)
                 {
                     $block.SetNotGiven($Value.$kind)
+                }
+                if (-not $Value.id)
+                {
+                    Write-NotionIgnoredFieldWarning -Value $Value.$kind -Result $block.$kind -Name $kind
                 }
             }
             catch

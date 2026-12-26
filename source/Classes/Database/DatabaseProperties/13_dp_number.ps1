@@ -15,6 +15,12 @@ class notion_number_database_property_structure
     static [notion_number_database_property_structure] ConvertFromObject($Value)
     {
         $notion_number_database_property_structure_obj = [notion_number_database_property_structure]::new()
+        if ($null -eq $Value.format)
+        {
+            # Notion takes "number" for @{}, but a format in a wrong field would be lost
+            Assert-NotionField -Value $Value -Name "format" -Known @()
+            return $notion_number_database_property_structure_obj
+        }
         $notion_number_database_property_structure_obj.format = [Enum]::Parse([notion_database_property_format_type], $Value.format)
         return $notion_number_database_property_structure_obj
     }
