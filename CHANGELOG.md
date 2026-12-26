@@ -5,6 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Table rows are read with their content. A cell with several rich text parts stays one cell, and empty cells keep their place.
+- `Remove-NullValuesFromObject` no longer empties nested arrays (table cells) and arrays of strings or numbers.
+
 ## [0.13.0] - 2025-09-25
 
 ### Added
