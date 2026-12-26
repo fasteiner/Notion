@@ -74,6 +74,35 @@ Describe 'New-NotionPage' {
         $sent.title.title[0].text.content | Should -Be 'New'
     }
 
+    It 'Should copy the properties of a page and leave that page as it was' {
+        $source = InModuleScope Notion {
+            [notion_page]::ConvertFromObject([pscustomobject]@{ object = 'page'; id = 'p9'; properties = [pscustomobject]@{
+                        Name  = @{ id = 'title'; type = 'title'; title = @(@{ type = 'text'; text = @{ content = 'Old' }; plain_text = 'Old' }) }
+                        Price = @{ id = 'BJXS'; type = 'number'; number = 2.5 }
+                        Made  = @{ id = 'xx'; type = 'created_time'; created_time = '2022-03-01T19:05:00.000Z' }
+                        Place = @{ id = 'yy'; type = 'not_known_yet'; not_known_yet = @{} }
+                    } })
+        }
+
+        $null = New-NotionPage -Parent @{ type = 'database_id'; database_id = 'd1' } -Properties $source.properties -Title 'New' -WarningVariable warning -WarningAction SilentlyContinue
+
+        $sent = (Get-NotionTestRequest).Body.properties
+        $sent.PSObject.Properties.Name | Sort-Object | Should -Be 'Price', 'title'
+        "$warning" | Should -Match 'Place'
+        $source.properties['Name'].title[0].plain_text | Should -Be 'Old'
+        $source.properties.ContainsKey('title') | Should -BeFalse
+    }
+
+    It 'Should return the page when the rest of the blocks fails' {
+        $children = 1..101 | ForEach-Object { New-NotionDividerBlock }
+        Add-NotionTestError -Status 400 -Message 'Test error'
+        $pages = [System.Collections.Generic.List[object]]::new()
+
+        { New-NotionPage -Parent $parent -Title 'A' -Children $children -ErrorAction Stop | ForEach-Object { $pages.Add($_) } } | Should -Throw
+
+        $pages.id | Should -Be '59833787-2cf9-4fdf-8782-e53db20768a5'
+    }
+
     It 'Should leave out other properties below a page and warn' {
         $null = New-NotionPage -Parent $parent -Title 'A' -Properties @{ Price = @{ type = 'number'; number = 5 } } -WarningVariable warning -WarningAction SilentlyContinue
 
@@ -108,7 +137,7 @@ Describe 'New-NotionPage' {
 
     It 'Should send nothing when <Name> cannot be used' -ForEach @(
         @{ Name = 'the parent'; Arguments = @{ Parent = 'some-id' } }
-        @{ Name = 'a property'; Arguments = @{ Properties = @{ X = @{ type = 'not_known_yet' } } } }
+        @{ Name = 'a property'; Arguments = @{ Properties = @{ X = 5 } } }
         @{ Name = 'the icon'; Arguments = @{ Icon = @{ type = 'not_known_yet' } } }
         @{ Name = 'the cover'; Arguments = @{ Cover = @{ type = 'not_known_yet' } } }
     ) {

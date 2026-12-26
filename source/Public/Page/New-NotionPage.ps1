@@ -94,38 +94,32 @@ function New-NotionPage
             $body = @{ parent = $parentObject }
 
             $pageProperties = [notion_pageproperties]::ConvertFromObject($Properties)
+            $request = $pageProperties.ToRequest()
+            $skipped = $pageProperties.GetSkipped()
+            foreach ($entry in $pageProperties.GetEnumerator())
+            {
+                $isTitle = $entry.Value -is [notion_title_page_property]
+                if ($isTitle -and $Title)
+                {
+                    $request.Remove($entry.Key)
+                    $skipped = $skipped.Where({ $_ -cne $entry.Key })
+                }
+                elseif (-not $isTitle -and $parentObject.type -eq 'page_id' -and $request.ContainsKey($entry.Key))
+                {
+                    # A page below a page has only a title
+                    $request.Remove($entry.Key)
+                    $skipped += $entry.Key
+                }
+            }
             if ($Title)
             {
                 # The title property can have any name, but its id is always "title"
-                foreach ($name in @($pageProperties.get_Keys()))
-                {
-                    if ($pageProperties[$name] -is [notion_title_page_property])
-                    {
-                        $pageProperties.Remove($name)
-                    }
-                }
-                $pageProperties['title'] = [notion_title_page_property]::new([rich_text]::ConvertFromObjects($Title))
+                $request['title'] = [notion_title_page_property]::new($Title).ToRequest()
             }
-            $body.properties = @{}
-            $skipped = @()
-            foreach ($name in $pageProperties.get_Keys())
-            {
-                $property = $pageProperties[$name]
-                if ($null -eq $property)
-                {
-                    throw "The property '$name' cannot be used."
-                }
-                if ($parentObject.type -eq 'page_id' -and $property -isnot [notion_title_page_property])
-                {
-                    $skipped += $name
-                    continue
-                }
-                $type = "$($property.type)"
-                $body.properties[$name] = @{ $type = $property.$type } | Remove-NullValuesFromObject
-            }
+            $body.properties = $request
             if ($skipped)
             {
-                Write-Warning "A page below a page has only a title. Left out: $(($skipped | Sort-Object) -join ', ')"
+                Write-Warning "These properties cannot be set for the new page: $(($skipped | Sort-Object) -join ', ')"
             }
 
             if ($Icon)
@@ -170,7 +164,7 @@ function New-NotionPage
         }
 
         $target = "$($parentObject.type) $($parentObject."$($parentObject.type)")"
-        if (-not $PSCmdlet.ShouldProcess($target, "Create page '$(-join $pageProperties['title'].title.plain_text)'"))
+        if (-not $PSCmdlet.ShouldProcess($target, "Create page"))
         {
             return
         }
@@ -179,10 +173,11 @@ function New-NotionPage
         {
             return
         }
+        # First the page, so the caller has it even if adding the other blocks fails
+        [notion_page]::ConvertFromObject($response)
         if ($blocks.Count -gt 100)
         {
             $null = Add-NotionBlockToPage -pageID $response.id -Block ($blocks | Select-Object -Skip 100)
         }
-        [notion_page]::ConvertFromObject($response)
     }
 }
