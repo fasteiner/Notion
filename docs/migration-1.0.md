@@ -1,12 +1,14 @@
 # Moving to version 1.0
 
-Version 1.0 cleans up names and removes commands that never worked. Where possible, the old name stays as an alias, so many scripts run without a change.
+Version 1.0 cleans up names and removes commands that never worked. Where possible, the old name stays as an alias.
+
+The [changelog](https://github.com/fasteiner/Notion/blob/main/CHANGELOG.md) lists what is new. This page only shows what a script may have to change.
 
 ## In short
 
 1. Replace the commands under [Removed commands](#removed-commands). They have no alias.
 2. Look for `$null` and for `[datetime]` where your script reads values, see [Changed behavior](#changed-behavior).
-3. Run commands that change something with `-WhatIf` first. Deleting asks before it does it, so a script that runs on its own needs `-Confirm:$false`.
+3. Try commands that change something with `-WhatIf` first. Deleting asks before it does it, so a script that runs on its own needs `-Confirm:$false`.
 
 A script for version 0.14:
 
@@ -49,6 +51,7 @@ Remove-NotionPage -PageId $pageId -Confirm:$false
 | `New-NotionChildDatabaseBlock` | `New-NotionDatabase` |
 | `New-NotionLinkPreviewBlock` | Nothing, Notion only returns this block |
 | `New-NotionRichText -MarkdownText`, was never finished | `Add-NotionPageMarkdown` |
+| `New-NotionDatabasePropertyObject` | `New-NotionDatabaseProperty`, or the command of the type, for example `New-NotionSelectDatabaseProperty` |
 
 ## Renamed parameters
 
@@ -66,6 +69,10 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | `New-NotionTableRowBlock -CellData @(@($bold, $plain), "c")` created three cells. | It creates two, the first one with two texts. `$null` and `""` are an empty cell, other content that is no text throws. |
 | Dates and decimal numbers in a text had the format of the computer. | The text is the same everywhere: `1.5`, `2026-12-26`, `2026-12-26 17:05`. |
 | `New-NotionParent` without `-Type`, or without `-Id` for a page, database or block, returned a parent that Notion refused, or failed. | It is an error. Only `workspace` needs no ID. |
+| `New-NotionTableBlock` sent rows with different numbers of cells. | It refuses them, because Notion refuses such a table. |
+| `Update-NotionPageProperty` and `Edit-NotionDatabase` never asked. | `Update-NotionPage` asks before it moves a page to the trash, `Update-NotionDatabase` before it removes a property. Use `-Confirm:$false` in scripts. |
+| `ConvertTo-NotionObject` ignored what it did not know. | Unknown answers of Notion are kept as `notion_unsupported_object`, everything else throws. |
+| `Connect-Notion` and `Disconnect-Notion` wrote to the console. | They write to the verbose stream. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
 | `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. |
 | `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
@@ -102,6 +109,7 @@ Only important for scripts that use the classes directly.
 | The options in the definition of a database were `notion_select`, `notion_multi_select_item` or `notion_status`. | They are `notion_select_option`, `notion_multi_select_option` or `notion_status_option`, with a `description`. They are derived from the old classes, so `-is [notion_select]` still works, a comparison of the exact name does not. |
 | An option without a name and an ID was accepted. | It throws. |
 | The date of a mention had `[DateTime]` for `start` and `end`. | It is the same object as in a date property, with text. |
-| `[rich_text]::ConvertFromObject()` returned `$null` for an object without a type. | It throws. |
-| `[rich_text]::ConvertFromMarkdown()` created text that Notion refused. | It is removed. |
+| `[rich_text]::ConvertFromObject()` returned `$null` for an object without a type. | It recognises a text, a mention or an equation by its content, and throws if the content is not clear. |
+| `[rich_text]::ConvertFromMarkdown()` created text that Notion refused. | It is removed. The commands with `Markdown` in their name let Notion read Markdown. |
+| `[notion_unfurl_attribute]` and three more classes for link previews. | They are removed, no command used them. |
 | `$comment.parent` of a `notion_comment` was the raw object, `rich_text` a single rich text. | `parent` is a `notion_parent` (page or block, `$null` for a reply), `rich_text` a list of rich texts. |
