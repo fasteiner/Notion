@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `ConvertTo-NotionObject` throws for a value that is no Notion object (text, a number,
+  a hashtable without `object` and `id`) and for an error answer of Notion.
 - **Publishing:** the module goes to the PowerShell Gallery only after build and tests are green on
   Linux, Windows and macOS, and exactly the package that was built is published. The job with the
   Gallery key installs nothing.
@@ -29,9 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`ConvertTo-NotionObject`:** nothing is lost any more. An object of an unknown type is returned as
-  `notion_unsupported_object` with the original data, a "template" no longer ends the conversion, and
-  the command writes nothing to the console.
+- **`ConvertTo-NotionObject`:** nothing is lost any more. An answer of Notion that has no class or
+  cannot be read is returned as `notion_unsupported_object` with the original data, and a "template"
+  no longer ends the conversion. `$null` returns nothing, an object that is converted already comes
+  back as the same instance, and the command writes nothing to the console.
+- Comments can be read: `rich_text` of `notion_comment` is a list.
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.

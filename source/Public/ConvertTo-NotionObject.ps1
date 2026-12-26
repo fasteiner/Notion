@@ -9,8 +9,10 @@ function ConvertTo-NotionObject
         for example notion_page, notion_database, notion_block, notion_comment or notion_user.
         A list is resolved, every entry of it is converted and returned on its own.
 
-        An object of a type this module does not know is returned as notion_unsupported_object.
-        Its property "original_type" holds the name of the type, "raw" the original data.
+        An answer of Notion that has no class in this module, or that cannot be read, is returned as
+        notion_unsupported_object. Its property "original_type" holds the name of the type, "raw" the
+        original data. A value that does not come from Notion (it has no id) is refused with an error,
+        and so is an error answer of Notion.
 
     .PARAMETER InputObject
         The object to be converted, as Invoke-NotionApiCall or ConvertFrom-Json returns it.
@@ -62,25 +64,69 @@ function ConvertTo-NotionObject
             }
 
             $value = $item.PSObject.BaseObject
-            if ($value -isnot [System.Collections.IDictionary] -and $value -isnot [System.Management.Automation.PSCustomObject])
+            if ($value.GetType().Assembly -eq [notion_unsupported_object].Assembly)
             {
                 Write-Verbose "Already converted: $($value.GetType().Name)"
                 $item
                 continue
             }
+            if ($value -isnot [System.Collections.IDictionary] -and $value -isnot [System.Management.Automation.PSCustomObject])
+            {
+                throw [System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("A value of the type $($value.GetType().Name) is no Notion object. Convert JSON with ConvertFrom-Json first."),
+                    'NoNotionObject',
+                    [System.Management.Automation.ErrorCategory]::InvalidType,
+                    $item
+                )
+            }
+            if ($item.object -eq 'error')
+            {
+                throw [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("Notion returned an error: $($item.code) - $($item.message)"),
+                    'NotionError',
+                    [System.Management.Automation.ErrorCategory]::InvalidResult,
+                    $item
+                )
+            }
+            if ($item.object -eq 'list')
+            {
+                $item.results | ConvertTo-NotionObject
+                continue
+            }
 
             Write-Verbose "Converting object '$($item.object)' of type '$($item.type)'"
-            switch ($item.object)
+            $result = $null
+            $class = [notion_unsupported_object]::GetObjectClass($item.object)
+            if ($class)
             {
-                'list' { $item.results | ConvertTo-NotionObject }
-                'block' { [notion_block]::ConvertFromObject($item) }
-                'comment' { [notion_comment]::ConvertFromObject($item) }
-                'database' { [notion_database]::ConvertFromObject($item) }
-                'page' { [notion_page]::ConvertFromObject($item) }
-                'property_item' { [PagePropertiesBase]::ConvertFromObject($item) }
-                'user' { [notion_user]::ConvertFromObject($item) }
-                default { [notion_unsupported_object]::new($item) }
+                try
+                {
+                    $result = $class::ConvertFromObject($item)
+                }
+                catch
+                {
+                    if (-not $item.id)
+                    {
+                        throw
+                    }
+                    Write-Verbose "The object '$($item.id)' could not be read: $($_.Exception.Message)"
+                }
             }
+            # Only an answer of Notion has an id. Anything else is input of the caller, whose mistakes must show.
+            if ($null -eq $result)
+            {
+                if (-not $item.id)
+                {
+                    throw [System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new("The value is no Notion object that can be read. Its property 'object' is '$($item.object)'."),
+                        'UnknownNotionObject',
+                        [System.Management.Automation.ErrorCategory]::InvalidData,
+                        $item
+                    )
+                }
+                $result = [notion_unsupported_object]::new($item)
+            }
+            $result
         }
     }
 }
