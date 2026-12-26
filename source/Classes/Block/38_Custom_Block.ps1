@@ -13,8 +13,8 @@ class custom_block_data_source
             return $Value
         }
         $source = [custom_block_data_source]::new()
-        $source.key = $Value.key
-        $source.data_source_id = $Value.data_source_id
+        $source.key = $Value.key ?? [NullString]::Value
+        $source.data_source_id = $Value.data_source_id ?? [NullString]::Value
         $source.property_ids_by_key = $Value.property_ids_by_key
         return $source
     }
@@ -30,8 +30,8 @@ class custom_block_structure
     static [custom_block_structure] ConvertFromObject($Value)
     {
         $custom = [custom_block_structure]::new()
-        $custom.title = $Value.title
-        $custom.definition_id = $Value.definition_id
+        $custom.title = $Value.title ?? [NullString]::Value
+        $custom.definition_id = $Value.definition_id ?? [NullString]::Value
         $custom.data_sources = @($Value.data_sources).Where({ $_ }).ForEach({ [custom_block_data_source]::ConvertFromObject($_) })
         return $custom
     }

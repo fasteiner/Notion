@@ -19,11 +19,11 @@ class notion_place
     }
 
     # [notion_place]::new(48.2082, 16.3738, "Vienna")
-    notion_place([double] $lat, [double] $lon, [string] $name)
+    notion_place([double] $lat, [double] $lon, $name)
     {
         $this.lat = $lat
         $this.lon = $lon
-        $this.name = $name
+        $this.name = $name ?? [NullString]::Value
     }
 
     static [notion_place] ConvertFromObject($Value)
@@ -37,9 +37,9 @@ class notion_place
             throw [System.ArgumentException]::new("A place needs the coordinates 'lat' and 'lon'.")
         }
         $place = [notion_place]::new($Value.lat, $Value.lon, $Value.name)
-        $place.address = $Value.address
-        $place.aws_place_id = $Value.aws_place_id
-        $place.google_place_id = $Value.google_place_id
+        $place.address = $Value.address ?? [NullString]::Value
+        $place.aws_place_id = $Value.aws_place_id ?? [NullString]::Value
+        $place.google_place_id = $Value.google_place_id ?? [NullString]::Value
         return $place
     }
 }
