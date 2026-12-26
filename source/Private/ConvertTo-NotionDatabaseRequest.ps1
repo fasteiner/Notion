@@ -42,14 +42,14 @@ function ConvertTo-NotionDatabaseRequest
         $text = @(ConvertTo-NotionTextRequest -Text $Parameter[$name])
         if ($text -or -not $New)
         {
-            $request[$name.ToLower()] = $text
+            $request[$name.ToLowerInvariant()] = $text
         }
     }
     foreach ($name in 'Icon', 'Cover')
     {
         if ($Parameter.ContainsKey($name) -and ($Parameter[$name] -or -not $New))
         {
-            $request[$name.ToLower()] = ConvertTo-NotionImageRequest -Value $Parameter[$name] -Cover:($name -eq 'Cover')
+            $request[$name.ToLowerInvariant()] = ConvertTo-NotionImageRequest -Value $Parameter[$name] -Cover:($name -eq 'Cover')
         }
     }
     return $request

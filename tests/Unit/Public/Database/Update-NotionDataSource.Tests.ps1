@@ -46,7 +46,7 @@ Describe 'Writing data sources' {
             @{ Case = 'a relation without a target'; Definition = @{ type = 'relation'; relation = @{ type = 'single_property'; single_property = @{} } } }
             @{ Case = 'a rollup without a relation'; Definition = @{ type = 'rollup'; rollup = @{ function = 'count' } } }
         ) {
-            'one', 'two' | Update-NotionDataSource -Properties @{ Wrong = $Definition } -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+            'one', 'two' | Update-NotionDataSource -Title 'New' -Properties @{ Wrong = $Definition } -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
             $own = @($problem | Where-Object FullyQualifiedErrorId -EQ 'InvalidDataSource,Update-NotionDataSource')
             $own.TargetObject | Should -Be 'one', 'two'
@@ -66,6 +66,31 @@ Describe 'Writing data sources' {
             $sent.properties.Keys | Should -Be 'Price'
             $sent.properties.Price | Should -BeNullOrEmpty
             "$warnings" | Should -Match 'New'
+        }
+
+        It 'finds the data source for a relation to a database' {
+            Add-NotionTestResponse -Body @{ object = 'database'; id = 'db7'; data_sources = @(@{ id = 'ds7'; name = 'Other' }) }
+            Add-NotionTestResponse -Body $source
+            $link = New-NotionRelationDatabaseProperty -DatabaseId 'db7'
+
+            $null = Update-NotionDataSource 'ds1' -Properties @{ Link = $link }
+
+            $requests = @(Get-NotionTestRequest)
+            $requests.Method | Should -Be 'GET', 'PATCH'
+            $requests[0].Path | Should -Be '/v1/databases/db7'
+            $sent = $requests[1].Text | ConvertFrom-Json -AsHashtable
+            $sent.properties.Link.relation.data_source_id | Should -Be 'ds7'
+            $sent.properties.Link.relation.ContainsKey('database_id') | Should -BeFalse
+            $link.relation.database_id | Should -Be 'db7'
+        }
+
+        It 'sends nothing when the database of a relation cannot be read' {
+            Add-NotionTestError -Status 404 -Code 'object_not_found'
+            $link = New-NotionRelationDatabaseProperty -DatabaseId 'db7'
+
+            Update-NotionDataSource 'ds1' -Properties @{ Link = $link } -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+            @(Get-NotionTestRequest).Method | Should -Be 'GET'
         }
 
         It 'removes nothing with -WhatIf' {

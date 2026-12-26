@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The error for a database with several data sources names their ids and the command that reads them. Relations keep the data
   source they lead to (#81)
 - `New-NotionDataSource` adds a data source to a database and asks first, because this cannot be undone.
-  `Update-NotionDataSource` changes title, icon and columns,
-  `Remove-NotionDataSource` moves it to the trash and `Restore-NotionDataSource` brings it back (#81)
+  `Update-NotionDataSource` changes title, icon and columns, `Remove-NotionDataSource` moves it to the trash and
+  `Restore-NotionDataSource` brings it back (#81)
+- `New-NotionRelationDatabaseProperty` has `-DataSourceId` for a relation to one data source of a database (#81)
 
 **Version 1.0.** New: query a database with filters and sorts, search, comments, page content as Markdown, file uploads,
 a command for every type of database property, and more block types. Lists are complete, errors can be handled, and what

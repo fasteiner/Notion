@@ -14,6 +14,16 @@ InModuleScope -ModuleName Notion {
             (ConvertTo-NotionDatabaseRequest -Parameter @{}).Count | Should -Be 0
         }
 
+        It 'writes the names of the fields the same with a Turkish culture' {
+            $culture = [cultureinfo]::CurrentCulture
+            try
+            {
+                [cultureinfo]::CurrentCulture = 'tr-TR'
+                (ConvertTo-NotionDatabaseRequest -Parameter @{ Title = 'Tasks'; Icon = '🥕' }).Keys | Sort-Object | Should -BeExactly 'icon', 'title'
+            }
+            finally { [cultureinfo]::CurrentCulture = $culture }
+        }
+
         It 'empties a field in a change' {
             $request = ConvertTo-NotionDatabaseRequest -Parameter @{ Title = ''; Description = @(); Icon = $null; Cover = $null }
 

@@ -104,6 +104,10 @@ function Update-NotionDataSource
         {
             return
         }
+        if ($body.properties -and -not (Resolve-NotionRelationTarget -Request $body.properties -Cmdlet $PSCmdlet))
+        {
+            return
+        }
         $response = Invoke-NotionApiCall -Uri "/data_sources/$DataSourceId" -Method PATCH -Body $body -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {

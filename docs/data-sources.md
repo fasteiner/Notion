@@ -70,6 +70,7 @@ A page read with `Get-NotionPage` has the database as its parent, because that c
 
 Checked against the API:
 
+- A relation column with only a `database_id` is refused with `2025-09-03`. `New-` and `Update-NotionDataSource` find the data source of that database first. For a database with several, `New-NotionRelationDatabaseProperty` has `-DataSourceId`.
 - Description, cover and `is_inline` are refused for data sources. They belong to the database.
 - `GET /databases/{id}` lists data sources in the trash too, without saying so. `Resolve-NotionDataSource` asks for each of them if there are several.
 - For Notion a database keeps "several data sources" even if all but one are in the trash: with `2022-06-28` it stays refused.

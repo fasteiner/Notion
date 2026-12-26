@@ -338,6 +338,21 @@ InModuleScope -ModuleName $global:moduleName {
             }
         }
     
+        Context "A relation in another hashtable" {
+            It "Should send the database that was set after reading, not the data source that was read" {
+                $read = [notion_relation_database_property]::ConvertFromObject(@{ type = "relation"; relation = @{
+                            database_id = "db1"; data_source_id = "ds1"; type = "single_property"; single_property = @{} } })
+                $read.relation.database_id = "db2"
+
+                $copy = [notion_relation_database_property]::ConvertFromObject(@{ type = "relation"; relation = $read.relation })
+
+                $copy.relation | Should -Be $read.relation
+                $sent = $copy.ToRequest().relation
+                $sent.database_id | Should -Be "db2"
+                $sent.ContainsKey("data_source_id") | Should -BeFalse
+            }
+        }
+
         Context "Inheritance Tests" {
         
             It "Should inherit from DatabasePropertiesBase" {

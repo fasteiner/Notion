@@ -99,6 +99,10 @@ function New-NotionDataSource
         {
             return
         }
+        if (-not (Resolve-NotionRelationTarget -Request $body.properties -Cmdlet $PSCmdlet))
+        {
+            return
+        }
         $response = Invoke-NotionApiCall -Uri "/data_sources" -Method POST -Body $body -APIVersion $script:NotionDataSourceVersion
         if ($null -ne $response)
         {

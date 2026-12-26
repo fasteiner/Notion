@@ -40,7 +40,7 @@ Describe 'Update-NotionDatabase' {
         @{ Case = 'a relation without a target'; Definition = @{ type = 'relation'; relation = @{ type = 'single_property'; single_property = @{} } } }
         @{ Case = 'a rollup without a relation'; Definition = @{ type = 'rollup'; rollup = @{ function = 'count' } } }
     ) {
-        'one', 'two' | Update-NotionDatabase -Properties @{ Wrong = $Definition } -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+        'one', 'two' | Update-NotionDatabase -Title 'New' -Properties @{ Wrong = $Definition } -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
 
         $own = @($problem | Where-Object FullyQualifiedErrorId -EQ 'InvalidDatabase,Update-NotionDatabase')
         $own.TargetObject | Should -Be 'one', 'two'

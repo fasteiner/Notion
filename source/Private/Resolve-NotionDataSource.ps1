@@ -15,6 +15,9 @@ function Resolve-NotionDataSource
     .PARAMETER Cmdlet
         The $PSCmdlet of the calling command. It should have a parameter -DataSourceId, the error points to it.
 
+    .PARAMETER Parameter
+        Where the caller can give the id of a data source, for the error. The default is its own -DataSourceId.
+
     .PARAMETER All
         Returns the ids of all data sources of the database, also of those in the trash.
 
@@ -34,6 +37,9 @@ function Resolve-NotionDataSource
 
         [Parameter(Mandatory = $true, HelpMessage = "The PSCmdlet of the calling command")]
         [System.Management.Automation.PSCmdlet]$Cmdlet,
+
+        [Parameter(HelpMessage = "Where the id of a data source can be given")]
+        [string]$Parameter = '-DataSourceId',
 
         [Parameter(HelpMessage = "Return the ids of all data sources")]
         [switch]$All
@@ -82,7 +88,7 @@ function Resolve-NotionDataSource
     {
         $names = $sources.ForEach({ "$($_.name) ($($_.id))" }) -join ', '
         $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new("The database $DatabaseId has several data sources: $names. Give the id of one of them with -DataSourceId."),
+                [System.InvalidOperationException]::new("The database $DatabaseId has several data sources: $names. Give the id of one of them with $Parameter."),
                 'SeveralDataSources', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
         return
     }

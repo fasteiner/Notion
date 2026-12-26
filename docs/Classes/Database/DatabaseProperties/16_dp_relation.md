@@ -7,6 +7,7 @@ classDiagram
 
     class notion_database_relation_base {
         [string] $database_id
+        [string] $data_source_id
         [notion_database_relation_type] $type
         ConvertFromObject()
     }

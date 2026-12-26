@@ -4,6 +4,16 @@ BeforeDiscovery {
 }
 
 Describe 'New-NotionDatabaseProperty' {
+    It 'Should find the command of a type with a Turkish culture' {
+        $culture = [cultureinfo]::CurrentCulture
+        try
+        {
+            [cultureinfo]::CurrentCulture = 'tr-TR'
+            (New-NotionDatabaseProperty -Type unique_id -Prefix 'TASK').unique_id.prefix | Should -Be 'TASK'
+        }
+        finally { [cultureinfo]::CurrentCulture = $culture }
+    }
+
     It 'Should make a property of the type <Type>' -ForEach @(
         @{ Type = 'checkbox'; Arguments = @{  } }
         @{ Type = 'created_by'; Arguments = @{  } }

@@ -53,6 +53,31 @@ Describe 'Writing data sources' {
             $sent.properties.Keys | Should -Be 'Name'
         }
 
+        It 'finds the data source for a relation to a database' {
+            Add-NotionTestResponse -Body @{ object = 'database'; id = 'db7'; data_sources = @(@{ id = 'ds7'; name = 'Other' }) }
+            Add-NotionTestResponse -Body $source
+            $link = New-NotionRelationDatabaseProperty -DatabaseId 'db7'
+
+            $null = New-NotionDataSource -DatabaseId 'db1' -Confirm:$false -Properties @{ Name = @{ title = @{} }; Link = $link }
+
+            $requests = @(Get-NotionTestRequest)
+            $requests.Method | Should -Be 'GET', 'POST'
+            $requests[0].Path | Should -Be '/v1/databases/db7'
+            $sent = $requests[1].Text | ConvertFrom-Json -AsHashtable
+            $sent.properties.Link.relation.data_source_id | Should -Be 'ds7'
+            $sent.properties.Link.relation.ContainsKey('database_id') | Should -BeFalse
+            $link.relation.database_id | Should -Be 'db7'
+        }
+
+        It 'sends nothing when the database of a relation cannot be read' {
+            Add-NotionTestError -Status 404 -Code 'object_not_found'
+            $link = New-NotionRelationDatabaseProperty -DatabaseId 'db7'
+
+            New-NotionDataSource -DatabaseId 'db1' -Confirm:$false -Properties @{ Name = @{ title = @{} }; Link = $link } -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+
+            @(Get-NotionTestRequest).Method | Should -Be 'GET'
+        }
+
         It 'takes a database from the pipeline' {
             Add-NotionTestResponse -Body $source
             $database = [notion_database]::ConvertFromObject(@{ object = 'database'; id = 'db1'; parent = @{ type = 'workspace'; workspace = $true } })
