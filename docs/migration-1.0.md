@@ -45,6 +45,9 @@ Parameters are written in PascalCase, for example `Parent` (`parent_obj`, `paren
 | Dates and decimal numbers in a text had the format of the computer. | The text is the same everywhere: `1.5`, `2026-12-26`, `2026-12-26 17:05`. |
 | `New-NotionParent` without `-Type`, or without `-Id` for a page, database or block, returned a parent that Notion refused, or failed. | It is an error. Only `workspace` needs no ID. |
 | `archived` was sent. | `in_trash` is used. `archived` can still be read. |
+| `Invoke-NotionApiCall` returned dates as local `[datetime]`. | They are the text that Notion sent, with the time zone. |
+| `Add-NotionDatabaseProperty` failed. | It adds columns, and refuses a name that the database already has. |
+| `Get-NotionPageProperty` returned one object for each part. | It returns one complete property, and for a rollup its result. |
 
 ## Changed classes
 
