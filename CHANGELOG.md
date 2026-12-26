@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Query a database:** `Get-NotionDatabaseEntry` returns the entries of a database, with `-Filter`, `-Sort`, `-Property` and `-First` (#82).
 - **Filters and sorts:** `New-NotionFilter` and `New-NotionSort` create the new classes `notion_property_filter`, `notion_compound_filter` and `notion_sort`; a hashtable in the format of the API works too (#82).
 - **Search:** `Search-Notion` finds pages and databases by title (#43).
+
+- `Invoke-NotionApiCall -QueryParameter`: parameters for the address, also for POST requests. An array repeats its parameter.
+- `Invoke-NotionApiCall -Form`: sends a `multipart/form-data` request, for example with a file.
+- `Invoke-NotionApiCall -Raw`: returns the whole answer instead of the items of a list.
+- `Invoke-NotionApiCall` warns when Notion ends a list early (`request_status`).
 - Documentation of the architecture and conventions, and a guide for moving to version 1.0
 
 ### Changed
@@ -26,6 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a local web server. The integration tests make their own page below `NOTION_TEST_PARENT`
   and trash it at the end; they run only with that id and `NOTION_BEARER_TOKEN`. What the quality
   tests still find missing is listed in `tests/QA/known-gaps.psd1`; the list only gets shorter.
+- **Breaking:** `Invoke-NotionApiCall` returns complete lists. Before, a list ended after 100 items without a hint. Use `-First` for fewer.
+- **Breaking:** `Invoke-NotionApiCall -PageSize` alone does not limit the result any more, and `-First 0` is an error.
+- **Breaking:** an empty list returns nothing instead of the list object.
+- **Breaking:** a request that fails writes one error with a category, an error id (for example `Notion.object_not_found`) and Notion's explanation. This includes a lost connection, which was silent before. `-ErrorAction Stop` with `try` and `catch` works.
+- **Breaking:** `Invoke-NotionApiCall -Uri` is mandatory, and a full address has to belong to the connected API. Addresses have to be https, except for a server on the same computer.
+- **Breaking:** `Invoke-NotionApiCall` returns dates as the text that Notion sent, with their time zone, instead of a local `DateTime`.
+- **Breaking:** `Connect-Notion` and `Disconnect-Notion` write their message to the verbose stream instead of the console.
+- `Connect-Notion` works for a workspace that has not shared a page with the integration yet, and says why a connection fails.
+- The key is checked before it is sent, white space around it is removed.
+- The log file has one line for each request, without its content. A log file that cannot be written is a warning.
+- A request without an answer ends after 90 seconds, sending a file after 15 minutes.
+- `Connect-Notion -ApiUrl` is the new name of `-notionURL`, which stays as an alias.
+- Requests that Notion slows down (HTTP 429 and 529) are sent again up to five times, after the time Notion asks for. GET requests are also repeated after a server error.
 - **Tests:** every example in the help, the README, the wiki and `docs` is run without Notion
   (`tests/QA/examples.tests.ps1`). Examples that do not run yet are listed in
   `tests/QA/known-gaps.psd1`.
@@ -41,7 +59,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A page that comes without properties (only `object` and `id`) can be read.
 - The changelog workflow passes its token under the name the build task reads.
+
+- A page that comes without properties (only `object` and `id`) can be read.
+- The changelog workflow passes its token under the name the build task reads.
+- `-First` with more items than one answer holds no longer runs forever.
+- A body that cannot become JSON is an error. Before, the request was sent without its body.
+- An answer that is not from Notion, for example the sign-in page of a proxy, is an error.
+- `-APIVersion` applies to its own call only, also in lists with several answers.
+- Umlauts and emojis are sent correctly in PowerShell versions before 7.4.
+- The session's `$Error` list is no longer cleared.
+- The body that is passed to `Invoke-NotionApiCall` is no longer changed.
 - Code blocks know the 18 missing languages (for example `toml`, `hcl`, `assembly`, `solidity`). A language the module does not know can be read and no longer makes the page unreadable.
+
+### Removed
+
+- The unused Active Directory parameters of the internal log function.
 
 ## [0.13.0] - 2025-09-25
 

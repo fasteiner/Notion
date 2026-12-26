@@ -107,8 +107,8 @@ function Start-NotionTestServer
                 $answer = $null
                 if (-not $responses.TryDequeue([ref]$answer))
                 {
-                    $text = '{"object":"error","status":500,"code":"test","message":"No response queued for this request"}'
-                    $answer = @{ Status = 500; Headers = @{}; Text = $text }
+                    $text = '{"object":"error","status":501,"code":"test","message":"No response queued for this request"}'
+                    $answer = @{ Status = 501; Headers = @{}; Text = $text }
                 }
                 $response = $context.Response
                 try
