@@ -25,7 +25,6 @@ class notion_file : notion_icon
 
     notion_file([notion_filetype]$type, [string]$name, $caption)
     {
-        Write-Verbose "[notion_file]::new($type, $name, $($caption | ConvertTo-Json))"
         $this.type = $type
         $this.name = $name
         $this.caption = [rich_text]::ConvertFromObjects($caption)
