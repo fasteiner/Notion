@@ -3,32 +3,33 @@ function Edit-NotionDatabase
     <#
     .SYNOPSIS
         Edit the properties, title, and description of an existing Notion database.
-    
+
     .DESCRIPTION
         The Edit-NotionDatabase function allows you to edit the properties, title, and description of an existing Notion database.
-    
+
     .PARAMETER DatabaseId
-        The ID of the Notion database to be edited.
-    
+        The ID of the Notion database to be edited. Databases can be piped in.
+
     .PARAMETER title
         An array of objects / a single object or string representing the title of the database. Each object can be a string or a rich_text object.
-    
+
     .PARAMETER properties
-        A hashtable representing the properties of the database. Use null values to remove properties.
-    
+        A hashtable representing the properties of the database. A property with the value $null is removed,
+        together with its values on all pages; this is confirmed for each property (-Confirm:$false: not asked).
+
     .PARAMETER description
         An array of objects / a single object or string representing the description of the database. Each object can be a string or a rich_text object.
-    
+
     .OUTPUTS
         [notion_database]
         Returns the updated Notion database object.
-    
+
     .EXAMPLE
         $title = "New Database Title"
         $properties = @{
             "Property1" = @{
-                "name" = "New Property Name"
-                "type" = "text"
+                "type"   = "number"
+                "number" = @{ "format" = "euro" }
             }
             "PropertyToRemove" = $null
         }
@@ -44,81 +45,100 @@ function Edit-NotionDatabase
         Edit-NotionDatabase -DatabaseId "your-database-id" -properties $db_properties
 
         This command removes the "PropertyToRemove" property from the specified Notion database.
-    
+
     .NOTES
         This function requires the Invoke-NotionAPICall function to make API calls to Notion.
 
     .LINK
         https://developers.notion.com/reference/patch-database
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([notion_database])]
     param (
         [Alias("Id")]
-        [Parameter(Mandatory = $true, Position = 0)]
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true, HelpMessage = "The ID of the database to edit")]
         [string]$DatabaseId,
-        [object[]] $title,
-        [Parameter( HelpMessage = "The properties-objects of the database; value null for removing properties" )]
-        [hashtable] $properties,
-        [object[]] $description
+
+        [Parameter(HelpMessage = "The new title of the database")]
+        [AllowEmptyString()]
+        [object[]]$Title,
+
+        [Parameter(HelpMessage = "The properties-objects of the database; value null for removing properties")]
+        [hashtable]$Properties,
+
+        [Parameter(HelpMessage = "The new description of the database")]
+        [AllowEmptyString()]
+        [object[]]$Description
     )
-    $title = $title.foreach({
-            if ($_ -is [rich_text])
-            {
-                $_
-            }
-            else
-            {
-                if ($_ -is [string])
-                {
-                    [rich_text_text]::new($_)
-                }
-                else
-                {
-                    [rich_text]::ConvertFromObject($_)
-                }
-            }
-        })
 
-    $description = $description.foreach({
-            if ($_ -is [rich_text])
+    process
+    {
+        $body = @{}
+        foreach ($name in 'Title', 'Description')
+        {
+            if ($PSBoundParameters.ContainsKey($name))
             {
-                $_
+                # An empty text clears the field
+                $texts = @($PSBoundParameters[$name]).Where({ $_ })
+                $body[$name.ToLower()] = @($texts ? ([rich_text]::ConvertFromObjects($texts) | Remove-NullValuesFromObject) : @())
             }
-            else
+        }
+
+        if ($Properties -and $Properties.get_Count() -gt 0)
+        {
+            # A copy, so that a column the user keeps does not change the given object
+            $changes = [notion_databaseproperties]::new()
+            try
             {
-                if ($_ -is [string])
+                $converted = [notion_databaseproperties]::ConvertFromObject($Properties)
+            }
+            catch
+            {
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new("The database $DatabaseId was not changed. $($_.Exception.GetBaseException().Message)", $_.Exception),
+                        'InvalidDatabaseProperty', [System.Management.Automation.ErrorCategory]::InvalidData, $Properties))
+                return
+            }
+            $skipped = $converted.GetSkipped()
+            if ($skipped)
+            {
+                Write-Warning "These properties cannot be changed with the API and are left as they are: $($skipped -join ', ')"
+            }
+            foreach ($entry in $converted.GetEnumerator())
+            {
+                if ($null -ne $entry.Value)
                 {
-                    [rich_text_text]::new($_)
+                    $changes.Add($entry.Key, $entry.Value)
                 }
-                else
+                elseif (Confirm-NotionPropertyRemoval -DatabaseId $DatabaseId -Property $entry.Key)
                 {
-                    [rich_text]::ConvertFromObject($_)
+                    $changes.MarkForRemoval($entry.Key)
                 }
             }
-        })
-    if ($properties -isnot [notion_databaseproperties])
-    {
-        $properties = [notion_databaseproperties]::ConvertFromObject($properties)
-    }
+            if ($changes.get_Count() -gt 0)
+            {
+                $request = $changes.ToRequest()
+                if ($request.get_Count() -gt 0)
+                {
+                    $body.properties = $request
+                }
+            }
+        }
+        elseif ($body.Count -eq 0)
+        {
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("Nothing to change: give a title, a description or properties."),
+                    'NothingToChange', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
+            return
+        }
 
-    $body = @{
+        if ($body.Count -gt 0 -and $PSCmdlet.ShouldProcess("Database $DatabaseId", "Edit $(($body.Keys | Sort-Object) -join ', ')"))
+        {
+            $response = Invoke-NotionApiCall -method PATCH -uri "/databases/$DatabaseId" -body $body
+            if ($response)
+            {
+                [notion_database]::ConvertFromObject($response)
+            }
+        }
     }
-    if ($title)
-    {
-        $body.title = @($title | Remove-NullValuesFromObject)
-    }
-    if ($description)
-    {
-        $body.description = @($description | Remove-NullValuesFromObject)
-
-    }
-    if ($properties)
-    {
-        # here null values are not removed, because they are needed to remove properties
-        $body.properties = $properties
-    }
-
-    $response = Invoke-NotionAPICall -Method PATCH -uri "/databases/$DatabaseId" -Body $body
-    return [notion_database]::ConvertFromObject($response)
 }

@@ -1,4 +1,4 @@
-class notion_location_database_property : DatabasePropertiesBase
+class notion_location_database_property : notion_empty_database_property
 # https://developers.notion.com/reference/create-a-database
 # Read only: the documentation lists the type, but the API refuses to create it.
 {

@@ -1,6 +1,7 @@
 BeforeDiscovery {
     Import-Module "$PSScriptRoot/../../../../Helpers/NotionTest.psm1" -Force
     Import-NotionTestModule
+    $manifest = Join-Path -Path @(Get-Module -Name Notion)[0].ModuleBase -ChildPath 'Notion.psd1'
 
     # Value: as the API returns it, Request: what is sent back.
     # https://developers.notion.com/reference/page-property-values
@@ -146,9 +147,8 @@ Describe 'Finding the class' {
         [PagePropertiesBase]::GetPropertyClass($_).Name | Should -Be "notion_$($_)_page_property"
     }
 
-    It 'works in a new session outside of the module' {
-        $manifest = Join-Path -Path (Get-Module -Name Notion).ModuleBase -ChildPath 'Notion.psd1'
-        $command = "Import-Module '$manifest'; `$value = [pscustomobject]@{ id = 'a'; type = 'number'; number = 5 }; (@{ object = 'page'; id = 'p'; properties = @{ A = `$value }; parent = @{ type = 'workspace' } } | ConvertTo-NotionObject).properties['A'].GetType().Name"
+    It 'works in a new session outside of the module' -ForEach @(@{ Manifest = $manifest }) {
+        $command = "Import-Module '$Manifest'; `$value = [pscustomobject]@{ id = 'a'; type = 'number'; number = 5 }; (@{ object = 'page'; id = 'p'; properties = @{ A = `$value }; parent = @{ type = 'workspace' } } | ConvertTo-NotionObject).properties['A'].GetType().Name"
         & (Get-Process -Id $PID).Path -NoProfile -Command $command | Should -Be 'notion_number_page_property'
     }
 

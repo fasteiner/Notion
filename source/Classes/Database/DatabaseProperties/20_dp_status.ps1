@@ -160,6 +160,12 @@ class notion_status_database_property : DatabasePropertiesBase
         $this.status.addOption($option)
     }
 
+    # The definitions of the groups belong to Notion. An option names its group.
+    [hashtable] ToRequest()
+    {
+        return @{ status = [DatabasePropertiesBase]::GetOptionsRequest($this.status.options) }
+    }
+
     static [notion_status_database_property] ConvertFromObject($Value)
     {
         if (-not $Value) {

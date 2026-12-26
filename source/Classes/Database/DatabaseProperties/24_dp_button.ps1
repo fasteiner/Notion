@@ -1,4 +1,4 @@
-class notion_button_database_property : DatabasePropertiesBase
+class notion_button_database_property : notion_empty_database_property
 # https://developers.notion.com/reference/property-object#button
 # Read only: a button property can only be created and configured in Notion.
 {

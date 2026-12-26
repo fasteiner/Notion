@@ -1,4 +1,4 @@
-class notion_place_database_property : DatabasePropertiesBase
+class notion_place_database_property : notion_empty_database_property
 # https://developers.notion.com/reference/property-object#place
 {
     [hashtable] $place

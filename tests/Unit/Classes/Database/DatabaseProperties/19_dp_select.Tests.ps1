@@ -208,7 +208,7 @@ InModuleScope -ModuleName $global:moduleName {
                 
                 # Verify the type property exists and is set correctly by base constructor
                 $selectProperty.type | Should -Be "select"
-                $selectProperty.type.GetType().Name | Should -Be "notion_database_property_type"
+                $selectProperty.type.GetType().Name | Should -Be "String"
             }
         }
     }

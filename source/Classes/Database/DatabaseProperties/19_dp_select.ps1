@@ -111,6 +111,11 @@ class notion_select_database_property : DatabasePropertiesBase
         $this.select.addOption($option)
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ select = [DatabasePropertiesBase]::GetOptionsRequest($this.select.options) }
+    }
+
     static [notion_select_database_property] ConvertFromObject($Value)
     {
         $notion_select_database_property_obj = [notion_select_database_property]::new()

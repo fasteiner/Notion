@@ -120,3 +120,39 @@ Describe "Database property <Type>" -ForEach @(
         $sent[$Type].Count | Should -Be 0
     }
 }
+
+Describe "Descriptions and groups in a request" {
+    BeforeAll {
+        $json = '{"Column":{"id":"a","name":"Column","description":"about","type":"status","status":{"default_option":"A","options":[{"id":"o1","name":"A","color":"red","description":"first"},{"id":"o2","name":"B","color":"blue","description":null}],"groups":[{"id":"g1","name":"Complete","color":"green","option_ids":["o1"]}]}}}'
+    }
+    BeforeEach {
+        $properties = [notion_databaseproperties]::ConvertFromObject(($json | ConvertFrom-Json))
+    }
+
+    It "sends the descriptions and the group, and nothing for what is empty" {
+        $request = $properties.ToRequest().Column
+        $request.description | Should -Be "about"
+        $request.status.Keys | Should -Be "options"
+        $request.status.options[0].description | Should -Be "first"
+        $request.status.options[0].group | Should -Be "Complete"
+        $request.status.options[1].Keys | Should -Not -Contain "description"
+        $request.status.options[1].Keys | Should -Not -Contain "group"
+    }
+
+    It "removes a description that was set to an empty text" {
+        $properties["Column"].description = ""
+        $properties["Column"].status.options[0].description = ""
+        $request = $properties.ToRequest().Column
+        $request.ContainsKey("description") | Should -BeTrue
+        $null -eq $request.description | Should -BeTrue
+        $request.status.options[0].ContainsKey("description") | Should -BeTrue
+        $null -eq $request.status.options[0].description | Should -BeTrue
+    }
+
+    It "does not send <_>, the API refuses it" -ForEach "location", "last_visited_time" {
+        $column = '{"Column":{"id":"a","name":"Column","type":"' + $_ + '","' + $_ + '":{}}}'
+        $properties = [notion_databaseproperties]::ConvertFromObject(($column | ConvertFrom-Json))
+        $properties.ToRequest().Count | Should -Be 0
+        $properties.GetSkipped() | Should -Be "Column"
+    }
+}

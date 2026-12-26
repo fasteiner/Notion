@@ -1,4 +1,4 @@
-class notion_verification_database_property : DatabasePropertiesBase
+class notion_verification_database_property : notion_empty_database_property
 # https://developers.notion.com/reference/property-object#verification
 # Read only: Notion creates the property for a wiki, it cannot be created with the API.
 {

@@ -69,6 +69,11 @@ class notion_multi_select_database_property : DatabasePropertiesBase
         $this.multi_select.addOption($option)
     }
 
+    [hashtable] ToRequest()
+    {
+        return @{ multi_select = [DatabasePropertiesBase]::GetOptionsRequest($this.multi_select.options) }
+    }
+
     static [notion_multi_select_database_property] ConvertFromObject($Value)
     {
         Write-Verbose "[notion_multi_select_database_property]::ConvertFromObject($($Value | ConvertTo-Json -Depth 20))"

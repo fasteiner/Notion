@@ -152,6 +152,8 @@ $ExportableTypes = @(
     [notion_status_group]
     [notion_title_database_property]
     [notion_unique_id_database_property]
+    [notion_unsupported_database_property]
+    [notion_rollup_database_property_structure]
     [notion_url_database_property]
     [notion_verification_database_property]
 
