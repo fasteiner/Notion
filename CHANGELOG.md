@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `notion_rollup_database_property.rollup` is the definition of the rollup: relation, property and function.
 - **Breaking:** the `type` of a page property is a text, no longer a `notion_page_property_type`.
 - **Breaking:** `[notion_pageproperties]` throws on a wrong value, instead of writing an error and adding it anyway.
+- **Breaking:** `[notion_page]::ConvertFromObject()` throws for something that is no page. Before, it returned `$null`.
 - **Breaking:** `Get-NotionPageProperty` returns a title, text, relation or people as one complete property, not one object
   for each part, and the result of a rollup, not the related pages.
 - **Breaking:** `Edit-NotionDatabase` asks before it removes a property. Use `-Confirm:$false` in scripts.
@@ -73,6 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `[notion_page]::new("title")`, `add()` of a title and a rich text property, and a relation from page ids work.
 - A new multi-select option gets no invented id.
 - The definition of a rollup in a database is read, it was always empty. Fixes #53.
+- `[notion_relation_database_property]::new()` works. A relation without a database is refused, not sent.
+- `[notion_page]::new($parent, $properties)` takes properties as a hashtable.
 - `Get-NotionPageProperty` returns an empty property as such, not nothing. Pages and page ids can be piped in, and names work.
 - `Remove-NotionDatabaseProperty` removes the property; before, it sent an empty request. `-WhatIf` and
   `-Confirm` work now, databases and property objects can be piped in.
