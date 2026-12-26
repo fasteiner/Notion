@@ -61,6 +61,12 @@ class DatabasePropertiesBase
         {
             throw [System.ArgumentException]::new("The value is not a database property: it is null.")
         }
+        $names = $Value -is [System.Collections.IDictionary] ? @($Value.get_Keys()) : @($Value.PSObject.Properties.Name)
+        if ($names.Count -eq 1 -and $names[0] -eq "name" -and $Value.name)
+        {
+            # Only a new name, @{ name = "Hours" }
+            return [DatabasePropertiesBase]::new([NullString]::Value, $Value.name, [NullString]::Value)
+        }
         if (-not $Value.type)
         {
             $kind = [DatabasePropertiesBase]::GetTypeFromKey($Value)
@@ -108,7 +114,7 @@ class DatabasePropertiesBase
     # The property as the API takes it: only the configuration of the type.
     [hashtable] ToRequest()
     {
-        return @{ $this.type = $this.($this.type) }
+        return $this.type ? @{ $this.type = $this.($this.type) } : @{ name = $this.name }
     }
 
     # Notion refuses an empty description and takes $null to remove it.
@@ -141,6 +147,10 @@ class DatabasePropertiesBase
         return @{
             options = @(foreach ($option in $options)
                 {
+                    if (-not $option.name -and -not $option.id)
+                    {
+                        throw [System.ArgumentException]::new("An option needs a name or an id.")
+                    }
                     $request = @{}
                     if ($option.name)
                     {

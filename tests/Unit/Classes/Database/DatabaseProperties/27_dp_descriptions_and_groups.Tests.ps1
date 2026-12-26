@@ -191,6 +191,19 @@ Describe "Descriptions and groups in a request" {
         $request.name | Should -Be "Net price"
     }
 
+    It "takes the options of <_> as texts" -ForEach "select", "multi_select", "status" {
+        $properties = [notion_databaseproperties]::ConvertFromObject(@{ Column = @{ type = $_; $_ = @{ options = @("Low", "High") } } })
+        $properties["Column"].$_.addOption("Highest")
+        $options = $properties.ToRequest().Column.$_.options
+        $options.name | Should -Be @("Low", "High", "Highest")
+        $options[0].Keys | Should -Be "name"
+    }
+
+    It "refuses an empty text as an option of <_>" -ForEach "select", "multi_select", "status" {
+        $property = "notion_$($_)_database_property" -as [type] | ForEach-Object { $_::new() }
+        { $property.addOption("") } | Should -Throw
+    }
+
     It "does not send <_>, the API refuses it" -ForEach "location", "last_visited_time" {
         $column = '{"Column":{"id":"a","name":"Column","type":"' + $_ + '","' + $_ + '":{}}}'
         $properties = [notion_databaseproperties]::ConvertFromObject(($column | ConvertFrom-Json))

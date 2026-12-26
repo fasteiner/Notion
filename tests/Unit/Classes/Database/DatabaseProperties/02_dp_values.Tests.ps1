@@ -151,6 +151,59 @@ Describe 'Database properties in a request' {
         $options[1].color | Should -Be 'blue'
     }
 
+    It 'keeps an option of a <_> that is given only by its id, and takes text as a name' -ForEach 'select', 'multi_select', 'status' {
+        $value = @{ type = $_; $_ = @{ options = @(@{ id = 'o1' }, 'High') } }
+        $options = [DatabasePropertiesBase]::ConvertFromObject($value).ToRequest()[$_].options
+        $options[0].id | Should -Be 'o1'
+        $options[0].Keys | Should -Be 'id'
+        $options[1].name | Should -Be 'High'
+        $options[1].Keys | Should -Be 'name'
+    }
+
+    It 'refuses an option of a <_> without a name and an id' -ForEach 'select', 'multi_select', 'status' {
+        $definition = @{ type = $_; $_ = @{ options = @(@{ color = 'red' }) } }
+        { [DatabasePropertiesBase]::ConvertFromObject($definition) } | Should -Throw '*name*'
+    }
+
+    It 'takes an option added to a <_> that was read' -ForEach 'select', 'multi_select', 'status' {
+        $property = [DatabasePropertiesBase]::ConvertFromObject(@{ id = 'a'; type = $_; $_ = @{ options = @(@{ id = 'o1'; name = 'High' }) } })
+        $property.$_.options += @{ name = 'New'; color = 'red' }
+        $property.ToRequest()[$_].options[1].name | Should -Be 'New'
+        $property.ToRequest()[$_].options[1].color | Should -Be 'red'
+    }
+
+    It 'keeps the prefix of a unique id that the caller did not give' {
+        $request = [notion_databaseproperties]::ConvertFromObject(@{ ID = @{ name = 'Nr'; unique_id = @{} } }).ToRequest()['ID']
+        $request.name | Should -Be 'Nr'
+        $request.unique_id.ContainsKey('prefix') | Should -BeFalse
+    }
+
+    It 'removes the prefix of a unique id when the caller wants it: <Case>' -ForEach @(
+        @{ Case = 'given as null'; Property = { [DatabasePropertiesBase]::ConvertFromObject(@{ unique_id = @{ prefix = $null } }) } }
+        @{ Case = 'set to null after reading'; Property = {
+                $read = [DatabasePropertiesBase]::ConvertFromObject(@{ id = 'a'; type = 'unique_id'; unique_id = [pscustomobject]@{ prefix = 'TASK' } })
+                $read.unique_id.prefix = $null
+                $read
+            }
+        }
+    ) {
+        $request = (& $Property).ToRequest().unique_id
+        $request.ContainsKey('prefix') | Should -BeTrue
+        $request.prefix | Should -BeNullOrEmpty
+    }
+
+    It 'sends a prefix that was set on a new unique id' {
+        $property = [notion_unique_id_database_property]::new()
+        $property.unique_id.prefix = 'TASK'
+        $property.ToRequest().unique_id.prefix | Should -Be 'TASK'
+    }
+
+    It 'renames a column that is given only with its new name' {
+        $request = [notion_databaseproperties]::ConvertFromObject(@{ Estimate = @{ name = 'Hours' } }).ToRequest()
+        $request['Estimate'].Keys | Should -Be 'name'
+        $request['Estimate'].name | Should -Be 'Hours'
+    }
+
     It 'takes a property without the type, as in the examples of Notion' {
         $given = @{ number = @{ format = 'euro' } }
         $property = [DatabasePropertiesBase]::ConvertFromObject($given)
@@ -181,7 +234,13 @@ Describe 'Database properties in a request' {
         @{ Case = 'a formula without an expression'; Value = @{ type = 'formula'; formula = @{ text = 'x' } } }
         @{ Case = 'a relation without a type'; Value = @{ type = 'relation'; relation = @{ database_id = 'd1' } } }
         @{ Case = 'a relation of another type'; Value = @{ type = 'relation'; relation = @{ type = 'triple_property' } } }
-        @{ Case = 'a property without a type'; Value = @{ name = 'Column' } }
+        @{ Case = 'a property without a type'; Value = @{ name = 'Column'; amount = 5 } }
+        @{ Case = 'an empty name'; Value = @{ name = '' } }
+        @{ Case = 'a rollup without a definition'; Value = @{ type = 'rollup'; name = 'Total' } }
+        @{ Case = 'a rollup without a function'; Value = @{ rollup = @{ relation_property_name = 'Tasks'; rollup_property_name = 'Estimate' } } }
+        @{ Case = 'a rollup without a relation'; Value = @{ rollup = @{ rollup_property_name = 'Estimate'; function = 'sum' } } }
+        @{ Case = 'a rollup without a target'; Value = @{ rollup = @{ relation_property_name = 'Tasks'; function = 'sum' } } }
+        @{ Case = 'a rollup with an unknown function'; Value = @{ rollup = @{ relation_property_name = 'Tasks'; rollup_property_name = 'Estimate'; function = 'summ' } } }
     ) {
         { [notion_databaseproperties]::ConvertFromObject(@{ Column = $Value }) } | Should -Throw
     }

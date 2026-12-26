@@ -6,13 +6,18 @@
 
 class notion_option_reader
 {
-    # Throws for an option that Notion could not identify
-    static [void] Validate($Value)
+    # A text is the name of the option. Throws for an option that Notion could not identify.
+    static [object] Read($Value)
     {
+        if ($Value -is [string])
+        {
+            $Value = @{ name = $Value }
+        }
         if (-not $Value.id -and -not $Value.name)
         {
             throw [System.ArgumentException]::new("An option needs an 'id' or a 'name'.")
         }
+        return $Value
     }
 }
 
@@ -26,7 +31,7 @@ class notion_select_option : notion_select
         {
             return $Value
         }
-        [notion_option_reader]::Validate($Value)
+        $Value = [notion_option_reader]::Read($Value)
         $option = [notion_select_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
@@ -46,7 +51,7 @@ class notion_multi_select_option : notion_multi_select_item
         {
             return $Value
         }
-        [notion_option_reader]::Validate($Value)
+        $Value = [notion_option_reader]::Read($Value)
         $option = [notion_multi_select_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value
@@ -71,7 +76,7 @@ class notion_status_option : notion_status
         {
             return $Value
         }
-        [notion_option_reader]::Validate($Value)
+        $Value = [notion_option_reader]::Read($Value)
         $option = [notion_status_option]::new()
         $option.id = $Value.id ?? [NullString]::Value
         $option.name = $Value.name ?? [NullString]::Value

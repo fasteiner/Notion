@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `$null` where a value is cleared. `GetSkipped()` names the properties that are left out because sending them would
   lose something: unknown types, relations with more than 25 pages, verifications by somebody.
 - Page and database properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
+  lose something: unknown types, relations with more than 25 pages, lists of 25 or more people or mentions,
+  verifications by somebody.
+- Page properties are taken in the form of the Notion examples, without a type: `@{ Price = @{ number = 5 } }`.
 - Page properties of an unknown type, or with a value that cannot be read, are kept as `notion_unsupported_page_property`
   with `original_type` and `raw`.
 - The same for databases: `ToRequest()` and `GetSkipped()` of `notion_databaseproperties`, and

@@ -62,3 +62,7 @@ Only important for scripts that use the classes directly.
 | An empty date was an object with an empty `start`. | `date` is `$null`. |
 | The date of a formula, a rollup or a verification was a text or `[datetime]`. | It is an object with `start`, `end` and `time_zone`. |
 | `$rollup.array` held raw objects. | It holds page properties. |
+| `$database.properties['Total'].rollup` was empty. | It is the definition: `relation_property_name`, `rollup_property_name` and `function`. |
+| The `type` of a property was an enum. | It is a text. `$property.type -eq 'title'` still works. |
+| Wrong input for a property wrote an error and was sent partly. | It throws, or the command writes an error, and nothing is sent. |
+| An option without a color had the color `default`. | `color` is `$null`, and Notion keeps the color. |
