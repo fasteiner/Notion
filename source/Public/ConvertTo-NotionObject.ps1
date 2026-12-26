@@ -90,6 +90,13 @@ function ConvertTo-NotionObject
             }
             if ($item.object -eq 'list')
             {
+                # The result of a calculated rollup is next to the results, which are only the related pages
+                $rollup = $item.property_item.rollup
+                if ($item.type -eq 'property_item' -and $rollup.type -and $rollup.type -notin 'array', 'unsupported')
+                {
+                    [PagePropertiesBase]::ConvertFromPropertyItem($item)
+                    continue
+                }
                 $item.results | ConvertTo-NotionObject
                 continue
             }

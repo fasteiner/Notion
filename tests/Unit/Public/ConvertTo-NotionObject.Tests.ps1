@@ -260,4 +260,37 @@ Describe "ConvertTo-NotionObject" {
             (ConvertTo-NotionObject $value).GetType().Name | Should -Not -Be "notion_unsupported_object" -Because $type
         }
     }
+
+    # https://developers.notion.com/reference/retrieve-a-page-property, as -Raw of Invoke-NotionApiCall returns it
+    It "should return the result of a rollup, which is next to the results: <Name>" -ForEach @(
+        @{ Name = "number"; Type = "number"; Value = 42; Results = @(@{ object = "property_item"; id = "r"; type = "relation"; relation = @{ id = "p1" } }) }
+        @{ Name = "number without entries"; Type = "number"; Value = 0; Results = @() }
+        @{ Name = "date"; Type = "date"; Value = @{ start = "2026-12-27"; end = $null; time_zone = $null }; Results = @(@{ object = "property_item"; id = "r"; type = "relation"; relation = @{ id = "p1" } }) }
+    ) {
+        $answer = @{
+            object = "list"; type = "property_item"; has_more = $false; next_cursor = $null; results = $Results
+            property_item = @{ id = "ro"; type = "rollup"; next_url = $null; rollup = @{ type = $Type; $Type = $Value; function = "sum" } }
+        } | ConvertTo-Json -Depth 9 | ConvertFrom-Json
+
+        $result = $answer | ConvertTo-NotionObject
+
+        @($result) | Should -HaveCount 1
+        $result.GetType().Name | Should -Be "notion_rollup_page_property"
+        $result.id | Should -Be "ro"
+        $result.rollup.type | Should -Be $Type
+        ($Type -eq "date" ? $result.rollup.date.start : $result.rollup.number) | Should -Be ($Type -eq "date" ? "2026-12-27" : $Value)
+    }
+
+    It "should return the entries of every other property list as before: <Name>" -ForEach @(
+        @{ Name = "relation"; Item = @{ type = "relation"; relation = @{} }; Entry = @{ type = "relation"; relation = @{ id = "p1" } }; Class = "notion_relation_page_property" }
+        @{ Name = "people"; Item = @{ type = "people"; people = @{} }; Entry = @{ type = "people"; people = @{ object = "user"; id = "u1" } }; Class = "notion_people_page_property" }
+        @{ Name = "rollup that shows the values"; Item = @{ type = "rollup"; rollup = @{ type = "array"; array = @(); function = "show_original" } }; Entry = @{ type = "number"; number = 1 }; Class = "notion_number_page_property" }
+    ) {
+        $entries = 1..2 | ForEach-Object { @{ object = "property_item"; id = "a" } + $Entry }
+        $answer = @{ object = "list"; type = "property_item"; results = @($entries); property_item = @{ id = "a" } + $Item } | ConvertTo-Json -Depth 9 | ConvertFrom-Json
+
+        $result = $answer | ConvertTo-NotionObject
+
+        $result.ForEach({ $_.GetType().Name }) | Should -Be @($Class, $Class)
+    }
 }
