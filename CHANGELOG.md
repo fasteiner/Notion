@@ -133,6 +133,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The copy of a synced block is sent without the content of the original, and without a warning.
+
+- A title, a description or a text property with a mention is sent in the form Notion accepts. A property that was read and has a mention Notion only returns, such as the preview of a link, is left out with a warning instead of stopping the whole request.
 - `Add-NotionDatabaseProperty` called a method that does not exist. It works now, takes several properties
   and databases from the pipeline and has `-WhatIf`.
 - `Move-NotionDatabaseToArchive` did nothing: Notion ignored the field it sent.

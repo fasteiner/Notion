@@ -170,13 +170,18 @@ class PagePropertiesBase
         return @{ $this.type = $this.($this.type) }
     }
 
-    # $false when a piece could not be read, such as a mention without its target
+    # $false when a piece could not be read, such as a mention without its target, or when Notion does not take it,
+    # such as the preview of a link. ToRequest() makes a text of it, which would replace the mention on the page.
     hidden static [bool] IsReadable([rich_text[]] $texts)
     {
         foreach ($text in $texts)
         {
             $content = $null -eq $text ? $null : $text.([string]$text.type)
             if ($null -eq $content -or ($text.type -eq "mention" -and $null -eq $content.([string]$content.type)))
+            {
+                return $false
+            }
+            if ($text.type -eq "mention" -and $null -eq $content.GetRequestContent())
             {
                 return $false
             }
@@ -191,16 +196,7 @@ class PagePropertiesBase
 
     hidden static [object[]] GetTextRequest([rich_text[]] $texts)
     {
-        return @(foreach ($text in $texts)
-            {
-                $kind = [string]$text.type
-                $request = @{ type = $kind; $kind = $text.$kind }
-                if ($text.annotations)
-                {
-                    $request.annotations = $text.annotations
-                }
-                $request
-            })
+        return @($texts.Where({ $null -ne $_ }).ForEach({ $_.ToRequest() }))
     }
 
     # A name instead of the id, so that a changed name counts. The color belongs to the database.
