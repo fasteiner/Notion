@@ -1,5 +1,0 @@
-markdown: kramdown
-theme: minima
-title: Notion PowerShell Module
-plugins:
-  - jekyll-seo-tag

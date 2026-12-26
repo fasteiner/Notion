@@ -21,6 +21,23 @@ BeforeDiscovery {
 Describe 'The conventions of a public command' -Tag 'TestQuality' {
     BeforeAll {
         # Verbs that change something in Notion. New- does when the command calls the API.
+        # Whether a command reaches the API, itself or through other functions of the module.
+        function Test-CallsApi
+        {
+            param ([string]$Name, [string[]]$Seen = @())
+
+            if ($Name -eq 'Invoke-NotionApiCall') { return $true }
+            $function = & (Get-Module -Name Notion | Select-Object -Last 1) { Get-Command -Name $args[0] -CommandType Function -ErrorAction Ignore } $Name
+            if (-not $function -or $Name -in $Seen) { return $false }
+            $calls = $function.ScriptBlock.Ast.FindAll({ $args[0] -is [System.Management.Automation.Language.CommandAst] }, $true)
+            foreach ($call in $calls)
+            {
+                $called = $call.GetCommandName()
+                if ($called -like '*-Notion*' -and (Test-CallsApi -Name $called -Seen ($Seen + $Name))) { return $true }
+            }
+            return $false
+        }
+
         $changing = 'Add', 'Clear', 'Edit', 'Move', 'Remove', 'Restore', 'Send', 'Set', 'Update'
     }
 
@@ -31,7 +48,7 @@ Describe 'The conventions of a public command' -Tag 'TestQuality' {
     }
 
     It 'Should support -WhatIf when it changes something: <Name>' -ForEach $commands {
-        $callsApi = $Command.ScriptBlock.ToString() -match 'Invoke-NotionApiCall'
+        $callsApi = Test-CallsApi -Name $Name
         if ($Command.Verb -in $changing -or ($Command.Verb -eq 'New' -and $callsApi))
         {
             Assert-NotionGap -Gap 'WhatIf' -Gaps $Gaps -Name $Name -Test {

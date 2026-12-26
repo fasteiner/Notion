@@ -146,8 +146,6 @@
     )
     # Examples that do not run yet, see examples.tests.ps1: the command (or page) and the number of the example.
     BrokenExample = @(
-        'architecture.md #1' # a pattern for a class, it stands on its own only in the module
-        'architecture.md #3' # a pattern for a test
         'Add-NotionBlockToPage #1'
         'Add-NotionBlockToPage #2'
         'Add-NotionDatabaseProperty #1'
