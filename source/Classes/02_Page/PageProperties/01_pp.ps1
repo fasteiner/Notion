@@ -20,6 +20,11 @@ class notion_pageproperties : hashtable
     static [notion_pageproperties] ConvertFromObject($Value)
     {
         $pageproperties = [notion_pageproperties]::new()
+        # A partial page (only object and id) comes without properties.
+        if ($null -eq $Value)
+        {
+            return $pageproperties
+        }
         # Not $Value.Keys or $Value.$key: a column can have the name of a member (Count, Keys).
         if ($Value -is [System.Collections.IDictionary])
         {

@@ -8,35 +8,74 @@ on:
     paths-ignore:
       - '**/CHANGELOG.md' # Exclude changes to the changelog file
 
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 defaults:
   run:
     shell: pwsh
 
 jobs:
-  build-and-publish:
+  test:
     if: github.actor != 'github-actions[bot]' # Exclude commits made by GitHub Actions bot
+    uses: ./.github/workflows/pr.yaml
+
+  package:
+    # Builds the package without any secret; what it makes is what gets published.
+    needs: test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0  # Required for GitVersion
+          fetch-depth: 0 # Required for GitVersion
+          persist-credentials: false
 
       - name: Install GitVersion
-        uses: GitTools/actions/gitversion/setup@v0
+        uses: GitTools/actions/gitversion/setup@26a89e5dd4fa9ba66a853e04706ba52755ca4057 # v3.1.1
         with:
-          versionSpec: '5.x'
-      
-      - name: chmod build.ps1
-        run: chmod +x build.ps1
+          versionSpec: '5.12.x'
 
       - name: Package Module
-        run: |
-          ./build.ps1 -ResolveDependency -UseModuleFast -Task pack
+        run: ./build.ps1 -ResolveDependency -Tasks pack
+
+      - name: Keep the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output
+          path: output
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    # The only job with the Gallery key: it installs nothing and publishes the package as built.
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Required for GitVersion
+
+      - name: Install GitVersion
+        uses: GitTools/actions/gitversion/setup@26a89e5dd4fa9ba66a853e04706ba52755ca4057 # v3.1.1
+        with:
+          versionSpec: '5.12.x'
+
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output
+          path: output
 
       - name: Publish Module
         env:
           GalleryApiToken: ${{ secrets.PSGALLERY_API_KEY }}
           GitHubToken: ${{ secrets.GH_TOKEN }}
-        run: |
-          ./build.ps1 -ResolveDependency -UseModuleFast -Task publish
+        run: ./build.ps1 -Tasks publish
