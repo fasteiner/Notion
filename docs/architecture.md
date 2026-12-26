@@ -36,6 +36,19 @@ Notion rejects blocks with `archived`, `id`, `parent`, `created_by` or a top lev
 - `notion_pageproperties` and `notion_databaseproperties` use the name of the column as the key. Read-only types (formula, rollup, created and last edited values, unique id, button) and unknown types are left out.
 - `GetSkipped()` returns the names of unknown columns that were left out. The command turns them into a warning.
 - Do not send the result through `Remove-NullValuesFromObject`, it would drop the explicit `$null`.
+- **Not given is not empty.** `null` or an empty list clears something in Notion: a description, or all options of a select column. A field that the caller did not give is left out of the request.
+- Everything is converted before the first request. If one value is wrong, nothing is sent.
+- Names of columns are case-sensitive. Use `[hashtable]::new([StringComparer]::Ordinal)`, because `@{}` treats `Title` and `title` as the same.
+- Notion's own form without a type is accepted from the caller: `@{ Price = @{ number = 5 } }`.
+
+### Dates
+
+There is one class for the start, end and time zone of a date: `notion_date_page_property_structure`. Properties, mentions and filters use it.
+
+- A day (`yyyy-MM-dd`) stays a day.
+- A `[datetime]` without a kind is local time. A moment is sent with its offset.
+- With `time_zone` there is a time and no offset.
+- Text that is no date throws.
 
 ### Example
 
