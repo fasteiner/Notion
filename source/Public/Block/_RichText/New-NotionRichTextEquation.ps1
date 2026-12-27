@@ -47,7 +47,8 @@ function New-NotionRichTextEquation
     }
     catch
     {
-        # Ends the statement of the caller, too. Else a text that failed would be $null, which clears a property.
-        $PSCmdlet.ThrowTerminatingError($_)
+        # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+        $ErrorActionPreference = 'Stop'
+        throw $_
     }
 }
