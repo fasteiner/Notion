@@ -41,5 +41,14 @@ function New-NotionRichTextEquation
         annotations = $Annotations
     }
 
-    return [rich_text_equation][rich_text]::ConvertFromObject($payload)
+    try
+    {
+        return [rich_text_equation][rich_text]::ConvertFromObject($payload)
+    }
+    catch
+    {
+        # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+        $ErrorActionPreference = 'Stop'
+        throw $_
+    }
 }

@@ -54,18 +54,25 @@ Describe 'Writing data sources' {
             Get-NotionTestRequest | Should -BeNullOrEmpty
         }
 
-        It 'removes a column that is null, and keeps an unknown one' {
+        It 'keeps an unknown column, and warns' {
             Add-NotionTestResponse -Body $source
 
             $null = Update-NotionDataSource 'ds1' -Confirm:$false -WarningVariable warnings -Properties @{
-                Price = $null
+                Price = @{ name = 'Cost' }
                 New   = @{ id = 'x'; type = 'new_type'; new_type = @{} }
             } 3>$null
 
             $sent = Get-Sent
             $sent.properties.Keys | Should -Be 'Price'
-            $sent.properties.Price | Should -BeNullOrEmpty
             "$warnings" | Should -Match 'New'
+        }
+
+        It 'refuses a column that is null, and sends nothing' {
+            'ds1', 'ds2' | Update-NotionDataSource -Title 'New' -Properties @{ Price = $null } -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable problem | Should -BeNullOrEmpty
+
+            $problem.FullyQualifiedErrorId | Should -Be 'PropertyIsNull,Update-NotionDataSource', 'PropertyIsNull,Update-NotionDataSource'
+            "$($problem[0])" | Should -Match 'data source ds1 was not changed.*: Price\..*Remove-NotionDatabaseProperty'
+            Get-NotionTestRequest | Should -BeNullOrEmpty
         }
 
         It 'finds the data source for a relation to a database' {
@@ -95,7 +102,7 @@ Describe 'Writing data sources' {
 
         It 'removes and changes nothing with -WhatIf' {
             Update-NotionDataSource 'ds1' -Title 'New' -WhatIf | Should -BeNullOrEmpty
-            Update-NotionDataSource 'ds1' -Properties @{ Price = $null } -WhatIf | Should -BeNullOrEmpty
+            Update-NotionDataSource 'ds1' -Properties @{ Price = @{ name = 'Cost' } } -WhatIf | Should -BeNullOrEmpty
             Update-NotionDataSource 'ds1' -InTrash $true -WhatIf | Should -BeNullOrEmpty
             Get-NotionTestRequest | Should -BeNullOrEmpty
         }
