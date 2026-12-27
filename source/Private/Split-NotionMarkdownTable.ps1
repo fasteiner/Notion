@@ -35,25 +35,32 @@ function Split-NotionMarkdownTable
     $isText = { param ($line) $line -match '[^\s>]' }
     $empty = { param ($line) ($line -replace '^([ \t>]*).*$', '$1').TrimEnd() -replace '^[ \t]+$' }
     $count = { param ($line) (($line -replace $item -replace '^[ \t>]+').Trim() -replace '^\||(?<!\\)\|$' -split '(?<!\\)\|').Count }
-    # From the end, so that the numbers of the lines before stay right
-    foreach ($row in $rows | Sort-Object -Property Index -Descending)
+    $end = 0
+    $places = foreach ($row in $rows)
     {
         $number = ($Text.Substring(0, $row.Index) -split "`n").Count - 1
-        if ($number -eq 0 -or $code.Where({ $_.Start -le $row.Index + $row.Length -and $_.End -ge $row.Index }) -or
+        # A row of a table may look the same: "| - | - |"
+        if ($number -eq 0 -or $number -lt $end -or
+            $code.Where({ $_.Start -le $row.Index + $row.Length -and $_.End -ge $row.Index }) -or
             (& $count $lines[$number - 1]) -ne (& $count $lines[$number]))
         {
             continue
+        }
+        if ($number -gt 1 -and (& $isText $lines[$number - 2]) -and $lines[$number - 1] -notmatch $item)
+        {
+            $number - 1
         }
         $end = $number + 1
         while ($end -lt $lines.Count -and $lines[$end].Contains('|')) { $end++ }
         if ($end -lt $lines.Count -and (& $isText $lines[$end]) -and $lines[$end] -notmatch $item)
         {
-            $lines.Insert($end, (& $empty $lines[$end]))
+            $end
         }
-        if ($number -gt 1 -and (& $isText $lines[$number - 2]) -and $lines[$number - 1] -notmatch $item)
-        {
-            $lines.Insert($number - 1, (& $empty $lines[$number - 1]))
-        }
+    }
+    # From the end, so that the numbers of the lines before stay right
+    foreach ($place in $places | Sort-Object -Descending -Unique)
+    {
+        $lines.Insert($place, (& $empty $lines[$place]))
     }
     return $lines -join "`n"
 }

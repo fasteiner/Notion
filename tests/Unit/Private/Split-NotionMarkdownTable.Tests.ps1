@@ -12,6 +12,10 @@ InModuleScope Notion {
             @{ Text = "- |a|b|`n  |-|-|"; Expected = "- |a|b|`n  |-|-|" }
             @{ Text = "> x`n> |a|b|`n> |-|-|`n> y"; Expected = "> x`n>`n> |a|b|`n> |-|-|`n>`n> y" }
             @{ Text = "x`n`n|a|b|`n|-|-|`n`ny"; Expected = "x`n`n|a|b|`n|-|-|`n`ny" }
+            @{ Text = "|a|b|`n|---|---|`n|1|2|`n|-|-|`n|3|4|"; Expected = "|a|b|`n|---|---|`n|1|2|`n|-|-|`n|3|4|" }
+            @{ Text = "|a|b|`n|---|---|`n|-|-|`n|3|4|"; Expected = "|a|b|`n|---|---|`n|-|-|`n|3|4|" }
+            @{ Text = "|a|b|`n|---|---|`n|1|2|`n|---|---|`n|3|4|"; Expected = "|a|b|`n|---|---|`n|1|2|`n|---|---|`n|3|4|" }
+            @{ Text = "x`n|a|b|`n|---|---|`n|-|-|`n|3|4|`ny"; Expected = "x`n`n|a|b|`n|---|---|`n|-|-|`n|3|4|`n`ny" }
             @{ Text = "x`n|a|b|`n|-|"; Expected = "x`n|a|b|`n|-|" }
             @{ Text = "``````txt`nx`n|a|b|`n|-|-|`ny`n``````"; Expected = "``````txt`nx`n|a|b|`n|-|-|`ny`n``````" }
         ) {
