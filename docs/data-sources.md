@@ -65,7 +65,8 @@ A page read with `Get-NotionPage` has the database as its parent, because that c
 | Command | Request |
 | --- | --- |
 | `New-NotionDataSource -DatabaseId -Title -Properties -Icon` | `POST /data_sources`, adds one to a database. Asks first, because the old version then refuses the database for good |
-| `Update-NotionDataSource` | `PATCH`: title, icon, columns, trash. Removing a column asks, with the same private function as for databases |
+| `Update-NotionDataSource` | `PATCH`: title, icon, columns, trash. A column without a definition is refused, with the same private function as for databases |
+| `Remove-NotionDatabaseProperty -DataSourceId` | `PATCH` with `null` for each column. Asks first |
 | `Remove-NotionDataSource`, `Restore-NotionDataSource` | `PATCH` with `in_trash` |
 
 Checked against the API:

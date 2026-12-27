@@ -5,9 +5,9 @@ function Confirm-NotionDatabaseChange
         Checks and confirms the change of a database or a data source.
 
     .DESCRIPTION
-        Warns about properties that cannot be sent, asks before properties are removed and before the object goes to the
-        trash, also with -WhatIf. The calling command asks for the other changes. Returns the body of the request without what
-        was declined, or nothing if there is nothing left to send. All messages come in the name of the calling command.
+        Refuses properties without a definition, warns about properties that cannot be sent and asks before the object goes to
+        the trash, also with -WhatIf. The calling command asks for the other changes. Returns the body of the request, or
+        nothing if nothing may be sent. All messages come in the name of the calling command.
 
     .PARAMETER Cmdlet
         The $PSCmdlet of the calling command.
@@ -22,7 +22,7 @@ function Confirm-NotionDatabaseChange
         The fields to change, without the properties.
 
     .PARAMETER Property
-        The properties to add, to change or to remove.
+        The properties to add or to change.
 
     .PARAMETER Request
         What $Property.ToRequest() returned. The calling command converts it, because a definition that cannot be sent
@@ -66,6 +66,15 @@ function Confirm-NotionDatabaseChange
         [hashtable]$Answer
     )
 
+    # Notion would remove the property with all of its values
+    $empty = $Property.GetRemovals() | Sort-Object
+    if ($empty)
+    {
+        $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                [System.ArgumentException]::new("The $Kind $Id was not changed. The definition of these properties is `$null, maybe because the command that creates it failed: $($empty -join ', '). To remove a property with its values, use Remove-NotionDatabaseProperty."),
+                'PropertyIsNull', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Id))
+        return
+    }
     $skipped = $Property.GetSkipped()
     if ($skipped)
     {
@@ -79,25 +88,12 @@ function Confirm-NotionDatabaseChange
         return
     }
 
-    $Answer.PropertyAnswer ??= @{}
-    $Answer.TrashAnswer ??= @{}
-    foreach ($name in $Property.GetRemovals())
-    {
-        if (-not (Confirm-NotionHighImpact -Cmdlet $Cmdlet -Target "Property '$name' of $Kind $Id" -Action 'Remove the property and all its values' -Answer $Answer.PropertyAnswer))
-        {
-            $Request.Remove($name)
-        }
-    }
     if ($Request.get_Count() -gt 0)
     {
         $Body.properties = $Request
     }
-    if ($Body.Count -eq 0)
-    {
-        return
-    }
     $target = $Kind.Substring(0, 1).ToUpperInvariant() + $Kind.Substring(1) + " $Id"
-    if ($Body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $Cmdlet -Target $target -Action 'Move to trash' -Answer $Answer.TrashAnswer))
+    if ($Body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $Cmdlet -Target $target -Action 'Move to trash' -Answer $Answer))
     {
         return
     }

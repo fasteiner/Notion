@@ -20,6 +20,7 @@ function Add-NotionPageMarkdown
     .PARAMETER Plain
         The Markdown is plain Markdown, as other programs write it, and not Notion's own. Places that Notion would read
         differently are changed before, for example "100 $ and 200 $". See ConvertTo-NotionMarkdown.
+        The Anchor is not converted: it is always the Markdown of Notion.
 
     .PARAMETER Position
         Where to insert: End (default), Start, or After or Before the content given with Anchor.
@@ -84,10 +85,24 @@ function Add-NotionPageMarkdown
                     $Position
                 ))
         }
-        $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
-        if ($Plain)
+        try
         {
-            $content = ConvertTo-NotionMarkdown -Markdown $content
+            $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+            if ($Plain)
+            {
+                $content = ConvertTo-NotionMarkdown -Markdown $content
+            }
+        }
+        catch
+        {
+            # Has to end the command, else it would go on without a text, or with one that was not converted
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
+        if ($Plain -and [string]::IsNullOrWhiteSpace($content))
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The Markdown has no text, only spaces, line breaks or comments. Nothing was added."),
+                    'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Position))
         }
         $target = if ($anchored)
         {

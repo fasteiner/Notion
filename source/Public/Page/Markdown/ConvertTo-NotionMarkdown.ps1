@@ -13,6 +13,7 @@ function ConvertTo-NotionMarkdown
         - A line break in the file is a space, as Markdown defines it. Two spaces or a backslash at the end of the line make a
           line break in Notion.
         - An image inside a text becomes a link, because Notion refuses it. An image of its own stays an image.
+        - Of an image that is not on the web, such as docs/logo.png, only the name is left, with a warning.
         - Headings that are underlined, code that is indented and the header of a file (front matter) are kept.
         - Notion has no footnotes: their marks stay as text.
         - Comments (<!-- -->) are left out.
@@ -54,6 +55,11 @@ function ConvertTo-NotionMarkdown
         }
         $text = Protect-NotionMarkdownDollar -Text (Protect-NotionMarkdownFootnote -Text $text)
         $edits = Get-NotionMarkdownEdit -Container (Read-NotionPlainMarkdown -Text $text) -Source $text
+        $images = @($edits.LostImage | Where-Object { $_ } | ForEach-Object { $_.Length -gt 60 ? "$($_.Substring(0, 60))..." : $_ })
+        if ($images)
+        {
+            Write-Warning "Notion takes images only from the web. Only the name is left of: $($images -join ', '). Send-NotionFile and New-NotionImageBlock add such an image to a page."
+        }
         # From the end, so that the positions before stay right
         foreach ($edit in $edits | Sort-Object -Property Start -Descending)
         {

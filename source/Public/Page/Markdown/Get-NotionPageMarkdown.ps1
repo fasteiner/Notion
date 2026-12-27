@@ -108,7 +108,18 @@ function Get-NotionPageMarkdown
         }
         if ($Plain)
         {
-            $result.markdown = ConvertFrom-NotionMarkdown -Markdown $result.markdown
+            try
+            {
+                $result.markdown = ConvertFrom-NotionMarkdown -Markdown $result.markdown
+            }
+            catch
+            {
+                # Neither the file nor the result may hold a text that was not converted
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("The page '$PageId' could not be turned into plain Markdown: $($_.Exception.Message)", $_.Exception),
+                        "MarkdownNotConverted", [System.Management.Automation.ErrorCategory]::InvalidResult, $PageId))
+                return
+            }
         }
         if ($OutFile)
         {

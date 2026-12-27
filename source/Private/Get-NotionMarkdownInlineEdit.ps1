@@ -80,8 +80,15 @@ function Get-NotionMarkdownInlineEdit
             {
                 $label = -join ($image | ForEach-Object { "$_" })
                 $label = $label ? $label : (($image.Url -replace '[?#].*$' -split '/')[-1])
+                $label = $label -replace '([\\\[\]*_`$])', '\$1'
+                if ($Inline.IsImage -and $Inline.Url -notmatch '^https?://')
+                {
+                    # Notion would make an empty image of it, without a hint
+                    [pscustomobject]@{ Start = $start; Length = $length; Text = $label; LostImage = $Inline.Url }
+                    return
+                }
                 $address = $Inline.Url -match '[()\s]' ? "<$($Inline.Url)>" : $Inline.Url
-                [pscustomobject]@{ Start = $start; Length = $length; Text = "[$($label -replace '([\\\[\]*_`$])', '\$1')]($address)" }
+                [pscustomobject]@{ Start = $start; Length = $length; Text = "[$label]($address)" }
                 return
             }
         }

@@ -48,16 +48,25 @@ function New-NotionRichTextText
 
     process
     {
-        foreach ($part in [rich_text]::SplitText($Text))
+        try
         {
-            [rich_text]::ConvertFromObject(@{
-                    type        = 'text'
-                    annotations = $Annotations
-                    text        = @{
-                        content = $part
-                        link    = $Link
-                    }
-                })
+            foreach ($part in [rich_text]::SplitText($Text))
+            {
+                [rich_text]::ConvertFromObject(@{
+                        type        = 'text'
+                        annotations = $Annotations
+                        text        = @{
+                            content = $part
+                            link    = $Link
+                        }
+                    })
+            }
+        }
+        catch
+        {
+            # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+            $ErrorActionPreference = 'Stop'
+            throw $_
         }
     }
 }

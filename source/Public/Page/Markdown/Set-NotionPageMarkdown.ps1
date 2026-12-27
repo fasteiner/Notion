@@ -79,10 +79,25 @@ function Set-NotionPageMarkdown
 
     process
     {
-        $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
-        if ($Plain)
+        try
         {
-            $content = ConvertTo-NotionMarkdown -Markdown $content
+            $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+            if ($Plain)
+            {
+                $content = ConvertTo-NotionMarkdown -Markdown $content
+            }
+        }
+        catch
+        {
+            # Has to end the command, else it would go on without a text, or with one that was not converted
+            $PSCmdlet.ThrowTerminatingError($_)
+        }
+        if (-not $Clear -and [string]::IsNullOrWhiteSpace($content))
+        {
+            # Notion takes spaces and line breaks for an empty text, and -Plain leaves out comments
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The new content has no text, only spaces, line breaks or comments, which would empty the page. The page was not changed. To empty it, use -Clear."),
+                    'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $PageId))
         }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
         if ($PSCmdlet.ShouldProcess($PageId, $action))

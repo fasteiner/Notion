@@ -38,6 +38,17 @@ Describe 'ConvertTo-NotionMarkdown' {
         ConvertTo-NotionMarkdown -Markdown $Notion | Should -BeExactly $Notion
     }
 
+    It 'Should keep the name of an image that is not on the web: <Plain>' -ForEach @(
+        @{ Plain = '![My logo](docs/logo.png)'; Notion = 'My logo'; Image = 'docs/logo.png' }
+        @{ Plain = 'a ![](../b_c.png) d'; Notion = 'a b\_c.png d'; Image = '../b_c.png' }
+        @{ Plain = "![a](x.png)`n![b](https://e.example/b)"; Notion = "a`n`n![b](https://e.example/b)"; Image = 'x.png' }
+        @{ Plain = "![a](data:image/png;base64,$('A' * 100))"; Notion = 'a'; Image = "data:image/png;base64,$('A' * 38)..." }
+    ) {
+        ConvertTo-NotionMarkdown -Markdown $Plain -WarningVariable warnings -WarningAction SilentlyContinue | Should -BeExactly $Notion
+        $warnings | Should -HaveCount 1
+        "$warnings" | Should -BeLike "*only the name is left of: $Image.*"
+    }
+
     It 'Should leave <Name>' -ForEach @(
         @{ Name = 'an empty text'; Text = '' }
         @{ Name = 'text, lists and tables'; Text = "# a`n`n**b** *c* ~~d~~ [e](https://example.com)`n`n- [ ] f`n  - g`n`n1. h`n`n> i`n`n| j |`n|---:|`n| k\|l |`n`n---" }
@@ -66,6 +77,32 @@ Describe 'Plain Markdown of a page' {
         Get-NotionPageMarkdown -PageId 'p1' -Plain -OutFile $file
 
         [System.IO.File]::ReadAllText($file) | Should -BeExactly "**a** 5\`$`n"
+    }
+
+    It 'Should send nothing with <Name> when only a comment is given' -ForEach @(@{ Name = 'Set-NotionPageMarkdown' }, @{ Name = 'Add-NotionPageMarkdown' }) {
+        $file = Join-Path -Path $TestDrive -ChildPath 'comment.md'
+        [System.IO.File]::WriteAllText($file, "<!-- to do -->`n")
+        foreach ($given in "-Markdown '<!-- to do -->'", "-Path '$file'")
+        {
+            Invoke-NotionTestScript -Code "$Name -PageId p1 $given -Plain -Confirm:`$false" | Should -BeLike '*no text*'
+        }
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
+    It 'Should send nothing with <Name> when the text cannot be converted' -ForEach @(@{ Name = 'Set-NotionPageMarkdown' }, @{ Name = 'Add-NotionPageMarkdown' }) {
+        Mock Read-NotionPlainMarkdown -ModuleName Notion { throw 'no parser' }
+
+        Invoke-NotionTestScript -Code "$Name -PageId p1 -Markdown 'a' -Plain -Confirm:`$false" | Should -BeLike '*no parser*'
+        Should -Invoke Invoke-NotionApiCall -ModuleName Notion -Times 0 -Exactly
+    }
+
+    It 'Should not write a file that was not converted' {
+        Mock ConvertFrom-NotionMarkdownBlock -ModuleName Notion { throw 'broken' }
+        $file = Join-Path -Path $TestDrive -ChildPath 'broken.md'
+
+        Get-NotionPageMarkdown -PageId 'p1' -Plain -OutFile $file -PassThru -ErrorVariable problem -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+        "$problem" | Should -BeLike '*broken*'
+        Test-Path -Path $file | Should -BeFalse
     }
 
     It 'Should convert what <Name> sends' -ForEach @(

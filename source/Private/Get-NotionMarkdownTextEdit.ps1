@@ -42,6 +42,10 @@ function Get-NotionMarkdownTextEdit
         -not $parts.Where({ -not (& $isImage $_) -and $_.GetType().Name -ne 'LineBreakInline' -and "$_".Trim() })
     if ($alone -and $parts.Count)
     {
+        foreach ($part in $parts.Where({ (& $isImage $_) -and $_.Url -notmatch '^https?://' }))
+        {
+            Get-NotionMarkdownInlineEdit -Inline $part -Source $Source -Quote $Quote
+        }
         # Several images get an empty line in between
         for ($index = 1; $index -lt $parts.Count; $index++)
         {

@@ -30,6 +30,10 @@ function Read-NotionPlainMarkdown
         $null = Microsoft.PowerShell.Utility\ConvertFrom-Markdown -InputObject 'x'
     }
     $markdig = 'Markdig.Markdown' -as [type]
+    if (-not $markdig)
+    {
+        throw [System.InvalidOperationException]::new("This PowerShell has no parser for Markdown (Markdig), which plain Markdown needs. Use the commands without -Plain.")
+    }
     $extension = 'Markdig.MarkdownExtensions' -as [type]
     $builder = New-Object -TypeName 'Markdig.MarkdownPipelineBuilder'
     $builder.PreciseSourceLocation = $true

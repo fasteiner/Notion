@@ -38,7 +38,13 @@ class notion_annotation
         $this.strikethrough = $annotations.strikethrough
         $this.underline = $annotations.underline
         $this.code = $annotations.code
-        $this.color = [Enum]::Parse([notion_color], ($annotations.color ?? "default"))
+        $given = [string]($annotations.color ?? "default")
+        $name = [Enum]::GetNames([notion_color]).Where({ $_ -eq $given }, "First")
+        if (-not $name)
+        {
+            throw [System.ArgumentException]::new("Unknown color '$given'. Known colors: $([Enum]::GetNames([notion_color]) -join ', ').")
+        }
+        $this.color = $name[0]
     }
     notion_annotation([bool]$bold, [bool]$italic, [bool]$strikethrough, [bool]$underline, [bool]$code, [notion_color]$color)
     {
