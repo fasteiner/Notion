@@ -53,8 +53,15 @@ function ConvertTo-NotionMarkdown
         {
             $text = "``````yaml`n$($Matches['content'])```````n`n" + $text.Substring($Matches[0].Length)
         }
+        $text = Split-NotionMarkdownTable -Text (Remove-NotionMarkdownComment -Text $text)
         $text = Protect-NotionMarkdownDollar -Text (Protect-NotionMarkdownFootnote -Text $text)
-        $edits = Get-NotionMarkdownEdit -Container (Read-NotionPlainMarkdown -Text $text) -Source $text
+        $document = Read-NotionPlainMarkdown -Text $text
+        if (-not @($document).Where({ $_.GetType().Name -ne 'LinkReferenceDefinitionGroup' }))
+        {
+            # Only definitions of links, also used as comments: "[//]: # (comment)". Nothing of them is shown
+            return ''
+        }
+        $edits = Get-NotionMarkdownEdit -Container $document -Source $text
         $images = @($edits.LostImage | Where-Object { $_ } | ForEach-Object { $_.Length -gt 60 ? "$($_.Substring(0, 60))..." : $_ })
         if ($images)
         {

@@ -76,6 +76,8 @@ function ConvertFrom-NotionMarkdownInline
         $result = "<$($part.Name)$($part.Attribute)>$($part.Text)$result"
     }
     $result = $stack.Pop().Text + $result
+    # In a new line, a number with a point would begin a list
+    $result = $result -replace '(?<=\\\n)(\d{1,9})([.)])(?=\s|$)', '$1\$2'
     # A line break at the end would be a backslash
     return $result -replace '(\\\n)+$'
 }

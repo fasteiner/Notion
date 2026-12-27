@@ -96,7 +96,7 @@ function Set-NotionPageMarkdown
         {
             # Notion takes spaces and line breaks for an empty text, and -Plain leaves out comments
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("The new content has no text, only spaces, line breaks or comments, which would empty the page. The page was not changed. To empty it, use -Clear."),
+                    [System.ArgumentException]::new("The new content has no text, only spaces, line breaks, comments or definitions of links, which would empty the page. The page was not changed. To empty it, use -Clear."),
                     'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $PageId))
         }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }

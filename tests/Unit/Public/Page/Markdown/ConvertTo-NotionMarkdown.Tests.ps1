@@ -27,6 +27,9 @@ Describe 'ConvertTo-NotionMarkdown' {
         @{ Name = 'an image that is a link'; Plain = '[![a](https://example.com/b.svg)](https://example.com)'; Notion = '[a](https://example.com)' }
         @{ Name = 'an image as an item'; Plain = '- ![a](https://example.com/b.png)'; Notion = '- [a](https://example.com/b.png)' }
         @{ Name = 'images on lines of their own'; Plain = "![a](https://e.example/a)`n![b](https://e.example/b)"; Notion = "![a](https://e.example/a)`n`n![b](https://e.example/b)" }
+        @{ Name = 'a table directly after a text'; Plain = "Text:`n| a | b |`n|---|---|`n| 1 | 2 |"; Notion = "Text:`n`n| a | b |`n|---|---|`n| 1 | 2 |" }
+        @{ Name = 'a text between comments'; Plain = '<!-- a --> important <!-- b -->'; Notion = 'important ' }
+        @{ Name = 'only definitions of links'; Plain = "[//]: # (note)`n[d]: https://example.com"; Notion = '' }
         @{ Name = 'comments'; Plain = "<!-- a -->`n`nb <!-- c -->d"; Notion = "`n`nb d" }
         @{ Name = 'footnotes'; Plain = "a[^1]`n`n[^1]: Note"; Notion = "a\[^1]`n`n\[^1]: Note" }
         @{ Name = 'footnotes with an address'; Plain = "a[^1]`n`n[^1]: https://example.com"; Notion = "a\[^1]`n`n\[^1]: https://example.com" }
@@ -79,10 +82,16 @@ Describe 'Plain Markdown of a page' {
         [System.IO.File]::ReadAllText($file) | Should -BeExactly "**a** 5\`$`n"
     }
 
-    It 'Should send nothing with <Name> when only a comment is given' -ForEach @(@{ Name = 'Set-NotionPageMarkdown' }, @{ Name = 'Add-NotionPageMarkdown' }) {
+    It 'Should send nothing with <Name> when only <Text> is given' -ForEach @(
+        foreach ($text in '<!-- to do -->', '[//]: # (note)', '[d]: https://example.com')
+        {
+            @{ Name = 'Set-NotionPageMarkdown'; Text = $text }
+            @{ Name = 'Add-NotionPageMarkdown'; Text = $text }
+        }
+    ) {
         $file = Join-Path -Path $TestDrive -ChildPath 'comment.md'
-        [System.IO.File]::WriteAllText($file, "<!-- to do -->`n")
-        foreach ($given in "-Markdown '<!-- to do -->'", "-Path '$file'")
+        [System.IO.File]::WriteAllText($file, "$Text`n")
+        foreach ($given in "-Markdown '$Text'", "-Path '$file'")
         {
             Invoke-NotionTestScript -Code "$Name -PageId p1 $given -Plain -Confirm:`$false" | Should -BeLike '*no text*'
         }

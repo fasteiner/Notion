@@ -66,13 +66,6 @@ function Get-NotionMarkdownInlineEdit
                 [pscustomobject]@{ Start = $start; Length = $length; Text = "`$$("$($Inline.Content)".Trim())`$" }
             }
         }
-        'HtmlInline'
-        {
-            if ($Inline.Tag.StartsWith('<!--'))
-            {
-                [pscustomobject]@{ Start = $start; Length = $length; Text = '' }
-            }
-        }
         'LinkInline'
         {
             $image = $Inline.IsImage ? $Inline : ($Inline.FirstChild ?? $null)

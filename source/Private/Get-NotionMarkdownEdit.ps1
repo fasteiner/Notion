@@ -55,13 +55,6 @@ function Get-NotionMarkdownEdit
                     [pscustomobject]@{ Start = $line; Length = $code.Length; Text = $text }
                 }
             }
-            'HtmlBlock'
-            {
-                if ($Source.Substring($start, $length) -match '^\s*<!--(?s:.*)-->\s*$')
-                {
-                    [pscustomobject]@{ Start = $start; Length = $length; Text = '' }
-                }
-            }
             'HeadingBlock'
             {
                 if ($Source[$start] -ne '#' -and $block.Inline.LastChild)

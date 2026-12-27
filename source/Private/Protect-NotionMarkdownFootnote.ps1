@@ -30,9 +30,7 @@ function Protect-NotionMarkdownFootnote
         return $Text
     }
     # Not in code and formulas
-    $document = Read-NotionPlainMarkdown -Text $Text
-    $code = @(('Markdig.Syntax.MarkdownObjectExtensions' -as [type])::Descendants($document) |
-            Where-Object { $_.GetType().Name -in 'CodeInline', 'CodeBlock', 'FencedCodeBlock', 'MathInline', 'MathBlock' }).Span
+    $code = @(Get-NotionMarkdownSpan -Text $Text)
     foreach ($mark in $marks | Sort-Object -Property Index -Descending)
     {
         if (-not $code.Where({ $_.Start -le $mark.Index -and $_.End -ge $mark.Index }))

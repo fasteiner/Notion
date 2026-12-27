@@ -101,7 +101,7 @@ function Add-NotionPageMarkdown
         if ($Plain -and [string]::IsNullOrWhiteSpace($content))
         {
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("The Markdown has no text, only spaces, line breaks or comments. Nothing was added."),
+                    [System.ArgumentException]::new("The Markdown has no text, only spaces, line breaks, comments or definitions of links. Nothing was added."),
                     'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Position))
         }
         $target = if ($anchored)
