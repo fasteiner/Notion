@@ -79,6 +79,18 @@ Add-NotionPageMarkdown -PageId $pageId -Markdown "# Shopping`n- [ ] Milk`n- [x] 
 
 `Get-NotionPageMarkdown` reads a page as Markdown, `Set-NotionPageMarkdown` replaces its whole content.
 
+## How do I make a page from a Markdown file, and back?
+
+```powershell
+Get-NotionPage -PageId $pageId | New-NotionPage -Title 'Read me' | Set-NotionPageMarkdown -Path ./README.md -Plain -Confirm:$false
+
+Get-NotionPageMarkdown -PageId $pageId -OutFile ./page.md -Plain
+```
+
+`-Plain` is for Markdown as other programs write and read it. Without it, the commands use Notion's own Markdown, which also holds colors, columns and callouts: take that to change a page and write it back.
+
+A text that went to Notion and back once stays the same from then on. Notion does not keep the alignment of table columns, and makes one list of two that follow each other.
+
 ## How do I write a comment?
 
 ```powershell

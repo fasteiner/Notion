@@ -22,6 +22,10 @@ function Get-NotionPageMarkdown
     .PARAMETER IncludeTranscript
         Includes the transcripts of meeting notes. Without it Notion returns a placeholder with a link.
 
+    .PARAMETER Plain
+        Returns Markdown that other programs read, without the tags of Notion. A warning names what plain Markdown cannot
+        hold. See ConvertFrom-NotionMarkdown.
+
     .EXAMPLE
         (Get-NotionPageMarkdown -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787").markdown
 
@@ -31,6 +35,11 @@ function Get-NotionPageMarkdown
         Get-NotionPageMarkdown -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" -OutFile ./page.md
 
         Writes the content of the page to a file.
+
+    .EXAMPLE
+        Get-NotionPageMarkdown -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" -OutFile ./README.md -Plain
+
+        Writes the page as plain Markdown, for example for GitHub.
 
     .EXAMPLE
         Get-NotionPage -PageId $pageId | Get-NotionPageMarkdown -OutFile { "./$($_.id).md" }
@@ -59,7 +68,10 @@ function Get-NotionPageMarkdown
         [switch] $PassThru,
 
         [Parameter(HelpMessage = "Include the transcripts of meeting notes")]
-        [switch] $IncludeTranscript
+        [switch] $IncludeTranscript,
+
+        [Parameter(HelpMessage = "Return plain Markdown, without the tags of Notion")]
+        [switch] $Plain
     )
 
     begin
@@ -94,9 +106,24 @@ function Get-NotionPageMarkdown
         {
             return
         }
+        if ($Plain)
+        {
+            try
+            {
+                $result.markdown = ConvertFrom-NotionMarkdown -Markdown $result.markdown
+            }
+            catch
+            {
+                # Neither the file nor the result may hold a text that was not converted
+                $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("The page '$PageId' could not be turned into plain Markdown: $($_.Exception.Message)", $_.Exception),
+                        "MarkdownNotConverted", [System.Management.Automation.ErrorCategory]::InvalidResult, $PageId))
+                return
+            }
+        }
         if ($OutFile)
         {
-            Set-Content -LiteralPath $OutFile -Value $result.markdown -Encoding utf8NoBOM -NoNewline
+            Set-Content -LiteralPath $OutFile -Value "$($result.markdown)$($Plain ? "`n" : '')" -Encoding utf8NoBOM -NoNewline
             $written[$target] = $PageId
         }
         if (-not $OutFile -or $PassThru)

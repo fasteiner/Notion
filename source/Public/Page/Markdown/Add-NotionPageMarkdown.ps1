@@ -17,6 +17,11 @@ function Add-NotionPageMarkdown
     .PARAMETER Path
         A Markdown file (UTF-8) to insert, not empty. The path is taken literally.
 
+    .PARAMETER Plain
+        The Markdown is plain Markdown, as other programs write it, and not Notion's own. Places that Notion would read
+        differently are changed before, for example "100 $ and 200 $". See ConvertTo-NotionMarkdown.
+        The Anchor is not converted: it is always the Markdown of Notion.
+
     .PARAMETER Position
         Where to insert: End (default), Start, or After or Before the content given with Anchor.
 
@@ -57,6 +62,9 @@ function Add-NotionPageMarkdown
         [ValidateNotNullOrEmpty()]
         [string] $Path,
 
+        [Parameter(HelpMessage = "The Markdown is plain, not Notion's own")]
+        [switch] $Plain,
+
         [Parameter(HelpMessage = "Where to insert the Markdown")]
         [ValidateSet("Start", "End", "After", "Before")]
         [string] $Position = "End",
@@ -80,11 +88,21 @@ function Add-NotionPageMarkdown
         try
         {
             $content = if ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+            if ($Plain)
+            {
+                $content = ConvertTo-NotionMarkdown -Markdown $content
+            }
         }
         catch
         {
-            # Has to end the command, else it would go on without a text
+            # Has to end the command, else it would go on without a text, or with one that was not converted
             $PSCmdlet.ThrowTerminatingError($_)
+        }
+        if ($Plain -and [string]::IsNullOrWhiteSpace($content))
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The Markdown has no text, only spaces, line breaks, comments or definitions of links. Nothing was added."),
+                    'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Position))
         }
         $target = if ($anchored)
         {

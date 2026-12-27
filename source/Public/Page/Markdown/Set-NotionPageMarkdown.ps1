@@ -21,6 +21,10 @@ function Set-NotionPageMarkdown
     .PARAMETER Clear
         Deletes the whole content of the page, without new content.
 
+    .PARAMETER Plain
+        The Markdown is plain Markdown, as other programs write it, and not Notion's own. Places that Notion would read
+        differently are changed before, for example "100 $ and 200 $". See ConvertTo-NotionMarkdown.
+
     .PARAMETER AllowDeletingContent
         Allows the change to delete child pages or databases. Without it Notion rejects such a change.
 
@@ -33,6 +37,11 @@ function Set-NotionPageMarkdown
         Set-NotionPageMarkdown -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" -Clear
 
         Empties a page.
+
+    .EXAMPLE
+        Get-NotionPage -PageId $pageId | New-NotionPage -Title "Read me" | Set-NotionPageMarkdown -Path ./README.md -Plain -Confirm:$false
+
+        Makes a page below another one from a Markdown file.
 
     .OUTPUTS
         notion_page_markdown
@@ -60,6 +69,10 @@ function Set-NotionPageMarkdown
         [ValidateScript({ [bool] $_ }, ErrorMessage = "-Clear deletes the whole content, -Clear:`$false does nothing. Use -Markdown or -Path to replace the content.")]
         [switch] $Clear,
 
+        [Parameter(ParameterSetName = "Markdown", HelpMessage = "The Markdown is plain, not Notion's own")]
+        [Parameter(ParameterSetName = "Path", HelpMessage = "The Markdown is plain, not Notion's own")]
+        [switch] $Plain,
+
         [Parameter(HelpMessage = "Allow the change to delete child pages or databases")]
         [switch] $AllowDeletingContent
     )
@@ -69,17 +82,21 @@ function Set-NotionPageMarkdown
         try
         {
             $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+            if ($Plain)
+            {
+                $content = ConvertTo-NotionMarkdown -Markdown $content
+            }
         }
         catch
         {
-            # Has to end the command, else it would go on without a text
+            # Has to end the command, else it would go on without a text, or with one that was not converted
             $PSCmdlet.ThrowTerminatingError($_)
         }
         if (-not $Clear -and [string]::IsNullOrWhiteSpace($content))
         {
-            # Notion takes it for an empty text
+            # Notion takes spaces and line breaks for an empty text, and -Plain leaves out comments
             $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                    [System.ArgumentException]::new("The new content has only spaces and line breaks, which would empty the page. The page was not changed. To empty it, use -Clear."),
+                    [System.ArgumentException]::new("The new content has no text, only spaces, line breaks, comments or definitions of links, which would empty the page. The page was not changed. To empty it, use -Clear."),
                     'MarkdownEmpty', [System.Management.Automation.ErrorCategory]::InvalidArgument, $PageId))
         }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
