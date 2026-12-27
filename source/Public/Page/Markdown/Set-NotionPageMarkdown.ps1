@@ -21,6 +21,10 @@ function Set-NotionPageMarkdown
     .PARAMETER Clear
         Deletes the whole content of the page, without new content.
 
+    .PARAMETER Plain
+        The Markdown is plain Markdown, as other programs write it, and not Notion's own. Places that Notion would read
+        differently are changed before, for example "100 $ and 200 $". See ConvertTo-NotionMarkdown.
+
     .PARAMETER AllowDeletingContent
         Allows the change to delete child pages or databases. Without it Notion rejects such a change.
 
@@ -33,6 +37,11 @@ function Set-NotionPageMarkdown
         Set-NotionPageMarkdown -PageId "d5f1d1a5-7b16-4c2a-a2a6-7d43574a1787" -Clear
 
         Empties a page.
+
+    .EXAMPLE
+        Get-NotionPage -PageId $pageId | New-NotionPage -Title "Read me" | Set-NotionPageMarkdown -Path ./README.md -Plain -Confirm:$false
+
+        Makes a page below another one from a Markdown file.
 
     .OUTPUTS
         notion_page_markdown
@@ -60,6 +69,10 @@ function Set-NotionPageMarkdown
         [ValidateScript({ [bool] $_ }, ErrorMessage = "-Clear deletes the whole content, -Clear:`$false does nothing. Use -Markdown or -Path to replace the content.")]
         [switch] $Clear,
 
+        [Parameter(ParameterSetName = "Markdown", HelpMessage = "The Markdown is plain, not Notion's own")]
+        [Parameter(ParameterSetName = "Path", HelpMessage = "The Markdown is plain, not Notion's own")]
+        [switch] $Plain,
+
         [Parameter(HelpMessage = "Allow the change to delete child pages or databases")]
         [switch] $AllowDeletingContent
     )
@@ -67,6 +80,10 @@ function Set-NotionPageMarkdown
     process
     {
         $content = if ($Clear) { "" } elseif ($Path) { Read-NotionMarkdownFile -Path $Path } else { $Markdown }
+        if ($Plain)
+        {
+            $content = ConvertTo-NotionMarkdown -Markdown $content
+        }
         $action = if ($Clear) { "Delete the whole content" } else { "Replace the whole content" }
         if ($PSCmdlet.ShouldProcess($PageId, $action))
         {

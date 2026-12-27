@@ -12,6 +12,10 @@ that was made from a table, use `-BlockId` and `-Properties`. (#164)
 
 ### Added
 
+- **Plain Markdown** (#191): `Get-NotionPageMarkdown -Plain` returns Markdown that other programs read, `**bold**` instead of
+  `<b>bold</b>`, and a warning names what it cannot hold. `Set-NotionPageMarkdown -Plain` and `Add-NotionPageMarkdown -Plain`
+  take such Markdown: "100 $ and 200 $" stays a text, and code without a language stays plain text. `ConvertFrom-NotionMarkdown`
+  and `ConvertTo-NotionMarkdown` do the same without a page.
 - Documentation: a page for every public class, among them the new blocks, filters, options and file uploads. A test
   makes sure that a class has its page and that the diagram shows all properties.
 - **Views of a database** (#90): `Get-NotionView`, `New-NotionView`, `Update-NotionView` and `Remove-NotionView`, and
