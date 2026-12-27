@@ -97,30 +97,39 @@ function New-NotionRichTextMention
                 return
             }
         }
-        $target = switch ($kind)
+        try
         {
-            "User"
+            $target = switch ($kind)
             {
-                [rich_text_mention_user]::new($UserId ? $UserId : $PageId)
+                "User"
+                {
+                    [rich_text_mention_user]::new($UserId ? $UserId : $PageId)
+                }
+                "Page"
+                {
+                    [rich_text_mention_page]::new($PageId)
+                }
+                "Database"
+                {
+                    [rich_text_mention_database]::new($DatabaseId ? $DatabaseId : $PageId)
+                }
+                "Date"
+                {
+                    [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
+                }
             }
-            "Page"
+            $mention = [rich_text_mention]::new($target)
+            if ($Annotations)
             {
-                [rich_text_mention_page]::new($PageId)
+                $mention.annotations = $Annotations
             }
-            "Database"
-            {
-                [rich_text_mention_database]::new($DatabaseId ? $DatabaseId : $PageId)
-            }
-            "Date"
-            {
-                [rich_text_mention_date]::new($Date, $EndDate, $TimeZone)
-            }
+            return $mention
         }
-        $mention = [rich_text_mention]::new($target)
-        if ($Annotations)
+        catch
         {
-            $mention.annotations = $Annotations
+            # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+            $ErrorActionPreference = 'Stop'
+            throw $_
         }
-        return $mention
     }
 }

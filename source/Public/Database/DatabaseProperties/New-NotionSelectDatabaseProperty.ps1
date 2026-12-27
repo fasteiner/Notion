@@ -70,7 +70,17 @@ function New-NotionSelectDatabaseProperty
     {
         foreach ($item in $Name)
         {
-            $options.Add([notion_select_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            try
+            {
+                $options.Add([notion_select_option]::ConvertFromObject((ConvertTo-NotionOption -InputObject $item @given)))
+            }
+            catch
+            {
+                # Always ends the command: Notion removes the options that are missing in a list
+                $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new($_.Exception.Message, $_.Exception),
+                        'InvalidOption', [System.Management.Automation.ErrorCategory]::InvalidArgument, $item))
+            }
         }
     }
     end

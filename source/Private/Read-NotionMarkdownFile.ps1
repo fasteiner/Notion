@@ -6,7 +6,7 @@ function Read-NotionMarkdownFile
 
     .DESCRIPTION
         Returns the whole content of an existing file as one string, read as UTF-8.
-        Throws a terminating error if the path is not a file or the file is empty, so nothing is
+        Throws a terminating error if the path is not a file or the file has no text, so nothing is
         sent to Notion.
 
     .PARAMETER Path
@@ -35,10 +35,11 @@ function Read-NotionMarkdownFile
             ))
     }
     $content = [System.IO.File]::ReadAllText((Convert-Path -LiteralPath $Path))
-    if (-not $content)
+    # Notion takes a text of only spaces and line breaks for an empty one, which would empty the page
+    if ([string]::IsNullOrWhiteSpace($content))
     {
         $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
-                [System.ArgumentException]::new("The file '$Path' is empty, no page was changed."),
+                [System.ArgumentException]::new("The file '$Path' is empty, no page was changed. To empty a page, use Set-NotionPageMarkdown -Clear."),
                 "MarkdownFileEmpty",
                 [System.Management.Automation.ErrorCategory]::InvalidData,
                 $Path

@@ -85,7 +85,16 @@ function New-NotionRichTextAnnotation
 
     if ($PSCmdlet.ParameterSetName -eq 'WithObject')
     {
-        $obj = [notion_annotation]::new($Annotations)
+        try
+        {
+            $obj = [notion_annotation]::new($Annotations)
+        }
+        catch
+        {
+            # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+            $ErrorActionPreference = 'Stop'
+            throw $_
+        }
     }
     elseif ($PSCmdlet.ParameterSetName -eq 'WithProperties')
     {

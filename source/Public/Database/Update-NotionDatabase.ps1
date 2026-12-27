@@ -22,8 +22,8 @@ function Update-NotionDatabase
 
     .PARAMETER Properties
         The properties to add or change as a hashtable: the name of the property and its definition.
-        A property with the value $null is removed, together with its values on all pages. This is confirmed for
-        each property.
+        A definition that is $null is an error and nothing is changed: it often comes from a command that failed.
+        To remove a property with its values, use Remove-NotionDatabaseProperty.
 
         The options of a select, multi-select or status property replace the existing ones: an option that is not
         in the list is removed, without a question. See the last example for adding an option.
@@ -56,9 +56,9 @@ function Update-NotionDatabase
         Changes the title and adds the property "Price" or changes its format.
 
     .EXAMPLE
-        Get-NotionDatabase -DatabaseId $databaseId | Update-NotionDatabase -Properties @{ Price = $null } -Confirm:$false
+        Get-NotionDatabase -DatabaseId $databaseId | Remove-NotionDatabaseProperty -Property "Price"
 
-        Removes the property "Price" from the piped database without asking.
+        Removes the property "Price" after a confirmation. Update-NotionDatabase never removes a property.
 
     .EXAMPLE
         $aisle = (Get-NotionDatabase -DatabaseId $databaseId -ErrorAction Stop).properties["Aisle"]
@@ -87,7 +87,7 @@ function Update-NotionDatabase
         [AllowEmptyCollection()]
         [object[]]$Title,
 
-        [Parameter(HelpMessage = "The properties to add or change, null removes a property")]
+        [Parameter(HelpMessage = "The properties to add or change")]
         [hashtable]$Properties = @{},
 
         [Parameter(HelpMessage = "The new description of the database")]
@@ -114,7 +114,6 @@ function Update-NotionDatabase
     begin
     {
         # "Yes to All" counts for all databases of the pipeline
-        $removeAnswer = @{}
         $trashAnswer = @{}
     }
     process
@@ -148,6 +147,15 @@ function Update-NotionDatabase
                     'InvalidDatabase', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
             return
         }
+        # Notion would remove the property with all of its values
+        $empty = $databaseProperties.GetRemovals() | Sort-Object
+        if ($empty)
+        {
+            $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("The database $DatabaseId was not changed. The definition of these properties is `$null, maybe because the command that creates it failed: $($empty -join ', '). To remove a property with its values, use Remove-NotionDatabaseProperty."),
+                    'PropertyIsNull', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
+            return
+        }
         if ($PSBoundParameters.ContainsKey('IsInline'))
         {
             $body.is_inline = $IsInline
@@ -170,20 +178,9 @@ function Update-NotionDatabase
         }
 
         $target = "Database $DatabaseId"
-        foreach ($name in $databaseProperties.GetRemovals())
-        {
-            if (-not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target "Property '$name' of database $DatabaseId" -Action 'Remove the property and all its values' -Answer $removeAnswer))
-            {
-                $request.Remove($name)
-            }
-        }
         if ($request.get_Count() -gt 0)
         {
             $body.properties = $request
-        }
-        if ($body.Count -eq 0)
-        {
-            return
         }
         if ($body.in_trash -and -not (Confirm-NotionHighImpact -Cmdlet $PSCmdlet -Target $target -Action 'Move to trash' -Answer $trashAnswer))
         {

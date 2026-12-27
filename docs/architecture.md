@@ -167,6 +167,11 @@ function Remove-NotionPage
 | Failure | `Write-Error` with category, status, code and the text of Notion, returns `$null`. `-ErrorAction Stop` works, also for network errors. |
 | Body | The object of the caller is never changed. |
 
+## Errors
+
+- **A command that makes a value for a page ends the script**, unless the error is caught: `$ErrorActionPreference = 'Stop'` and then `throw`, as in `New-NotionRichText`. `ThrowTerminatingError` ends only the innermost statement, and within `if`, `$( )` or a function the value would be `$null`, which clears the field in Notion. Without the preference, `-ErrorAction SilentlyContinue` would ignore the `throw`.
+- All others use `ThrowTerminatingError` or `WriteError`. A definition of a database property needs no more than that, because `Update-NotionDatabase` refuses `$null`.
+
 ## API version
 
 The module uses `2022-06-28`. Querying databases, search, moving pages, Markdown, comments, custom emojis, views, `heading_4`, `tab`, `audio`, `link_to_page`, `position` and `notifications` work with it. Only the data source endpoints need `2025-09-03` or newer.
