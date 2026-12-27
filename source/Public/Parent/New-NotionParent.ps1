@@ -1,4 +1,3 @@
-
 function New-NotionParent
 {
     <#
@@ -7,23 +6,18 @@ function New-NotionParent
 
     .DESCRIPTION
         This function creates a new instance of the notion_parent class.
-        You can create an empty parent, a parent with a type, or a parent with both type and id.
+        It says where a new page or database is created. All types except workspace need an ID.
 
     .PARAMETER Type
         The type of the parent (notion_parent_type) Values are: database_id, page_id, workspace, block_id.
 
     .PARAMETER Id
-        The id of the parent (string).
+        The ID of the page, database or block. The workspace has none.
 
     .EXAMPLE
-        New-NotionParent
+        New-NotionParent -Type "workspace"
 
-        Creates an empty Notion parent object.
-
-    .EXAMPLE
-        New-NotionParent -Type "database_id"
-
-        Creates a Notion parent object with the type set to "database_id".
+        Creates the parent of a page at the top level of the workspace.
 
     .EXAMPLE
         New-NotionParent -Type "page_id" -Id "some-guid"
@@ -38,19 +32,23 @@ function New-NotionParent
     .OUTPUTS
         [notion_parent]
     #>
-    [CmdletBinding(DefaultParameterSetName = 'None')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Creates an object, changes nothing in Notion')]
+    [CmdletBinding()]
     [OutputType([notion_parent])]
     param (
-        [Parameter(ParameterSetName = 'WithType', Mandatory = $true)]
-        [Parameter(ParameterSetName = 'WithTypeAndId', Mandatory = $true)]
+        [Parameter(Mandatory = $true, Position = 0)]
         [ValidateSet("database_id", "page_id", "workspace", "block_id")]
         [string]$Type,
 
-        [Parameter(ParameterSetName = 'WithTypeAndId', Mandatory = $true)]
+        [Parameter(Position = 1)]
         [string]$Id
     )
-    if(-not $id){
-        $id = [string]::Empty
+
+    if (-not $Id -and $Type -ne "workspace")
+    {
+        $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                [System.ArgumentException]::new("A parent of the type '$Type' needs -Id."),
+                'ParentIdMissing', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Type))
     }
     return [notion_parent]::Create([notion_parent_type]$Type, $Id)
 }

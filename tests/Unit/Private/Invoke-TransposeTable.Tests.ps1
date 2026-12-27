@@ -38,6 +38,29 @@ Describe "Invoke-TransposeTable" {
             $result[2] | Should -Be $expected[2]
         }
 
+        It "should keep a cell with several parts, an empty cell and a missing cell in their place" {
+            $matrix = @(
+                @("name", @("a", "b"), "x"),
+                @("note", $null)
+            )
+            $result = Invoke-TransposeTable -InputObject $matrix
+
+            $result.Count | Should -Be 3
+            $result[1].Count | Should -Be 2
+            $result[1][0] | Should -Be @("a", "b")
+            $result[1][1] | Should -Be $null
+            $result[2].Count | Should -Be 2
+            $result[2][0] | Should -Be "x"
+            $result[2][1] | Should -Be $null
+        }
+
+        It "should turn a table with one column into one row" {
+            $result = Invoke-TransposeTable -InputObject @("Name", "Berta")
+
+            $result.Count | Should -Be 1
+            $result[0] | Should -Be @("Name", "Berta")
+        }
+
         It "should throw an error for empty arrays, as transposing an empty array is not possible" {
             $matrix = @()
             {Invoke-TransposeTable -InputObject $matrix} | Should -Throw

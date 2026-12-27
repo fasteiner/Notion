@@ -37,7 +37,7 @@ function New-NotionRichTextAnnotation
 
     .EXAMPLE
         New-NotionRichTextAnnotation
-        
+
         Creates an empty annotation object.
     .EXAMPLE
         New-NotionRichTextAnnotation -Annotations @{ bold = $true; color = "red" }
@@ -58,6 +58,7 @@ function New-NotionRichTextAnnotation
         [notion_annotation]
     #>
     [CmdletBinding(DefaultParameterSetName = 'None')]
+    [OutputType([notion_annotation])]
     param (
         [Parameter(ParameterSetName = 'WithObject', Mandatory = $true)]
         [object]$Annotations,
@@ -84,7 +85,16 @@ function New-NotionRichTextAnnotation
 
     if ($PSCmdlet.ParameterSetName -eq 'WithObject')
     {
-        $obj = [notion_annotation]::new($Annotations)
+        try
+        {
+            $obj = [notion_annotation]::new($Annotations)
+        }
+        catch
+        {
+            # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+            $ErrorActionPreference = 'Stop'
+            throw $_
+        }
     }
     elseif ($PSCmdlet.ParameterSetName -eq 'WithProperties')
     {

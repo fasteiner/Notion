@@ -360,7 +360,7 @@ InModuleScope -ModuleName $global:moduleName {
             
                 # Check that the type is correctly set
                 $instance.type | Should -Be "relation"
-                $instance.type.GetType().Name | Should -Be "notion_database_property_type"
+                $instance.type.GetType().Name | Should -Be "String"
             }
         }
     }

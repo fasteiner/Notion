@@ -15,5 +15,5 @@ classDiagram
 
 ## Related Blocks
 
-- [notion_file](./23_File.md)
+- [notion_file](./23.1_File_block.md)
 - [notion_block](./04_Block.md)

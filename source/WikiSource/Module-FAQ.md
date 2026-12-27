@@ -1,47 +1,128 @@
-# HowTo
+# Questions and answers
 
+## How do I get a token?
 
-### How to get started?
-* [How to obtain an Bearer Token / Notion API Key / Integration Key?](# How to obtain an Bearer Token / Notion API Key / Integration Key?)
-* ```Install-Module Notion```
-* ```Import-Module Notion```
-* [How to connect for the first time?](# How to connect for the first time?)
+See [Get a token](https://github.com/fasteiner/Notion/wiki/SetupOfIntegration).
 
+## How do I connect?
 
-## How to obtain an Bearer Token / Notion API Key / Integration Key?
-    1. Register a new account at [https://notion.com](https://notion.com)
-    2. [https://developers.notion.com](https://developers.notion.com) -> Click "View my integrations"
-    3. At My integrations click Add (**+**)
-    4. Select the name, workspace, type and logo - Click Save
-    5. Click on "Configure"
-    6. Secret -> Click on "Show"
-    7. Click on "Copy"
-    8. That's your Bearer Token / API Key / Integration Token
-
-## How to connect for the first time?
-
-```
-$BearerToken = Read-Host -Prompt "Enter your Bearer token" | ConvertTo-Securestring -AsPlainText
-Connect-Notion -BearerToken $BearerToken
+```powershell
+$token = Read-Host -Prompt 'Notion token' -AsSecureString
+Connect-Notion -BearerToken $token
 ```
 
-## How to get an existing page content?
+## Where do I find the id of a page or database?
 
-    1. Browse to you Notion page (e.g. https://www.notion.so/My-TestPage-0123456789A1234567890)
-    2. Copy the Id of the page (the alphanumerical part after the page name e.g. 0123456789A1234567890)
-    3. ```Get-NotionPage -PageId 0123456789A1234567890```
-    4. You will receive an Notion object containing the blocks of the page
+It is the last part of the address, 32 letters and digits:
 
-## How to get an existing page properties?
+`https://www.notion.so/My-page-0123456789abcdef0123456789abcdef`
 
-    1. Browse to you Notion page (e.g. https://www.notion.so/My-TestPage-0123456789A1234567890)
-    2. Copy the Id of the page (the alphanumerical part after the page name e.g. 0123456789A1234567890)
-    3. ```Get-NotionPageProperties -PageId 0123456789A1234567890```
+Leave out everything from a `?` on. The id works with and without dashes.
 
-## How to list existing pages?
+## Notion says "object_not_found", but the page is there
 
-## How to add a new page?
+An internal connection only sees pages it was given. Open the page in Notion, then menu **•••** > **Connections** > **Add connection**. A personal access token sees what you see.
 
-## How to add a new block to a page?
+## How do I read a page?
 
-## How to generate page content?
+```powershell
+$pageId = '0123456789abcdef0123456789abcdef'
+
+# Title, properties, icon and address
+Get-NotionPage -PageId $pageId
+
+# The content: one object for each block
+Get-NotionPageChildren -PageId $pageId
+```
+
+## How do I create a page?
+
+```powershell
+Get-NotionPage -PageId $pageId | New-NotionPage -Title 'My new page'
+```
+
+## How do I add content to a page?
+
+Create the blocks, then add them:
+
+```powershell
+Add-NotionBlock -PageId $pageId -Block @(
+    New-NotionHeadingBlock -Level 1 -RichText 'Shopping'
+    New-NotionToDoBlock -RichText 'Milk'
+    New-NotionToDoBlock -RichText 'Bread' -Checked
+)
+```
+
+`Get-Command -Module Notion -Name New-Notion*Block` shows all kinds of blocks.
+
+## How do I put a picture or a file on a page?
+
+Upload it, then add a block for it:
+
+```powershell
+$file = Send-NotionFile -Path ./report.pdf
+New-NotionFileBlock -File $file | Add-NotionBlock -PageId $pageId
+```
+
+Add an uploaded file to a page within one hour, otherwise Notion deletes it.
+
+## Can I write Markdown instead of blocks?
+
+Yes:
+
+```powershell
+Add-NotionPageMarkdown -PageId $pageId -Markdown "# Shopping`n- [ ] Milk`n- [x] Bread"
+```
+
+`Get-NotionPageMarkdown` reads a page as Markdown, `Set-NotionPageMarkdown` replaces its whole content.
+
+## How do I write a comment?
+
+```powershell
+Add-NotionComment -PageId $pageId -RichText 'Please review.'
+```
+
+An internal connection needs the capability to insert comments.
+
+## How do I add a row to a database?
+
+A row is a page in the database:
+
+```powershell
+Get-NotionDatabase -DatabaseId '0123456789abcdef0123456789abcdef' | New-NotionPage -Title 'New row'
+```
+
+## How do I read the rows of a database?
+
+```powershell
+$databaseId = '0123456789abcdef0123456789abcdef'
+
+# All rows, sorted by a column
+Get-NotionDatabaseEntry -DatabaseId $databaseId -Sort 'Name'
+
+# Only what was edited in the past week
+$recent = New-NotionFilter -Timestamp last_edited_time -Operator past_week
+Get-NotionDatabaseEntry -DatabaseId $databaseId -Filter $recent
+```
+
+Filters can be combined: `New-NotionFilter -And $one, $two`.
+
+## I only know the title. How do I find the page?
+
+```powershell
+Search-Notion 'Meeting notes' -Type Page
+```
+
+## How do I get something back that I deleted?
+
+`Remove-NotionPage` and `Remove-NotionDatabase` move to the trash. Bring it back with `Restore-NotionPage` or `Restore-NotionDatabase`. This does not work for comments and for the columns of a database.
+
+## The API can do more than the module. What now?
+
+Call it directly. The answer is what Notion sends:
+
+```powershell
+Invoke-NotionApiCall -Uri "/pages/$pageId" -Method GET
+```
+
+And please [open an issue](https://github.com/fasteiner/Notion/issues), so that a command can be added.

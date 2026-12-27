@@ -2,81 +2,77 @@ function New-NotionRichText
 {
     <#
     .SYNOPSIS
-        Creates a new Notion rich text block object.
+        Creates a rich text object: a text or an inline equation.
 
     .DESCRIPTION
-        This function creates a new instance of the rich_text class.
-        You can create an empty rich text block, provide text content, or provide text content with annotations and a link.
+        Creates formatted text for blocks, captions, comments and properties.
+        A text with more than 2,000 characters becomes several objects, because the API accepts no longer ones.
 
     .PARAMETER Text
-        The text content for the rich text block.
+        The text itself, without any formatting.
+
+    .PARAMETER Expression
+        The KaTeX compatible string of an equation.
 
     .PARAMETER Annotations
-        The annotations (bold, italic, etc.) for the rich text block. If not specified, the properties of the parent object are used.
+        The formatting (see New-NotionRichTextAnnotation). Without it, the text looks like the text around it.
 
     .PARAMETER Link
-        The link object or URL for the rich text block.
-
-    .EXAMPLE
-        New-NotionRichText
-
-        Creates an empty rich text object.
+        The URL the text links to.
 
     .EXAMPLE
         New-NotionRichText -Text "Hello World"
 
-        Creates a rich text object with the specified text "Hello World".
+        Creates a text.
 
     .EXAMPLE
-        $annotations = New-NotionRichTextAnnotation -Bold -Color "blue"
+        $annotations = New-NotionRichTextAnnotation -Bold -Color blue
         New-NotionRichText -Text "Hello World" -Annotations $annotations -Link "https://example.com"
 
-        Creates a rich text object with the specified text, annotations, and link.
+        Creates a bold blue link.
+
+    .EXAMPLE
+        New-NotionRichText -Expression "e = mc^2"
+
+        Creates an equation inside a text.
 
     .OUTPUTS
-        [rich_text]
-    #>
-    [CmdletBinding()]
-    [OutputType([rich_text[]])]
-    param (
-        [Parameter(Position = 1, HelpMessage = "If not specified, the properties of the parent object are used" )]
-        [Parameter(ParameterSetName = "Text")]
-        [Parameter(ParameterSetName = "Equation" )]
-        [object]$Annotations,
+        rich_text
 
-        [Parameter(ParameterSetName = "Text", Position = 2 )]
+    .LINK
+        https://developers.notion.com/reference/rich-text
+    #>
+    [CmdletBinding(DefaultParameterSetName = 'Text')]
+    [OutputType([rich_text])]
+    param (
+        [Parameter(Position = 0, ValueFromPipeline, ParameterSetName = 'Text')]
         [string]$Text,
 
-        [Parameter(ParameterSetName = "Equation" )]
+        [Parameter(Mandatory, ParameterSetName = 'Equation')]
         [string]$Expression,
 
-        [Parameter(ParameterSetName = "ConvertFromMarkdown", Position = 2 )]
-        [string]$MarkdownText,
+        [Parameter(Position = 1)]
+        [object]$Annotations,
 
-        [Parameter(ParameterSetName = "Text")]
+        [Parameter(Position = 2, ParameterSetName = 'Text')]
         [object]$Link
     )
 
-    switch ($PSCmdlet.ParameterSetName)
+    process
     {
-        "Text"
+        try
         {
-            return New-NotionRichTextText @PSBoundParameters
+            if ($PSCmdlet.ParameterSetName -eq 'Equation')
+            {
+                return New-NotionRichTextEquation -Expression $Expression -Annotations $Annotations
+            }
+            New-NotionRichTextText -Text $Text -Annotations $Annotations -Link $Link
         }
-        "Equation"
+        catch
         {
-            return New-NotionRichTextEquation @PSBoundParameters
-        }
-
-        "ConvertFromMarkdown"
-        {
-            throw [System.NotImplementedException]::new("Markdown conversion is not yet implemented.")
-            return @()
-        }
-
-        default
-        {
-            throw "Unsupported parameter set: $($PSCmdlet.ParameterSetName)"
+            # Ends the script, also within if: $null would clear the field of a page. See docs/architecture.md, Errors.
+            $ErrorActionPreference = 'Stop'
+            throw $_
         }
     }
 }

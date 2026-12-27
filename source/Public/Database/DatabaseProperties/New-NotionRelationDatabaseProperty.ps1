@@ -1,0 +1,76 @@
+function New-NotionRelationDatabaseProperty
+{
+    <#
+    .SYNOPSIS
+        Makes a database property for a relation to another database.
+
+    .DESCRIPTION
+        The New-NotionRelationDatabaseProperty function makes the definition of a property (column) of the type "relation".
+        A relation of the type dual_property also appears in the other database.
+        Use it with New-NotionDatabase or Add-NotionDatabaseProperty. Nothing is sent to Notion.
+
+    .PARAMETER DatabaseId
+        The ID of the other database. A database can be piped in.
+
+    .PARAMETER RelationType
+        single_property: only this database shows the relation. dual_property: both databases show it.
+        The default is single_property, or dual_property if a matching property is given.
+
+    .PARAMETER SyncedPropertyId
+        The ID of the matching property in the other database, for dual_property.
+
+    .PARAMETER SyncedPropertyName
+        The name of the matching property in the other database, for dual_property.
+
+    .INPUTS
+        [notion_database]
+
+    .OUTPUTS
+        [notion_relation_database_property]
+
+    .EXAMPLE
+        Get-NotionDatabase -DatabaseId $databaseId | New-NotionRelationDatabaseProperty
+
+        Makes a relation to the piped database.
+
+    .EXAMPLE
+        New-NotionRelationDatabaseProperty -DatabaseId $databaseId -RelationType dual_property
+
+        Makes a relation that also appears in the other database.
+
+    .LINK
+        https://developers.notion.com/reference/property-object
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Only makes an object, changes nothing in Notion.')]
+    [CmdletBinding()]
+    [OutputType([notion_relation_database_property])]
+    param (
+        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true)]
+        [Alias("Id")]
+        [ValidateNotNullOrEmpty()]
+        [string]$DatabaseId,
+
+        [Parameter()]
+        [notion_database_relation_type]$RelationType,
+
+        [Parameter()]
+        [string]$SyncedPropertyId,
+
+        [Parameter()]
+        [string]$SyncedPropertyName
+    )
+
+    process
+    {
+        # Only a relation that both databases show has a matching property
+        $synced = $SyncedPropertyId -or $SyncedPropertyName
+        $type = $PSBoundParameters.ContainsKey('RelationType') ? $RelationType : ($synced ? 'dual_property' : 'single_property')
+        if ($synced -and $type -eq 'single_property')
+        {
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new(
+                    [System.ArgumentException]::new("-SyncedPropertyId and -SyncedPropertyName need the relation type dual_property."),
+                    'SyncedPropertyNeedsDual', [System.Management.Automation.ErrorCategory]::InvalidArgument, $DatabaseId))
+        }
+        [notion_relation_database_property]::new($DatabaseId, $type, $SyncedPropertyId, $SyncedPropertyName)
+    }
+}

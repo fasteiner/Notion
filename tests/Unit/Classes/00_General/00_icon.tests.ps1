@@ -1,21 +1,9 @@
+BeforeDiscovery {
+    Import-Module "$PSScriptRoot/../../../Helpers/NotionTest.psm1" -Force
+    Import-NotionTestModule
+}
+
 Describe "notion_icon Tests" {
-    BeforeDiscovery {
-        $script:projectPath = "$($PSScriptRoot)/../../../.." | Convert-Path
-
-        if (-not $ProjectName)
-        {
-            $ProjectName = Get-SamplerProjectName -BuildRoot $script:projectPath
-        }
-
-        Write-Debug "ProjectName: $ProjectName"
-        $global:moduleName = $ProjectName
-        Set-Alias -Name gitversion -Value dotnet-gitversion
-        $script:version = (gitversion /showvariable MajorMinorPatch)
-
-        Remove-Module -Name $global:moduleName -Force -ErrorAction SilentlyContinue
-        $mut = Import-Module -Name "$script:projectPath/output/module/$ProjectName/$script:version/$ProjectName.psd1" -Force -ErrorAction Stop -PassThru
-    }
-
     Context "Create method (single value)" {
         It "should return null when input is null" {
             $result = [notion_icon]::Create($null)
@@ -88,12 +76,8 @@ Describe "notion_icon Tests" {
             $result.external.url | Should -Be $url
         }
 
-        It "should write an error when neither url nor expiry is provided" {
-            $error.Clear()
-            $ErrorActionPreference = "SilentlyContinue"
-            $null = [notion_icon]::Create($null, $null)
-            $error[0].Exception.Message | Should -Match "You must provide either a URL or an ExpiryTime"
-            $ErrorActionPreference = "Stop"
+        It "should throw when neither url nor expiry is provided" {
+            { [notion_icon]::Create($null, $null) } | Should -Throw "*URL*"
         }
     }
 
@@ -133,15 +117,63 @@ Describe "notion_icon Tests" {
             $result.file.url | Should -Be "https://cdn.notion.so/icon.png"
         }
 
-        It "should write an error for unknown type" {
-            $mock = [PSCustomObject]@{
-                type = "unknown"
-            }
-            $error.Clear()
-            $ErrorActionPreference = "SilentlyContinue"
-            $null = [notion_icon]::ConvertFromObject($mock)
-            $error[0].Exception.Message | Should -Match "Unknown icon type"
-            $ErrorActionPreference = "Stop"
+        It "should convert a custom emoji" {
+            $value = '{"type":"custom_emoji","custom_emoji":{"id":"45ce454c-d427-4f53-9489-e5d0f3d1db6b","name":"bufo","url":"https://example.com/bufo.png"}}' | ConvertFrom-Json
+
+            $result = [notion_icon]::ConvertFromObject($value)
+
+            $result | Should -BeOfType [notion_custom_emoji]
+            $result.custom_emoji.name | Should -Be "bufo"
+        }
+
+        It "should convert an icon of Notion" {
+            $value = '{"type":"icon","icon":{"name":"pizza","color":"blue"}}' | ConvertFrom-Json
+
+            $result = [notion_icon]::ConvertFromObject($value)
+
+            $result | Should -BeOfType [notion_native_icon]
+            $result.icon.name | Should -Be "pizza"
+            $result.icon.color | Should -Be "blue"
+        }
+
+        It "should return an existing icon unchanged" {
+            $icon = [notion_custom_emoji]::new("101", "cool", "https://example.com/cool.png")
+
+            [object]::ReferenceEquals([notion_icon]::ConvertFromObject($icon), $icon) | Should -BeTrue
+        }
+
+        It "should recognize an icon without a type by its content: <Name>" -ForEach @(
+            @{ Name = "emoji"; Class = "notion_emoji"; Value = @{ emoji = "💡" } }
+            @{ Name = "custom_emoji"; Class = "notion_custom_emoji"; Value = @{ custom_emoji = @{ id = "101" } } }
+            @{ Name = "icon"; Class = "notion_native_icon"; Value = @{ icon = @{ name = "pizza"; color = "blue" } } }
+            @{ Name = "external"; Class = "notion_external_file"; Value = @{ external = @{ url = "https://example.com/icon.png" } } }
+            @{ Name = "file"; Class = "notion_hosted_file"; Value = @{ file = @{ url = "https://example.com/icon.png"; expiry_time = "2026-12-27T10:00:00.000Z" } } }
+        ) {
+            [notion_icon]::ConvertFromObject($Value).GetType().Name | Should -Be $Class
+            [notion_icon]::ConvertFromObject([PSCustomObject]$Value).GetType().Name | Should -Be $Class
+        }
+
+        It "should keep the address of an image without a type" {
+            [notion_icon]::ConvertFromObject(@{ external = @{ url = "https://example.com/icon.png" } }).external.url | Should -Be "https://example.com/icon.png"
+        }
+
+        It "should refuse <Name>" -ForEach @(
+            @{ Name = "a hashtable that is no icon"; Value = @{ foo = 1 } }
+            @{ Name = "a number"; Value = 5 }
+        ) {
+            { [notion_icon]::ConvertFromObject($Value) } | Should -Throw "*icon*"
+        }
+
+        It "should keep an icon of an unknown type" {
+            $value = '{"type":"sticker","sticker":{"id":"s1"}}' | ConvertFrom-Json
+
+            $result = [notion_icon]::ConvertFromObject($value)
+
+            $result.GetType().Name | Should -Be "notion_unsupported_icon"
+            $result.type | Should -Be "unsupported"
+            $result.original_type | Should -Be "sticker"
+            $result.raw.sticker.id | Should -Be "s1"
+            $result.ToRequest() | Should -BeNullOrEmpty
         }
 
         It "should treat links as external files" {

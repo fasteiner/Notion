@@ -36,5 +36,11 @@ Describe "New-NotionBulletedListItemBlock" {
             $result.bulleted_list_item.rich_text[0].plain_text | Should -Be "Item 1"
             $result.bulleted_list_item.color | Should -Be ([notion_color]::yellow)
         }
+
+        It "Should create a bulleted list item block without a color" {
+            $result = New-NotionBulletedListItemBlock -RichText "Item 1"
+            $result.bulleted_list_item.rich_text[0].plain_text | Should -Be "Item 1"
+            $result.bulleted_list_item.color | Should -Be "default"
+        }
     }
 }

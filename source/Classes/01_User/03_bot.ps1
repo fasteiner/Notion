@@ -1,22 +1,23 @@
 class notion_bot_user : notion_user
 # https://developers.notion.com/reference/user#bots
 {
-    $bot
-    $owner
-    [string] $workspace_name
+    # owner, workspace_name and more as the API returns them; empty for the bots of others
+    [object] $bot
 
     notion_bot_user()
     {
-        Write-Warning "This object is for display only."
+        $this.type = "bot"
     }
 
-    static [notion_bot_user] ConvertFromObject ($Value)
+    static [notion_bot_user] ConvertFromObject($Value)
     {
-        $obj = [PSCustomObject]::new()
-        $obj = $Value.bot
-        $obj.owner = $Value.owner
-        $obj.owner.type = [Enum]::Parse([bot_owner_type], $Value.owner.type)
-        $obj.workspace_name = $Value.workspace_name
-        return $obj
+        if ($null -eq $Value -or $Value -is [notion_bot_user])
+        {
+            return $Value
+        }
+        $user = [notion_bot_user]::new()
+        $user.SetUser($Value)
+        $user.bot = $Value.bot
+        return $user
     }
 }
